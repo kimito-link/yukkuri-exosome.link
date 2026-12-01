@@ -186,14 +186,14 @@ function shuffle(arr) {
 /**
  * kimito.link 系サービス共通の「運営表記＋法務リンク」（kimito-legal-footer.js）を出す。
  * ★部品は web-ios-android/templates/web/legal-footer/ の無改変コピー（kit の check-drift で同期を見張る）。
- *   サービス固有の値はここの opts だけ。利用規約ページは未作成なので privacy だけ渡す
- *   （ページを作ったら terms を足す。存在しないページへのリンクは出さない）。
+ *   サービス固有の値はここの opts だけ。利用規約（/terms/、2026-12-01 作成）とプライバシーポリシーを渡す
+ *   （存在しないページへのリンクは出さない）。
  * ★出す場所は2つだけ: injectChrome のフッター（情報ページ全部）と、Me 画面（アプリ内の入口）。
  *   アプリ画面の全タブの下に出すとタブバーと競合するため、各タブには出さない。
  * ★何度呼んでも1つだけ（部品が冪等）。読み込みに失敗してもページ本体は壊さない。
  */
 function mountLegalFooter(depth = 0) {
-    const opts = { serviceName: 'ゆっくりエクソソーム', privacy: '/privacy/' };
+    const opts = { serviceName: 'ゆっくりエクソソーム', terms: '/terms/', privacy: '/privacy/' };
     if (window.KimitoLegalFooter) {
         window.KimitoLegalFooter.mount(opts);
         return;
@@ -202,6 +202,7 @@ function mountLegalFooter(depth = 0) {
     s.async = true;
     s.src = getBasePath(depth) + 'js/kimito-legal-footer.js';
     s.dataset.serviceName = opts.serviceName;
+    s.dataset.terms = opts.terms;
     s.dataset.privacy = opts.privacy;
     // currentScript が取れない環境の保険。mount は冪等。
     s.onload = () => {
