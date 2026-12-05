@@ -1,0 +1,54 @@
+{
+  "$comment": "今動いていて、消えたら困る機能の一覧（正本: https://github.com/kimito-link/web-ios-android/blob/main/docs/ai-rules/11_NO_REGRESSION.md）。修正のたびに check-features-alive.mjs が全部そろっているか確かめる。新しい機能を作ったらここに足す。消すときは外して PR 本文に「消してよい: 機能名（理由）」を書く。",
+  "features": [
+    {
+      "name": "アプリのホーム（Today・体内シグナルマップ）",
+      "anchors": [
+        { "file": "src/index.html", "contains": "<main id=\"today-screen\">" },
+        { "file": "src/js/bodymap.js", "contains": "function renderBodyMap" }
+      ],
+      "smoke": [{ "path": "/", "contains": "today-screen" }]
+    },
+    {
+      "name": "紹介ページ（LP）",
+      "anchors": [{ "file": "src/lp/index.html", "contains": "id=\"lp-title\"" }],
+      "smoke": [{ "path": "/lp/", "contains": "id=\"lp-title\"" }]
+    },
+    {
+      "name": "セルフケアの記録（Care）",
+      "anchors": [
+        { "file": "src/selfcare/index.html", "contains": "id=\"selfcare-items\"" },
+        { "file": "src/selfcare/index.html", "contains": "id=\"selfcare-bodymap\"" }
+      ],
+      "smoke": [{ "path": "/selfcare/", "contains": "id=\"selfcare-items\"" }]
+    },
+    {
+      "name": "点滴・サプリの記録（Boost）",
+      "anchors": [{ "file": "src/boost/index.html", "contains": "id=\"boost-screen\"" }],
+      "smoke": [{ "path": "/boost/", "contains": "id=\"boost-screen\"" }]
+    },
+    {
+      "name": "料金表",
+      "anchors": [{ "file": "src/price/index.html", "contains": "id=\"price-title\"" }],
+      "smoke": [{ "path": "/price/", "contains": "id=\"price-title\"" }]
+    },
+    {
+      "name": "利用規約とプライバシーポリシー",
+      "anchors": [
+        { "file": "src/terms/index.html", "contains": "利用規約" },
+        { "file": "src/privacy/index.html", "contains": "プライバシーポリシー" }
+      ],
+      "smoke": [
+        { "path": "/terms/", "contains": "利用規約" },
+        { "path": "/privacy/", "contains": "プライバシーポリシー" }
+      ]
+    },
+    {
+      "name": "本番公開の仕組み（main で Cloudflare Pages に出す）",
+      "anchors": [
+        { "file": ".github/workflows/deploy-pages.yml", "contains": "wrangler@4 pages deploy dist" },
+        { "file": "package.json", "contains": "\"build:pages\"" }
+      ]
+    }
+  ]
+}
