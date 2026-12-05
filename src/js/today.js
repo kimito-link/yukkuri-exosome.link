@@ -675,7 +675,11 @@ const TodayScreen = {
                 const q = getDailyWordOfDay();
                 const txt = `【今日のひとこと】\n\n${q.text}\n\n— ${CHARACTERS[q.char].name}（ゆっくりエクソソーム）\n\nhttps://exosome.kimito.link/`;
                 if (navigator.share) navigator.share({ text: txt }).catch(() => {});
-                else if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => App.showToast('コピーしました', '📋', 1800));
+                else yeCopyText(txt).then((ok) => {
+                    if (ok) App.showToast('コピーしました', '📋', 1800);
+                    // コピーできない環境では、文を出して手で写してもらう
+                    else window.prompt('コピーできなかったので、この文を選んでコピーしてください', txt);
+                });
                 return;
             }
         });

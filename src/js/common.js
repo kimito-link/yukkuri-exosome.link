@@ -358,6 +358,45 @@ function injectHeadMeta(depth = 0) {
  * iPad やパソコンで lin.ee を開くと、LINE のページが「LINEアプリを開く」（line://）になり、
  * アプリが無いとそこで止まる。QR ならその端末に LINE が無くても追加できる。
  */
+/**
+ * 文字をクリップボードへコピーする（サイト内のコピーは全部これを通す）。
+ *
+ * ★navigator.clipboard.writeText は、許可が無い・https でない・タップの直後でない、
+ *   などで Promise が reject する（2026-12 の夜間巡回で
+ *   「Failed to execute 'writeText' on 'Clipboard': Write permission denied.」が
+ *   未処理のまま本番に出た。web-ios-android issue #228）。
+ *   だから必ず try/catch で受け、だめなら隠した textarea + execCommand('copy') を試す。
+ * 戻り値: Promise<boolean>（コピーできたら true）。reject はしない。
+ *   false のときの見せ方（手で写してもらう等）は呼び出し側が決める。
+ */
+async function yeCopyText(text) {
+    var s = String(text == null ? '' : text);
+    try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            await navigator.clipboard.writeText(s);
+            return true;
+        }
+    } catch (e) {
+        // 許可なし等。下の方法を試す
+    }
+    var ta = null;
+    try {
+        ta = document.createElement('textarea');
+        ta.value = s;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-1000px';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        return document.execCommand('copy') === true;
+    } catch (e) {
+        return false;
+    } finally {
+        if (ta && ta.parentNode) ta.parentNode.removeChild(ta);
+    }
+}
+
 function lineAppLikely() {
     var ua = navigator.userAgent || '';
     if (/iPhone|iPod/.test(ua)) return true;
