@@ -44,6 +44,22 @@
       ]
     },
     {
+      "name": "解説記事の一覧（/articles/）",
+      "anchors": [
+        { "file": "src/articles/index.html", "contains": "seo:articles-list:start" },
+        { "file": "scripts/build-seo.mjs", "contains": "export function renderArticlesList" }
+      ],
+      "smoke": [{ "path": "/articles/", "contains": "エクソソームの解説記事一覧" }]
+    },
+    {
+      "name": "用語集（検索・絞り込み・HTML に書き出した用語）",
+      "anchors": [
+        { "file": "src/js/glossary.js", "contains": "const GLOSSARY_TERMS" },
+        { "file": "src/glossary/index.html", "contains": "seo:glossary-list:start" }
+      ],
+      "smoke": [{ "path": "/glossary/", "contains": "data-term=\"エクソソーム\"" }]
+    },
+    {
       "name": "本番公開の仕組み（main で Cloudflare Pages に出す）",
       "anchors": [
         { "file": ".github/workflows/deploy-pages.yml", "contains": "wrangler@4 pages deploy dist" },
