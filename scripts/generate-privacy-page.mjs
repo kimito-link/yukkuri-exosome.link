@@ -53,11 +53,11 @@ function buildHtml(cfg) {
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="ゆっくりエクソ">
-    <meta property="og:image" content="../icons/og-image.jpg">
+    <meta property="og:image" content="https://exosome.kimito.link/icons/og-image.jpg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:image" content="../icons/og-image.jpg">
+    <meta name="twitter:image" content="https://exosome.kimito.link/icons/og-image.jpg">
     <!-- ye:favicon:end -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">

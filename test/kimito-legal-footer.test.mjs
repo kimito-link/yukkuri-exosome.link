@@ -3,7 +3,7 @@
 // ★document の無い環境で読むと、自動マウントはせず window.KimitoLegalFooter（純関数）だけが生える。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import vm from 'node:vm';
@@ -69,9 +69,11 @@ test('情報ページの共通フッター（injectChrome）が部品を出す�
   const start = common.indexOf('function injectChrome');
   const body = common.slice(start, start + 6000);
   assert.ok(body.indexOf('mountLegalFooter(depth)') > body.indexOf('footer.innerHTML'), 'フッター注入の後に mountLegalFooter(depth) がありません');
-  // 渡す法務ページは実在するものだけ（利用規約ページは未作成。作ったら terms を足す）
+  // 渡す法務ページは実在するものだけ（利用規約は 2026-12-01 に作成。Google Play の事業者申告で出す URL）
   assert.match(common, /privacy: '\/privacy\/'/);
-  assert.doesNotMatch(common, /opts = \{[^}]*terms:/);
+  assert.match(common, /opts = \{[^}]*terms: '\/terms\/'/);
+  assert.ok(existsSync(join(ROOT, 'src', 'terms', 'index.html')), 'src/terms/index.html がありません');
+  assert.ok(existsSync(join(ROOT, 'src', 'privacy', 'index.html')), 'src/privacy/index.html がありません');
 });
 
 test('data-footer を持つ全ページが common.js を読み込む（＝新しい情報ページも自動で共通フッターが付く）', () => {

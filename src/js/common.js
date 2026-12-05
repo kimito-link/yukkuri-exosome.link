@@ -186,14 +186,14 @@ function shuffle(arr) {
 /**
  * kimito.link 系サービス共通の「運営表記＋法務リンク」（kimito-legal-footer.js）を出す。
  * ★部品は web-ios-android/templates/web/legal-footer/ の無改変コピー（kit の check-drift で同期を見張る）。
- *   サービス固有の値はここの opts だけ。利用規約ページは未作成なので privacy だけ渡す
- *   （ページを作ったら terms を足す。存在しないページへのリンクは出さない）。
+ *   サービス固有の値はここの opts だけ。利用規約（/terms/、2026-12-01 作成）とプライバシーポリシーを渡す
+ *   （存在しないページへのリンクは出さない）。
  * ★出す場所は2つだけ: injectChrome のフッター（情報ページ全部）と、Me 画面（アプリ内の入口）。
  *   アプリ画面の全タブの下に出すとタブバーと競合するため、各タブには出さない。
  * ★何度呼んでも1つだけ（部品が冪等）。読み込みに失敗してもページ本体は壊さない。
  */
 function mountLegalFooter(depth = 0) {
-    const opts = { serviceName: 'ゆっくりエクソソーム', privacy: '/privacy/' };
+    const opts = { serviceName: 'ゆっくりエクソソーム', terms: '/terms/', privacy: '/privacy/' };
     if (window.KimitoLegalFooter) {
         window.KimitoLegalFooter.mount(opts);
         return;
@@ -202,6 +202,7 @@ function mountLegalFooter(depth = 0) {
     s.async = true;
     s.src = getBasePath(depth) + 'js/kimito-legal-footer.js';
     s.dataset.serviceName = opts.serviceName;
+    s.dataset.terms = opts.terms;
     s.dataset.privacy = opts.privacy;
     // currentScript が取れない環境の保険。mount は冪等。
     s.onload = () => {
@@ -357,6 +358,45 @@ function injectHeadMeta(depth = 0) {
  * iPad やパソコンで lin.ee を開くと、LINE のページが「LINEアプリを開く」（line://）になり、
  * アプリが無いとそこで止まる。QR ならその端末に LINE が無くても追加できる。
  */
+/**
+ * 文字をクリップボードへコピーする（サイト内のコピーは全部これを通す）。
+ *
+ * ★navigator.clipboard.writeText は、許可が無い・https でない・タップの直後でない、
+ *   などで Promise が reject する（2026-12 の夜間巡回で
+ *   「Failed to execute 'writeText' on 'Clipboard': Write permission denied.」が
+ *   未処理のまま本番に出た。web-ios-android issue #228）。
+ *   だから必ず try/catch で受け、だめなら隠した textarea + execCommand('copy') を試す。
+ * 戻り値: Promise<boolean>（コピーできたら true）。reject はしない。
+ *   false のときの見せ方（手で写してもらう等）は呼び出し側が決める。
+ */
+async function yeCopyText(text) {
+    var s = String(text == null ? '' : text);
+    try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            await navigator.clipboard.writeText(s);
+            return true;
+        }
+    } catch (e) {
+        // 許可なし等。下の方法を試す
+    }
+    var ta = null;
+    try {
+        ta = document.createElement('textarea');
+        ta.value = s;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-1000px';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        return document.execCommand('copy') === true;
+    } catch (e) {
+        return false;
+    } finally {
+        if (ta && ta.parentNode) ta.parentNode.removeChild(ta);
+    }
+}
+
 function lineAppLikely() {
     var ua = navigator.userAgent || '';
     if (/iPhone|iPod/.test(ua)) return true;
