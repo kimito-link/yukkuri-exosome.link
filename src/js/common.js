@@ -227,7 +227,7 @@ function injectChrome(depth = 0) {
                     </a>
                     <nav>
                         <ul class="site-nav">
-                            <li><a href="${base}#articles">記事</a></li>
+                            <li><a href="${base}articles/">記事</a></li>
                             <li><a href="${base}#apps">仕掛け</a></li>
                             <li><a href="${base}characters/">キャラ</a></li>
                             <li><a href="${base}about/">サイトについて</a></li>

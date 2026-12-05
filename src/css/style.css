@@ -812,6 +812,13 @@ img {
     line-height: 1.4;
 }
 
+/* 公開日・更新日（scripts/build-seo.mjs が JSON-LD の日付から入れる） */
+.article__date {
+    margin-top: var(--space-xs);
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+}
+
 .article__lead {
     font-size: 1.05rem;
     color: var(--color-text-muted);
