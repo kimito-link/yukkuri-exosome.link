@@ -82,13 +82,16 @@ function shareAdvice(advice) {
             title: 'ゆっくりエクソソーム — ひとことアドバイス',
             text: text
         }).catch(() => {});
-    } else if (navigator.clipboard) {
-        navigator.clipboard.writeText(text).then(() => {
-            alert('テキストをコピーしました！');
-        }).catch(() => {
-            // Twitter intent fallback
-            const tweetUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
-            window.open(tweetUrl, '_blank');
+    } else {
+        // ★コピーは共通の yeCopyText（common.js）を通す。許可なし等でも例外を外へ出さない。
+        yeCopyText(text).then((ok) => {
+            if (ok) {
+                alert('テキストをコピーしました！');
+            } else {
+                // Twitter intent fallback
+                const tweetUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
+                window.open(tweetUrl, '_blank');
+            }
         });
     }
 }
