@@ -96,3 +96,8 @@
     font: inherit; font-size: 0.78rem; color: var(--color-text); cursor: pointer;
 }
 .bs-chip[aria-pressed="true"] { border-color: var(--color-primary); background: #fbeef1; font-weight: 700; }
+.bs-hint--small { margin: 6px 0 0; font-size: 0.72rem; }
+.bs-samples__lead { margin: 14px 0 6px; font-size: 0.82rem; font-weight: 700; }
+.bs-samples { display: flex; flex-direction: column; gap: 6px; }
+.bs-samples__row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.bs-samples__sex { width: 3em; font-size: 0.8rem; color: var(--color-text-muted); }

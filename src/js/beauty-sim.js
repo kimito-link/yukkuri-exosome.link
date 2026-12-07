@@ -174,21 +174,21 @@
     // 顔の部位。shape は枠の中の楕円 [u, v, 横の半径, 縦の半径]（u は左右、v は上下。-1〜1 が枠）
     // mirror: 左右の両側にある部位。actions: その部位で「何をしたいか」と、合うメニュー（先頭がスマクリ）
     var REGIONS = [
-        { id: 'hair', name: '髪・生えぎわ', shape: [0, -0.98, 0.62, 0.18],
+        { id: 'hair', name: '髪・生えぎわ', shape: [0, -0.92, 0.6, 0.12],
           actions: [['髪を濃く見せる', ['finasteride', 'mesogun-scalp', 'hair-transplant']]] },
-        { id: 'forehead', name: 'おでこ', shape: [0, -0.6, 0.55, 0.17],
+        { id: 'forehead', name: 'おでこ', shape: [0, -0.64, 0.55, 0.15],
           actions: [['シワを目立たなく', ['botox-face']], ['肌をなめらかに', ['mesogun', 'dermapen']]] },
-        { id: 'glabella', name: '眉間', shape: [0, -0.3, 0.1, 0.07],
+        { id: 'glabella', name: '眉間', shape: [0, -0.36, 0.1, 0.07],
           actions: [['シワを目立たなく', ['botox-face']]] },
-        { id: 'eyes', name: '目もと・まぶた', shape: [0.33, -0.15, 0.2, 0.09], mirror: true,
+        { id: 'eyes', name: '目もと・まぶた', shape: [0.33, -0.21, 0.2, 0.09], mirror: true,
           actions: [['二重にする', ['futae']], ['目もとのシワを目立たなく', ['botox-face']]] },
-        { id: 'crow', name: '目じり', shape: [0.74, -0.12, 0.1, 0.1], mirror: true,
+        { id: 'crow', name: '目じり', shape: [0.74, -0.19, 0.1, 0.1], mirror: true,
           actions: [['シワを目立たなく', ['botox-face']]] },
         { id: 'cheek', name: 'ほお', shape: [0.47, 0.15, 0.2, 0.16], mirror: true,
           actions: [['肌をなめらかに', ['mesogun', 'dermapen']], ['しみ・色むらをならす', ['spot']], ['引き上げる', ['hifu', 'thread']]] },
-        { id: 'nasolabial', name: 'ほうれい線', shape: [0.28, 0.32, 0.1, 0.14], mirror: true,
+        { id: 'nasolabial', name: 'ほうれい線', shape: [0.28, 0.38, 0.1, 0.14], mirror: true,
           actions: [['影をうすく', ['hyaluronic']], ['引き上げる', ['hifu', 'thread']]] },
-        { id: 'mouth', name: '口もと・唇', shape: [0, 0.48, 0.27, 0.09],
+        { id: 'mouth', name: '口もと・唇', shape: [0, 0.56, 0.27, 0.09],
           actions: [['唇をふっくら', ['lips']]] },
         { id: 'jaw', name: 'エラ', shape: [0.86, 0.58, 0.15, 0.2], mirror: true,
           actions: [['細く見せる', ['botox-jaw']]] },
@@ -353,39 +353,29 @@
     // ---------- 加工（すべて端末内の canvas 計算） ----------
 
     // 枠の中での目・口の位置（位置あわせの目じるしと同じ値）
-    var EYE_U = 0.33, EYE_V = -0.13, MOUTH_V = 0.48;
+    var EYE_U = 0.33, EYE_V = -0.2, MOUTH_V = 0.56;
     var WARP_KINDS = ['lift', 'jaw', 'chin', 'eyes', 'lips'];
 
-    // 髪を濃く見せる加工。生えぎわ上の暗い画素から髪の色をとり、明るい（地肌が見える）ところほど髪の色の筋で埋める
+    // 髪を濃く見せる加工。えらんだ範囲で、すぐ上の髪を少し下へ写して重ねる（本物の髪の質感のまま生えぎわが下がって見える）。
+    // 写した画素が今の画素より暗いとき（＝髪を足すときだけ）重ねる
     function hairFill(img, o, s, mask) {
         var w = img.width, h = img.height, src = img.data;
         var out = new ImageData(w, h), dst = out.data;
-        var lums = [];
-        var y0 = Math.max(0, Math.round(o.cy - o.ry * 1.35)), y1 = Math.max(1, Math.round(o.cy - o.ry * 0.75));
-        var x0 = Math.max(0, Math.round(o.cx - o.rx * 0.9)), x1 = Math.min(w, Math.round(o.cx + o.rx * 0.9));
-        for (var y = y0; y < y1; y += 2) for (var x = x0; x < x1; x += 2) {
-            var i = (y * w + x) * 4;
-            lums.push([src[i] * 0.3 + src[i + 1] * 0.59 + src[i + 2] * 0.11, i]);
-        }
-        lums.sort(function (a, b) { return a[0] - b[0]; });
-        var n = Math.max(1, Math.floor(lums.length * 0.25)), hr = 0, hg = 0, hb = 0;
-        for (var k = 0; k < n; k++) { var j = lums[k][1]; hr += src[j]; hg += src[j + 1]; hb += src[j + 2]; }
-        hr /= n; hg /= n; hb /= n;
-        var hl = hr * 0.3 + hg * 0.59 + hb * 0.11;
-        var strand = Math.max(1, Math.round(o.rx / 90));
-        for (var yy = 0; yy < h; yy++) {
-            for (var xx = 0; xx < w; xx++) {
-                var ii = (yy * w + xx) * 4;
-                var mk = mask ? mask[yy * w + xx] : 0;
-                var l = src[ii] * 0.3 + src[ii + 1] * 0.59 + src[ii + 2] * 0.11;
-                var a = Math.min(1, mk * s * 1.8 * Math.max(0, Math.min(1, (l - hl) / 70)));
-                // 縦の細い筋（髪の流れ）を少し入れる
-                var nz = Math.sin((Math.floor(xx / strand) * 12.9898 + Math.floor(yy / (strand * 6)) * 4.1) * 43758.5453);
-                nz = (nz - Math.floor(nz)) * 0.35 + 0.82;
-                dst[ii] = src[ii] * (1 - a) + hr * nz * a;
-                dst[ii + 1] = src[ii + 1] * (1 - a) + hg * nz * a;
-                dst[ii + 2] = src[ii + 2] * (1 - a) + hb * nz * a;
-                dst[ii + 3] = src[ii + 3];
+        var tmp = new Uint8ClampedArray(4);
+        for (var y = 0; y < h; y++) {
+            for (var x = 0; x < w; x++) {
+                var i = (y * w + x) * 4;
+                var mk = mask ? mask[y * w + x] : 0;
+                dst[i] = src[i]; dst[i + 1] = src[i + 1]; dst[i + 2] = src[i + 2]; dst[i + 3] = src[i + 3];
+                if (mk < 0.01) continue;
+                var shift = mk * o.ry * 0.16 * s;
+                sampleBilinear(src, w, h, x, y - shift, tmp, 0);
+                var lNow = src[i] * 0.3 + src[i + 1] * 0.59 + src[i + 2] * 0.11;
+                var lUp = tmp[0] * 0.3 + tmp[1] * 0.59 + tmp[2] * 0.11;
+                var a = Math.min(1, mk * 1.3) * Math.max(0, Math.min(1, (lNow - lUp) / 25));
+                dst[i] = src[i] * (1 - a) + tmp[0] * a;
+                dst[i + 1] = src[i + 1] * (1 - a) + tmp[1] * a;
+                dst[i + 2] = src[i + 2] * (1 - a) + tmp[2] * a;
             }
         }
         return out;
@@ -509,19 +499,19 @@
                 // 目・眉・口・小鼻は残す（ぼかすと別人に見えるため）
                 var keep = Math.min(1,
                     gauss(v - EYE_V, 0.07) * gauss(au - EYE_U, 0.17) * 1.6 +
-                    gauss(v + 0.34, 0.06) * gauss(au - 0.3, 0.2) * 1.6 +
+                    gauss(v + 0.4, 0.06) * gauss(au - 0.3, 0.2) * 1.6 +
                     gauss(v - MOUTH_V, 0.07) * gauss(u, 0.24) * 1.6 +
-                    gauss(v - 0.2, 0.06) * gauss(u, 0.14));
+                    gauss(v - 0.27, 0.06) * gauss(u, 0.14));
                 var m = 0, lift = 0;
                 if (kind === 'nasolabial') {
-                    var nl = gauss(v - 0.32, 0.13) * gauss(au - 0.3, 0.09);
+                    var nl = gauss(v - 0.38, 0.13) * gauss(au - 0.3, 0.09);
                     m = Math.min(1, nl * 1.6) * inFace;
                     lift = nl * 14 * s;
                 } else if (kind === 'spot') {
                     m = inFace * (1 - keep); // 下で「まわりより少し暗い点」だけをならす
                 } else if (kind === 'wrinkle') {
-                    var forehead = gauss(v + 0.6, 0.11) * gauss(u, 0.5);
-                    var glabella = gauss(v + 0.29, 0.05) * gauss(u, 0.07);
+                    var forehead = gauss(v + 0.66, 0.11) * gauss(u, 0.5);
+                    var glabella = gauss(v + 0.35, 0.05) * gauss(u, 0.07);
                     var crow = gauss(v - EYE_V, 0.08) * gauss(au - 0.8, 0.08);
                     m = Math.min(1, (forehead + glabella + crow) * 1.4) * inFace * (1 - keep);
                 } else {
@@ -949,6 +939,40 @@
         });
     }
 
+    // 見本の顔（AIで作った実在しない人）。oval は枠の初期位置 [cx, cy, rx, ry]（画像の幅・高さに対する割合）
+    var SAMPLES = [
+        { sex: '女性', age: '40代', src: '../images/beauty-sim/sample-woman.jpg', oval: [0.51, 0.47, 0.33, 0.33] },
+        { sex: '男性', age: '40代', src: '../images/beauty-sim/sample-man.jpg', oval: [0.5, 0.51, 0.34, 0.33] }
+    ];
+
+    function renderSamples() {
+        var wrap = $('bs-samples');
+        if (!wrap) return;
+        wrap.innerHTML = '';
+        ['女性', '男性'].forEach(function (sex) {
+            var list = SAMPLES.filter(function (x) { return x.sex === sex; });
+            if (!list.length) return;
+            var row = document.createElement('div');
+            row.className = 'bs-samples__row';
+            var label = document.createElement('span');
+            label.className = 'bs-samples__sex';
+            label.textContent = sex;
+            row.appendChild(label);
+            list.forEach(function (x) {
+                var b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'bs-chip';
+                b.setAttribute('data-bs-sample', (sex === '女性' ? 'woman' : 'man') + '-' + x.age);
+                b.textContent = x.age;
+                b.addEventListener('click', function () {
+                    loadFromBlobUrl(x.src, { cx: x.oval[0], cy: x.oval[1], rx: x.oval[2], ry: x.oval[3] });
+                });
+                row.appendChild(b);
+            });
+            wrap.appendChild(row);
+        });
+    }
+
     function init() {
         if (!$('beauty-sim')) return;
         renderMenuButtons();
@@ -962,10 +986,7 @@
             if (!/^image\//.test(f.type)) { showMessage('画像のファイルを選んでね。'); return; }
             loadFromBlobUrl(URL.createObjectURL(f), null);
         });
-        $('bs-sample').addEventListener('click', function () {
-            // 試し用のイラスト（実在の人物ではない）。枠は顔に合わせた位置から始める
-            loadFromBlobUrl($('bs-sample').getAttribute('data-src'), { cx: 0.5, cy: 0.5125, rx: 0.262, ry: 0.297 });
-        });
+        renderSamples();
         $('bs-align-ok').addEventListener('click', function () {
             state.sel = null; state.mask = null; state.region = null; state.action = null;
             if (state.menu && state.menu.kind !== 'card') state.menu = null;
