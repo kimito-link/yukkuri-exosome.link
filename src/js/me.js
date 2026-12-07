@@ -145,6 +145,11 @@
                     <div class="me-list__label">施術の種類</div>
                     <div class="me-list__arrow">→</div>
                 </a>
+                <a href="../beauty-sim/" class="me-list__item">
+                    <div class="me-list__icon">🪞</div>
+                    <div class="me-list__label">施術イメージを見てみる（試作）</div>
+                    <div class="me-list__arrow">→</div>
+                </a>
                 <a href="../treatment/choose/" class="me-list__item">
                     <div class="me-list__icon">✅</div>
                     <div class="me-list__label">施術を選ぶ5つのポイント</div>

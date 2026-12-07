@@ -65,6 +65,14 @@
         { "file": ".github/workflows/deploy-pages.yml", "contains": "wrangler@4 pages deploy dist" },
         { "file": "package.json", "contains": "\"build:pages\"" }
       ]
+    },
+    {
+      "name": "施術イメージ（試作・写真は端末内だけで加工）",
+      "anchors": [
+        { "file": "src/beauty-sim/index.html", "contains": "id=\"beauty-sim\"" },
+        { "file": "src/js/beauty-sim.js", "contains": "function render()" }
+      ],
+      "smoke": [{ "path": "/beauty-sim/", "contains": "id=\"beauty-sim\"" }]
     }
   ]
 }

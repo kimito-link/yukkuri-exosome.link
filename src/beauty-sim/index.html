@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <script>(function(){var h=false;var re=/(?:^|;\s*)__client_uat[^=]*=([^;]*)/g;var m;while((m=re.exec(document.cookie))){if(m[1]&&m[1]!=='0'){h=true;break}}document.documentElement.setAttribute('data-auth',h?'member':'guest');})();</script>
+    <!-- ye:favicon:start -->
+    <link rel="icon" type="image/x-icon" href="../icons/favicon.ico">
+    <link rel="icon" type="image/png" sizes="16x16" href="../icons/favicon-16.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="48x48" href="../icons/favicon-48.png">
+    <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+    <link rel="manifest" href="../manifest.webmanifest">
+    <meta name="theme-color" content="#FFFAF3">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="ゆっくりエクソ">
+    <meta property="og:image" content="https://exosome.kimito.link/icons/og-image.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://exosome.kimito.link/icons/og-image.jpg">
+    <!-- ye:favicon:end -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>施術イメージ（試作） | ゆっくりエクソソーム</title>
+    <meta name="robots" content="noindex">
+    <meta name="description" content="自分の写真で、美容施術のイメージを見てみる試作ページ。写真は端末の中だけで加工し、送信・保存しません。効果の予測ではありません。">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap"></noscript>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/app.css">
+    <link rel="stylesheet" href="../css/beauty-sim.css">
+</head>
+<body>
+    <main class="app-screen" id="beauty-sim">
+        <header class="today-greeting">
+            <div class="today-greeting__date">Beauty Image ・ 試作</div>
+            <h1 class="today-greeting__hello" style="font-size: 1.2rem;">施術イメージを見てみる</h1>
+        </header>
+
+        <div class="bs-tanu">
+            <img src="../images/characters/tanunee/tanuki-yukkuri-blink-mouth-open-360.webp" width="64" height="64" alt="たぬ姉">
+            <p class="bs-tanu__bubble" id="bs-tanu-text"></p>
+        </div>
+
+        <p class="bs-privacy" id="bs-privacy">🔒 写真はこのスマホの中だけで加工するわ。どこにも送らないし、保存もしない。ページを閉じたら消えるから安心してね。</p>
+
+        <!-- 1. 写真をえらぶ -->
+        <section class="bs-card" data-bs-step="pick">
+            <h2 class="app-section-title"><span class="app-section-title__emoji">📷</span>写真をえらぶ</h2>
+            <p class="bs-hint">正面を向いた、顔全体が写っている写真がおすすめ。</p>
+            <label class="bs-btn bs-btn--primary" for="bs-file">写真をえらぶ・撮る</label>
+            <input id="bs-file" type="file" accept="image/*" hidden>
+            <button type="button" class="bs-btn" id="bs-sample" data-src="../images/beauty-sim/sample-face.svg">イラストの顔で試す</button>
+        </section>
+
+        <!-- 2. 顔の位置あわせ -->
+        <section class="bs-card" data-bs-step="align" hidden>
+            <h2 class="app-section-title"><span class="app-section-title__emoji">🎯</span>顔に枠をあわせる</h2>
+            <p class="bs-hint">枠を指で動かして、点線の楕円を顔の輪郭に、小さな丸を目と口にあわせてね。</p>
+            <canvas id="bs-align-canvas" class="bs-canvas" width="1" height="1" aria-label="顔の位置あわせ"></canvas>
+            <label class="bs-range">枠の大きさ <input type="range" id="bs-oval-size" min="10" max="48" value="26"></label>
+            <div class="bs-row">
+                <button type="button" class="bs-btn" data-bs-clear>写真を消す</button>
+                <button type="button" class="bs-btn bs-btn--primary" id="bs-align-ok">これでOK</button>
+            </div>
+        </section>
+
+        <!-- 3. くらべる -->
+        <section class="bs-card" data-bs-step="view" hidden>
+            <div class="bs-stage" id="bs-stage" aria-label="左がいまの写真、右が加工イメージ。左右にスライドして比べられます">
+                <canvas id="bs-before" class="bs-canvas" width="1" height="1"></canvas>
+                <canvas id="bs-after" class="bs-canvas bs-canvas--after" width="1" height="1"></canvas>
+                <div class="bs-handle" id="bs-handle"><span>◀ ▶</span></div>
+            </div>
+            <div class="bs-range" id="bs-strength-row">
+                <span>変化の大きさ（イメージ）</span>
+                <input type="range" id="bs-strength" min="0" max="100" value="60" aria-label="変化の大きさ">
+                <span class="bs-range__ends"><span>ひかえめ</span><span>はっきり</span></span>
+            </div>
+            <div class="bs-row">
+                <button type="button" class="bs-btn" id="bs-realign">枠をあわせ直す</button>
+                <button type="button" class="bs-btn" data-bs-clear>写真を消す</button>
+            </div>
+        </section>
+
+        <!-- メニュー（どの段階でも見られる） -->
+        <section class="bs-card">
+            <h2 class="app-section-title"><span class="app-section-title__emoji">💉</span>メニューをえらぶ</h2>
+            <h3 class="bs-group">スマクリ（スマートクリニック銀座）のメニュー</h3>
+            <div class="bs-menus" id="bs-menus-smakuri"></div>
+            <h3 class="bs-group">ほかの美容施術（イメージのみ）</h3>
+            <div class="bs-menus" id="bs-menus-other"></div>
+        </section>
+
+        <p class="bs-msg" id="bs-msg" role="status" hidden></p>
+
+        <!-- メニューの説明 -->
+        <section class="bs-card bs-info" aria-live="polite">
+            <p class="bs-info__price" id="bs-menu-price"></p>
+            <h2 class="bs-info__name" id="bs-menu-name"></h2>
+            <p id="bs-menu-what"></p>
+            <p class="bs-info__image" id="bs-menu-image"></p>
+            <h3 class="bs-info__h">主なリスク・副作用・ダウンタイム</h3>
+            <ul class="bs-info__risks" id="bs-menu-risks"></ul>
+            <p class="bs-info__small">一般的な内容です。くわしい内容・回数・自分に合うかは、診察で先生に確認してください。</p>
+        </section>
+
+        <!-- 先生への相談 -->
+        <section class="bs-card bs-cta">
+            <p class="bs-cta__lead">気になったら、先生に聞いてみよう</p>
+            <a class="bs-btn bs-btn--line" href="../line/" data-line-add data-line-href="https://lin.ee/u1sFh3Vm">LINEのゆっくりエクソソームで相談する</a>
+        </section>
+
+        <div class="article__note bs-note">
+            <strong>📌 ご注意</strong><br>
+            この画面の写真は、画像の加工でつくった「イメージ」です。施術の効果や仕上がりを予測・保証するものではありません。効果・ダウンタイム・リスクには個人差があります。<br>
+            スマクリのメニューと料金は、スマートクリニック銀座の料金表（<a href="https://smart-ginza.jp/price/" target="_blank" rel="noopener">smart-ginza.jp/price</a>、2026年12月7日確認・税込・保険証をお持ちの方の料金）より。治療内容・回数・使用量により費用は異なります。<br>
+            「ほかの美容施術」は一般的な説明で、料金は載せていません。
+        </div>
+    </main>
+
+    <script defer src="../js/common.js"></script>
+    <script defer src="../js/refpartner.js"></script>
+    <script defer src="../js/auth.js"></script>
+    <script defer src="../js/auth-mode.js"></script>
+    <script defer src="../js/app.js"></script>
+    <script defer src="../js/beauty-sim.js"></script>
+    <script>document.addEventListener('DOMContentLoaded', function () { injectAppShell('care', 1); });</script>
+</body>
+</html>
