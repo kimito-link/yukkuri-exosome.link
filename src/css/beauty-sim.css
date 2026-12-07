@@ -101,3 +101,6 @@
 .bs-samples { display: flex; flex-direction: column; gap: 6px; }
 .bs-samples__row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .bs-samples__sex { width: 3em; font-size: 0.8rem; color: var(--color-text-muted); }
+.bs-samples__row { flex-wrap: nowrap; }
+.bs-samples__sex { flex: none; width: 2.6em; }
+.bs-samples__row .bs-chip { flex: 1 1 0; min-width: 0; padding-left: 0; padding-right: 0; text-align: center; }

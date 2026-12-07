@@ -941,8 +941,16 @@
 
     // 見本の顔（AIで作った実在しない人）。oval は枠の初期位置 [cx, cy, rx, ry]（画像の幅・高さに対する割合）
     var SAMPLES = [
+        { sex: '女性', age: '20代', src: '../images/beauty-sim/sample-woman-20.jpg', oval: [0.525, 0.504, 0.345, 0.296] },
+        { sex: '女性', age: '30代', src: '../images/beauty-sim/sample-woman-30.jpg', oval: [0.503, 0.499, 0.333, 0.306] },
         { sex: '女性', age: '40代', src: '../images/beauty-sim/sample-woman.jpg', oval: [0.51, 0.47, 0.33, 0.33] },
-        { sex: '男性', age: '40代', src: '../images/beauty-sim/sample-man.jpg', oval: [0.5, 0.51, 0.34, 0.33] }
+        { sex: '女性', age: '50代', src: '../images/beauty-sim/sample-woman-50.jpg', oval: [0.495, 0.488, 0.313, 0.29] },
+        { sex: '女性', age: '60代', src: '../images/beauty-sim/sample-woman-60.jpg', oval: [0.503, 0.457, 0.317, 0.309] },
+        { sex: '男性', age: '20代', src: '../images/beauty-sim/sample-man-20.jpg', oval: [0.505, 0.514, 0.338, 0.296] },
+        { sex: '男性', age: '30代', src: '../images/beauty-sim/sample-man-30.jpg', oval: [0.503, 0.52, 0.333, 0.299] },
+        { sex: '男性', age: '40代', src: '../images/beauty-sim/sample-man.jpg', oval: [0.5, 0.51, 0.34, 0.33] },
+        { sex: '男性', age: '50代', src: '../images/beauty-sim/sample-man-50.jpg', oval: [0.525, 0.505, 0.321, 0.303] },
+        { sex: '男性', age: '60代', src: '../images/beauty-sim/sample-man-60.jpg', oval: [0.517, 0.494, 0.342, 0.309] }
     ];
 
     function renderSamples() {
