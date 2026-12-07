@@ -64,6 +64,26 @@
             tanu: '肩は首から肩のラインの筋肉に打つメニューね。こっちも写真じゃなくて説明だけにしてるわ。肩こりがつらいなら、まずそこから話してみて。'
         },
         {
+            id: 'finasteride', group: 'smakuri',
+            name: 'AGA 内服（フィナステリド）',
+            kind: 'hair',
+            price: 7700,
+            what: 'AGA（男性型脱毛症）の進行をおさえるために使われる飲み薬。薄毛が気になる人が相談するメニュー。',
+            image: '生えぎわ・頭頂部の髪を濃く見せた加工をしています。',
+            risks: ['性欲の低下・勃起しにくくなることがある', '肝機能の数値が変わることがある', '続けて様子を見る薬（一般に半年ほど）', '女性、とくに妊娠中・妊娠の可能性がある人は飲めない・触れない'],
+            tanu: '髪のことって気になるわよね。ここでは生えぎわを少し濃く見せた加工よ。フィナステリドは飲み薬だから、合うかどうかや副作用のことは先生にしっかり聞いてね。女性は飲めない薬だから、そこも相談してみて。'
+        },
+        {
+            id: 'mesogun-scalp', group: 'smakuri',
+            name: 'メソガン U225（頭皮）',
+            kind: 'hair',
+            price: 55000,
+            what: 'メソガンは頭皮にも使えるそう。細い針で頭皮に成分を入れていく施術で、髪のボリュームが気になる人が相談するメニュー。',
+            image: '生えぎわ・頭頂部の髪を濃く見せた加工をしています。',
+            risks: ['直後の赤み・腫れ', '内出血やひっかき傷のような跡（1〜10日ほど）', '使う薬剤は未承認薬'],
+            tanu: '頭皮に打つ使い方もあるみたい。ここで見えてるのは髪を濃くした加工だから、どのくらい通うのか、飲み薬と組み合わせるのかは先生と決めてね。'
+        },
+        {
             id: 'futae', group: 'other',
             name: '二重（埋没法）',
             kind: 'eyes',
@@ -127,6 +147,15 @@
             tanu: 'あご下をすっきり見せた加工ね。こういうのは1回じゃなくて回数を重ねることが多いから、通うペースも先生と相談してね。'
         },
         {
+            id: 'hair-transplant', group: 'other',
+            name: '自毛植毛',
+            kind: 'hair',
+            what: '後頭部などの自分の髪を、薄くなったところへ移す手術。',
+            image: '生えぎわ・頭頂部の髪を濃く見せた加工をしています。',
+            risks: ['腫れ・痛み・かさぶた', '移した髪が一時的に抜けることがある', '採ったところの傷あと', '手術のため費用・ダウンタイムが大きめ'],
+            tanu: '自分の髪を移す手術ね。加工だとほかの方法と同じ見え方になるけど、やり方も費用もぜんぜんちがうの。いくつかの方法を並べて先生に聞くのがいちばんよ。'
+        },
+        {
             id: 'dermapen', group: 'other',
             name: 'ダーマペン',
             kind: 'skin',
@@ -137,16 +166,57 @@
         }
     ];
 
+    var TANU_START = '気になるところをクリックかタップしてみて。押しっぱなしにすると範囲が広がるし、なぞって選んでもいいわよ。そこで何をしたいか選ぶと、加工のイメージが見られるの。';
+
     var MAX_SIDE = 720;          // 加工する画像の長い辺（端末の負担を抑える）
     var STRENGTH_CAP = 0.7;      // 「強め」でもやりすぎない上限（誤解を生む大きな変化を描かない）
+
+    // 顔の部位。shape は枠の中の楕円 [u, v, 横の半径, 縦の半径]（u は左右、v は上下。-1〜1 が枠）
+    // mirror: 左右の両側にある部位。actions: その部位で「何をしたいか」と、合うメニュー（先頭がスマクリ）
+    var REGIONS = [
+        { id: 'hair', name: '髪・生えぎわ', shape: [0, -0.98, 0.62, 0.18],
+          actions: [['髪を濃く見せる', ['finasteride', 'mesogun-scalp', 'hair-transplant']]] },
+        { id: 'forehead', name: 'おでこ', shape: [0, -0.6, 0.55, 0.17],
+          actions: [['シワを目立たなく', ['botox-face']], ['肌をなめらかに', ['mesogun', 'dermapen']]] },
+        { id: 'glabella', name: '眉間', shape: [0, -0.3, 0.1, 0.07],
+          actions: [['シワを目立たなく', ['botox-face']]] },
+        { id: 'eyes', name: '目もと・まぶた', shape: [0.33, -0.15, 0.2, 0.09], mirror: true,
+          actions: [['二重にする', ['futae']], ['目もとのシワを目立たなく', ['botox-face']]] },
+        { id: 'crow', name: '目じり', shape: [0.74, -0.12, 0.1, 0.1], mirror: true,
+          actions: [['シワを目立たなく', ['botox-face']]] },
+        { id: 'cheek', name: 'ほお', shape: [0.47, 0.15, 0.2, 0.16], mirror: true,
+          actions: [['肌をなめらかに', ['mesogun', 'dermapen']], ['しみ・色むらをならす', ['spot']], ['引き上げる', ['hifu', 'thread']]] },
+        { id: 'nasolabial', name: 'ほうれい線', shape: [0.28, 0.32, 0.1, 0.14], mirror: true,
+          actions: [['影をうすく', ['hyaluronic']], ['引き上げる', ['hifu', 'thread']]] },
+        { id: 'mouth', name: '口もと・唇', shape: [0, 0.48, 0.27, 0.09],
+          actions: [['唇をふっくら', ['lips']]] },
+        { id: 'jaw', name: 'エラ', shape: [0.86, 0.58, 0.15, 0.2], mirror: true,
+          actions: [['細く見せる', ['botox-jaw']]] },
+        { id: 'faceline', name: 'フェイスライン', shape: [0.6, 0.82, 0.18, 0.12], mirror: true,
+          actions: [['引き上げる', ['hifu', 'thread']], ['細く見せる', ['botox-jaw']]] },
+        { id: 'chin', name: 'あご下', shape: [0, 1.0, 0.35, 0.12],
+          actions: [['すっきり見せる', ['fat']]] }
+    ];
+    var WHOLE_FACE = { id: 'whole', name: '顔全体',
+        actions: [['肌をなめらかに', ['mesogun', 'dermapen']], ['しみ・色むらをならす', ['spot']], ['引き上げる', ['hifu', 'thread']]] };
+
+    function menuById(id) {
+        for (var i = 0; i < MENUS.length; i++) if (MENUS[i].id === id) return MENUS[i];
+        return null;
+    }
 
     var state = {
         src: null,         // 元画像（ImageData を作る canvas）
         w: 0, h: 0,
         oval: null,        // { cx, cy, rx, ry }（画像の座標）
-        menu: MENUS[0],
+        menu: null,
         strength: 0.6,
-        step: 'pick'       // pick → align → view
+        step: 'pick',      // pick → align → view
+        mode: 'mark',      // view の中: mark（部位をえらぶ）/ compare（左右で比べる）
+        region: null,      // えらんだ部位
+        strokes: [],       // なぞった線（画像の座標の点の配列の配列）。タップのときは空で region の形を使う
+        mirror: true,      // 左右両方に
+        mask: null         // えらんだ範囲（0〜1、画素ごと）
     };
 
     var $ = function (id) { return document.getElementById(id); };
@@ -179,9 +249,11 @@
     function clearPhoto() {
         if (state.src) { state.src.width = 0; state.src.height = 0; }
         state.src = null; state.oval = null;
+        state.menu = null; state.region = null; state.action = null; state.sel = null; state.mask = null;
         var input = $('bs-file');
         if (input) input.value = '';
-        ['bs-before', 'bs-after', 'bs-align-canvas'].forEach(function (id) {
+        hidePopup();
+        ['bs-before', 'bs-after', 'bs-align-canvas', 'bs-mark'].forEach(function (id) {
             var c = $(id); if (c) { c.width = 1; c.height = 1; }
         });
         setStep('pick');
@@ -284,6 +356,41 @@
     var EYE_U = 0.33, EYE_V = -0.13, MOUTH_V = 0.48;
     var WARP_KINDS = ['lift', 'jaw', 'chin', 'eyes', 'lips'];
 
+    // 髪を濃く見せる加工。生えぎわ上の暗い画素から髪の色をとり、明るい（地肌が見える）ところほど髪の色の筋で埋める
+    function hairFill(img, o, s, mask) {
+        var w = img.width, h = img.height, src = img.data;
+        var out = new ImageData(w, h), dst = out.data;
+        var lums = [];
+        var y0 = Math.max(0, Math.round(o.cy - o.ry * 1.35)), y1 = Math.max(1, Math.round(o.cy - o.ry * 0.75));
+        var x0 = Math.max(0, Math.round(o.cx - o.rx * 0.9)), x1 = Math.min(w, Math.round(o.cx + o.rx * 0.9));
+        for (var y = y0; y < y1; y += 2) for (var x = x0; x < x1; x += 2) {
+            var i = (y * w + x) * 4;
+            lums.push([src[i] * 0.3 + src[i + 1] * 0.59 + src[i + 2] * 0.11, i]);
+        }
+        lums.sort(function (a, b) { return a[0] - b[0]; });
+        var n = Math.max(1, Math.floor(lums.length * 0.25)), hr = 0, hg = 0, hb = 0;
+        for (var k = 0; k < n; k++) { var j = lums[k][1]; hr += src[j]; hg += src[j + 1]; hb += src[j + 2]; }
+        hr /= n; hg /= n; hb /= n;
+        var hl = hr * 0.3 + hg * 0.59 + hb * 0.11;
+        var strand = Math.max(1, Math.round(o.rx / 90));
+        for (var yy = 0; yy < h; yy++) {
+            for (var xx = 0; xx < w; xx++) {
+                var ii = (yy * w + xx) * 4;
+                var mk = mask ? mask[yy * w + xx] : 0;
+                var l = src[ii] * 0.3 + src[ii + 1] * 0.59 + src[ii + 2] * 0.11;
+                var a = Math.min(1, mk * s * 1.8 * Math.max(0, Math.min(1, (l - hl) / 70)));
+                // 縦の細い筋（髪の流れ）を少し入れる
+                var nz = Math.sin((Math.floor(xx / strand) * 12.9898 + Math.floor(yy / (strand * 6)) * 4.1) * 43758.5453);
+                nz = (nz - Math.floor(nz)) * 0.35 + 0.82;
+                dst[ii] = src[ii] * (1 - a) + hr * nz * a;
+                dst[ii + 1] = src[ii + 1] * (1 - a) + hg * nz * a;
+                dst[ii + 2] = src[ii + 2] * (1 - a) + hb * nz * a;
+                dst[ii + 3] = src[ii + 3];
+            }
+        }
+        return out;
+    }
+
     function gauss(d, s) { return Math.exp(-(d * d) / (2 * s * s)); }
 
     // 箱型ぼかし（横→縦）。肌をなめらかにするのに使う
@@ -327,7 +434,7 @@
     }
 
     // 形を動かす加工（ハイフ＝引き上げ、エラ＝細く）。出力の各点が元画像のどこを読むかを決める
-    function warp(img, o, kind, s) {
+    function warp(img, o, kind, s, mask) {
         var w = img.width, h = img.height, src = img.data;
         var out = new ImageData(w, h);
         var dst = out.data;
@@ -336,7 +443,19 @@
             for (var x = 0; x < w; x++) {
                 var u = (x - o.cx) / o.rx;
                 var au = Math.abs(u), sx = 0, sy = 0;
-                if (kind === 'lift') {
+                var mk = mask ? mask[y * w + x] : 1;
+                var side = u > 0 ? 1 : -1;
+                if (mask && mk < 0.01) {
+                    // えらんだ範囲の外は動かさない
+                } else if (mask && kind === 'lift') {
+                    sy = mk * 0.07 * o.ry * s;
+                    sx = side * mk * 0.02 * o.rx * s;
+                } else if (mask && kind === 'jaw') {
+                    sx = side * mk * 0.09 * o.rx * s;
+                } else if (mask && kind === 'chin') {
+                    sy = mk * 0.07 * o.ry * s;
+                    sx = side * mk * 0.02 * o.rx * s;
+                } else if (kind === 'lift') {
                     // ほお下〜あご先の外側ほど上へ（中心の目・鼻・口はほぼ動かさない）
                     var lw = gauss(v - 0.72, 0.32) * gauss(au - 0.78, 0.38) * (au > 0.2 ? 1 : au / 0.2);
                     sy = lw * 0.12 * o.ry * s;           // 下側を読む＝絵が上へ動く
@@ -360,8 +479,8 @@
                         var du = u - centers[ci][0], dv = (v - centers[ci][1]) * (o.ry / o.rx);
                         if (kind === 'lips') dv *= 1.6;
                         var f = gauss(Math.sqrt(du * du + dv * dv), R) * k * s;
-                        sx -= du * f * o.rx;
-                        sy -= (v - centers[ci][1]) * f * o.ry;
+                        sx -= du * f * o.rx * mk;
+                        sy -= (v - centers[ci][1]) * f * o.ry * mk;
                     }
                 }
                 var oi = (y * w + x) * 4;
@@ -376,7 +495,7 @@
     }
 
     // 肌の質感の加工（表情じわ＝おでこ・眉間・目じり、メソガン＝顔全体をなめらか・明るめ）
-    function smooth(img, o, kind, s) {
+    function smooth(img, o, kind, s, mask) {
         var w = img.width, h = img.height, src = img.data;
         var r = Math.max(2, Math.round(o.rx / 22));
         var blur = boxBlur(boxBlur(src, w, h, r), w, h, r);
@@ -409,14 +528,23 @@
                     m = inFace * (1 - keep) * 0.75;
                     lift = inFace * 10 * s;
                 }
+                if (mask) {
+                    // えらんだ範囲だけ。目・眉・口は残す
+                    var mm = mask[y * w + x];
+                    m = mm * inFace * (1 - keep) * (kind === 'nasolabial' ? 1 : 0.85);
+                    lift = kind === 'nasolabial' ? mm * 12 * s : (kind === 'spot' ? 0 : mm * inFace * 8 * s);
+                }
                 var a = Math.min(1, m * s * 2.2);
                 var i = (y * w + x) * 4;
+                // 髪のふち・まつ毛など、まわりとの差が大きいところはぼかさない（小じわの差は 20 前後）
+                var edge = Math.abs(src[i] + src[i + 1] + src[i + 2] - blur[i] - blur[i + 1] - blur[i + 2]) / 3;
+                a *= Math.max(0, Math.min(1, (55 - edge) / 25));
                 if (kind === 'spot') {
                     var dark = (blur[i] + blur[i + 1] + blur[i + 2] - src[i] - src[i + 1] - src[i + 2]) / 3;
                     // 少しだけ暗い点（しみ・色むら）が対象。くっきり暗いもの（まつ毛・髪など）は残す
                     var spotW = Math.max(0, Math.min(1, (dark - 2) / 8)) * Math.max(0, Math.min(1, (32 - dark) / 12));
                     a = Math.min(1, m * s * 2.4 * spotW);
-                    lift = inFace * 5 * s;
+                    lift = (mask ? mask[y * w + x] : 1) * inFace * 5 * s;
                 }
                 dst[i] = src[i] * (1 - a) + blur[i] * a + lift;
                 dst[i + 1] = src[i + 1] * (1 - a) + blur[i + 1] * a + lift;
@@ -466,37 +594,225 @@
         var menu = state.menu;
         var before = $('bs-before'), after = $('bs-after');
         renderMenuInfo();
+        renderChoice();
         var stage = $('bs-stage');
-        if (stage) stage.hidden = menu.kind === 'card' || !state.src;
-        if (menu.kind === 'card' || !state.src) return;
+        var isCard = menu && menu.kind === 'card';
+        if (stage) stage.hidden = isCard || !state.src;
+        $('bs-modes').hidden = !menu || isCard;
+        if (isCard || !state.src) return;
         before.width = after.width = state.w;
         before.height = after.height = state.h;
         var bg = before.getContext('2d');
         bg.drawImage(state.src, 0, 0);
+        var ag = after.getContext('2d');
+        if (!menu) {
+            ag.drawImage(state.src, 0, 0);
+            setMode('mark');
+            drawMarkOverlay();
+            return;
+        }
         var base = state.src.getContext('2d').getImageData(0, 0, state.w, state.h);
         var s = state.strength * STRENGTH_CAP;
-        var res = WARP_KINDS.indexOf(menu.kind) >= 0
-            ? warp(base, state.oval, menu.kind, s)
-            : smooth(base, state.oval, menu.kind, s);
-        var ag = after.getContext('2d');
+        if (menu.kind === 'hair' && !state.mask) {
+            // メニューから選んだときは生えぎわ全体
+            state.sel = { type: 'region', region: REGIONS[0], u: 0 };
+            buildMask();
+            drawMarkOverlay();
+        }
+        var res = menu.kind === 'hair'
+            ? hairFill(base, state.oval, s, state.mask)
+            : WARP_KINDS.indexOf(menu.kind) >= 0
+                ? warp(base, state.oval, menu.kind, s, state.mask)
+                : smooth(base, state.oval, menu.kind, s, state.mask);
         ag.putImageData(res, 0, 0);
         if (menu.kind === 'eyes') drawCrease(ag, state.oval, s);
         stampLabel(ag, state.w, state.h);
         bg.save();
         var fs = Math.max(12, Math.round(state.w / 34));
         bg.font = '700 ' + fs + 'px "Noto Sans JP", sans-serif';
-        bg.fillStyle = 'rgba(255,255,255,0.85)';
+        bg.fillStyle = 'rgb(255 255 255 / 85%)';
         bg.fillRect(fs * 0.5, state.h - fs * 2.5, bg.measureText('いまの写真').width + fs, fs * 2);
         bg.fillStyle = '#3a2a22';
         bg.textBaseline = 'top';
         bg.fillText('いまの写真', fs, state.h - fs * 2);
         bg.restore();
+        drawMarkOverlay();
+    }
+
+    // ---------- 部位をえらぶ（クリック・タップ／長押しで範囲が広がる／なぞる） ----------
+
+    function toUV(p) {
+        var o = state.oval;
+        return { u: (p.x - o.cx) / o.rx, v: (p.y - o.cy) / o.ry };
+    }
+
+    function classify(p) {
+        var q = toUV(p);
+        if (q.u * q.u + q.v * q.v > 1.6) return WHOLE_FACE;
+        var best = null, bestD = Infinity;
+        REGIONS.forEach(function (r) {
+            var su = r.mirror ? Math.abs(q.u) : q.u;
+            var du = (su - r.shape[0]) / r.shape[2], dv = (q.v - r.shape[1]) / r.shape[3];
+            var d = du * du + dv * dv;
+            if (d < bestD) { bestD = d; best = r; }
+        });
+        return bestD <= 9 ? best : WHOLE_FACE;
+    }
+
+    // 範囲を描く（mask を作るときと、画面に印を出すときの両方で使う）
+    function paintSelection(g, fill) {
+        var o = state.oval, sel = state.sel;
+        if (!sel) return;
+        g.fillStyle = fill; g.strokeStyle = fill;
+        g.lineCap = 'round'; g.lineJoin = 'round';
+        var sides = state.mirror && (sel.type !== 'region' || (sel.region && sel.region.mirror)) ? [false, true] : [false];
+        sides.forEach(function (flip) {
+            g.save();
+            if (flip) { g.translate(o.cx * 2, 0); g.scale(-1, 1); }
+            if (sel.type === 'region') {
+                var r = sel.region;
+                if (r.id === 'whole') {
+                    g.beginPath(); g.ellipse(o.cx, o.cy, o.rx * 0.95, o.ry * 0.95, 0, 0, Math.PI * 2); g.fill();
+                } else {
+                    // タップした側に描く（左右両方のときは反対側にも）
+                    var side = sel.u < 0 ? -1 : 1;
+                    var cu = r.mirror ? side * r.shape[0] : r.shape[0];
+                    g.beginPath();
+                    g.ellipse(o.cx + cu * o.rx, o.cy + r.shape[1] * o.ry, r.shape[2] * o.rx, r.shape[3] * o.ry, 0, 0, Math.PI * 2);
+                    g.fill();
+                }
+            } else if (sel.type === 'circle') {
+                g.beginPath(); g.arc(sel.x, sel.y, sel.r, 0, Math.PI * 2); g.fill();
+            } else if (sel.type === 'stroke') {
+                g.lineWidth = o.rx * 0.3;
+                g.beginPath();
+                sel.points.forEach(function (pt, i) { if (i) g.lineTo(pt.x, pt.y); else g.moveTo(pt.x, pt.y); });
+                if (sel.points.length === 1) g.lineTo(sel.points[0].x + 0.1, sel.points[0].y);
+                g.stroke();
+            }
+            g.restore();
+        });
+    }
+
+    function buildMask() {
+        if (!state.sel) { state.mask = null; return; }
+        var w = state.w, h = state.h;
+        var c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        var g = c.getContext('2d');
+        paintSelection(g, '#fff');
+        var data = g.getImageData(0, 0, w, h).data;
+        var r = Math.max(2, Math.round(state.oval.rx * 0.06));
+        var soft = boxBlur(boxBlur(data, w, h, r), w, h, r);
+        var mask = new Float32Array(w * h);
+        for (var i = 0; i < w * h; i++) mask[i] = soft[i * 4 + 3] / 255 * (soft[i * 4] / 255);
+        state.mask = mask;
+        c.width = 0; c.height = 0;
+    }
+
+    function drawMarkOverlay(live) {
+        var c = $('bs-mark');
+        if (!c || !state.src) return;
+        if (c.width !== state.w || c.height !== state.h) { c.width = state.w; c.height = state.h; }
+        var g = c.getContext('2d');
+        g.clearRect(0, 0, c.width, c.height);
+        if (live) { state.sel = live; state.showMark = true; }
+        // えらんだ後は印を消して、加工の結果が見えるようにする
+        if (state.showMark) paintSelection(g, 'rgb(232 106 140 / 30%)');
+    }
+
+    function showPopup(clientX, clientY) {
+        var stage = $('bs-stage'), pop = $('bs-pop');
+        var r = state.region;
+        $('bs-pop-title').textContent = r.name + 'に、なにをする？';
+        var wrap = $('bs-pop-actions');
+        wrap.innerHTML = '';
+        r.actions.forEach(function (act) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'bs-pop__btn';
+            b.textContent = act[0];
+            b.addEventListener('click', function (e) {
+                e.stopPropagation();
+                chooseAction(act);
+            });
+            wrap.appendChild(b);
+        });
+        var mirrorRow = $('bs-mirror-row');
+        mirrorRow.hidden = state.sel.type === 'region' && !r.mirror;
+        pop.hidden = false;
+        var sr = stage.getBoundingClientRect();
+        var x = clientX - sr.left, y = clientY - sr.top;
+        var pw = pop.offsetWidth, ph = pop.offsetHeight;
+        x = Math.max(6, Math.min(sr.width - pw - 6, x - pw / 2));
+        y = y + 18 + ph < sr.height ? y + 18 : Math.max(6, y - ph - 18);
+        pop.style.left = x + 'px';
+        pop.style.top = y + 'px';
+    }
+
+    function hidePopup() { var pop = $('bs-pop'); if (pop) pop.hidden = true; }
+
+    function chooseAction(act) {
+        state.action = act;
+        state.menu = menuById(act[1][0]);
+        state.showMark = false;
+        hidePopup();
+        buildMask();
+        render();
+    }
+
+    // 「おでこ：シワを目立たなく」と、そのやり方の候補（スマクリ優先）
+    function renderChoice() {
+        var box = $('bs-choice');
+        if (!box) return;
+        if (!state.region || !state.action || !state.menu) { box.hidden = true; return; }
+        box.hidden = false;
+        $('bs-choice-title').textContent = state.region.name + '：' + state.action[0];
+        var wrap = $('bs-choice-menus');
+        wrap.innerHTML = '';
+        state.action[1].forEach(function (id) {
+            var m = menuById(id);
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'bs-chip';
+            b.setAttribute('aria-pressed', m === state.menu ? 'true' : 'false');
+            b.textContent = m.name.replace('（ボツラックス）', '') + (m.group === 'smakuri' ? '（スマクリ）' : '');
+            b.addEventListener('click', function () { state.menu = m; render(); });
+            wrap.appendChild(b);
+        });
+    }
+
+    function setMode(mode) {
+        state.mode = mode;
+        var stage = $('bs-stage');
+        stage.setAttribute('data-mode', mode);
+        document.querySelectorAll('[data-bs-mode]').forEach(function (b) {
+            b.setAttribute('aria-pressed', b.getAttribute('data-bs-mode') === mode ? 'true' : 'false');
+        });
+        if (mode === 'mark') { $('bs-after').style.clipPath = 'none'; hidePopup(); }
+        else { setComparePos(state.comparePos == null ? 0.5 : state.comparePos); hidePopup(); }
+    }
+
+    function setComparePos(p) {
+        p = Math.max(0, Math.min(1, p));
+        state.comparePos = p;
+        $('bs-after').style.clipPath = 'inset(0 0 0 ' + (p * 100) + '%)';
+        $('bs-handle').style.left = (p * 100) + '%';
     }
 
     function yen(n) { return n.toLocaleString('ja-JP') + '円'; }
 
     function renderMenuInfo() {
         var m = state.menu;
+        var info = $('bs-info');
+        if (info) info.hidden = !m;
+        var strengthRow0 = $('bs-strength-row');
+        if (!m) {
+            $('bs-tanu-text').textContent = TANU_START;
+            if (strengthRow0) strengthRow0.hidden = true;
+            document.querySelectorAll('[data-bs-menu]').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+            return;
+        }
         $('bs-menu-name').textContent = m.name;
         $('bs-menu-price').textContent = m.group === 'smakuri'
             ? 'スマクリ ' + yen(m.price) + '（税込）'
@@ -535,6 +851,7 @@
                     : 'イメージ';
                 b.addEventListener('click', function () {
                     state.menu = m;
+                    state.region = null; state.action = null; state.sel = null; state.mask = null;
                     if (state.step === 'view') render(); else renderMenuInfo();
                 });
                 wrap.appendChild(b);
@@ -542,25 +859,94 @@
         });
     }
 
-    // 比べるスライダー（左＝いま、右＝加工イメージ）
-    function bindCompare() {
-        var stage = $('bs-stage'), after = $('bs-after'), handle = $('bs-handle');
+    // 写真の上の操作。mark: クリック・タップで部位、長押しで広がる丸、ドラッグでなぞる。compare: 左右スライダー
+    function bindStage() {
+        var stage = $('bs-stage');
         if (!stage) return;
-        function setPos(p) {
-            p = Math.max(0, Math.min(1, p));
-            after.style.clipPath = 'inset(0 0 0 ' + (p * 100) + '%)';
-            handle.style.left = (p * 100) + '%';
-            stage.setAttribute('data-pos', String(Math.round(p * 100)));
-        }
-        var active = false;
-        function fromEvent(e) {
+        var press = null, timer = null;
+        var HOLD_MS = 280, MOVE_PX = 8;
+
+        function toImg(e) {
             var r = stage.getBoundingClientRect();
-            setPos((e.clientX - r.left) / r.width);
+            return { x: (e.clientX - r.left) * (state.w / r.width), y: (e.clientY - r.top) * (state.h / r.height) };
         }
-        stage.addEventListener('pointerdown', function (e) { active = true; stage.setPointerCapture(e.pointerId); fromEvent(e); });
-        stage.addEventListener('pointermove', function (e) { if (active) fromEvent(e); });
-        ['pointerup', 'pointercancel'].forEach(function (t) { stage.addEventListener(t, function () { active = false; }); });
-        setPos(0.5);
+        function growRadius(ms) {
+            var t = Math.min(1, Math.max(0, (ms - HOLD_MS) / 1600));
+            return state.oval.rx * (0.12 + 0.6 * t);
+        }
+        function tick() {
+            if (!press || press.kind !== 'hold') return;
+            var r = growRadius(Date.now() - press.t0);
+            drawMarkOverlay({ type: 'circle', x: press.p.x, y: press.p.y, r: r, u: toUV(press.p).u });
+            timer = requestAnimationFrame(tick);
+        }
+
+        stage.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+        stage.addEventListener('pointerdown', function (e) {
+            if (!state.src || e.target.closest('.bs-pop')) return;
+            stage.setPointerCapture(e.pointerId);
+            if (state.mode === 'compare') {
+                press = { kind: 'compare' };
+                var r0 = stage.getBoundingClientRect();
+                setComparePos((e.clientX - r0.left) / r0.width);
+                return;
+            }
+            hidePopup();
+            var p = toImg(e);
+            press = { kind: 'tap', p: p, cx: e.clientX, cy: e.clientY, t0: Date.now(), points: [p] };
+            setTimeout(function () {
+                if (press && press.kind === 'tap') { press.kind = 'hold'; tick(); }
+            }, HOLD_MS);
+        });
+        stage.addEventListener('pointermove', function (e) {
+            if (!press) return;
+            if (press.kind === 'compare') {
+                var r0 = stage.getBoundingClientRect();
+                setComparePos((e.clientX - r0.left) / r0.width);
+                return;
+            }
+            var moved = Math.hypot(e.clientX - press.cx, e.clientY - press.cy) > MOVE_PX;
+            if (press.kind === 'tap' && moved) press.kind = 'stroke';
+            if (press.kind === 'stroke') {
+                press.points.push(toImg(e));
+                drawMarkOverlay({ type: 'stroke', points: press.points, u: toUV(press.p).u });
+            }
+            press.lastX = e.clientX; press.lastY = e.clientY;
+        });
+        function end(e) {
+            if (!press) return;
+            var pr = press; press = null;
+            if (timer) cancelAnimationFrame(timer);
+            if (pr.kind === 'compare') return;
+            var center = pr.p;
+            if (pr.kind === 'stroke') {
+                var sx = 0, sy = 0;
+                pr.points.forEach(function (q) { sx += q.x; sy += q.y; });
+                center = { x: sx / pr.points.length, y: sy / pr.points.length };
+            }
+            state.region = classify(center);
+            var u = toUV(center).u;
+            if (pr.kind === 'tap') state.sel = { type: 'region', region: state.region, u: u };
+            else if (pr.kind === 'hold') state.sel = { type: 'circle', x: pr.p.x, y: pr.p.y, r: growRadius(Date.now() - pr.t0), u: u };
+            else state.sel = { type: 'stroke', points: pr.points, u: u };
+            state.showMark = true;
+            drawMarkOverlay();
+            showPopup(e.clientX, e.clientY);
+        }
+        stage.addEventListener('pointerup', end);
+        stage.addEventListener('pointercancel', function () { press = null; if (timer) cancelAnimationFrame(timer); drawMarkOverlay(); });
+
+        document.querySelectorAll('[data-bs-mode]').forEach(function (b) {
+            b.addEventListener('click', function () { setMode(b.getAttribute('data-bs-mode')); });
+        });
+        $('bs-mirror').addEventListener('change', function (e) {
+            state.mirror = e.target.checked;
+            drawMarkOverlay();
+            if (state.menu && state.action) { buildMask(); render(); }
+        });
+        $('bs-pop-close').addEventListener('click', function (e) {
+            e.stopPropagation(); hidePopup(); state.showMark = false; drawMarkOverlay();
+        });
     }
 
     function init() {
@@ -568,7 +954,7 @@
         renderMenuButtons();
         renderMenuInfo();
         bindAlignDrag();
-        bindCompare();
+        bindStage();
 
         $('bs-file').addEventListener('change', function (e) {
             var f = e.target.files && e.target.files[0];
@@ -580,7 +966,11 @@
             // 試し用のイラスト（実在の人物ではない）。枠は顔に合わせた位置から始める
             loadFromBlobUrl($('bs-sample').getAttribute('data-src'), { cx: 0.5, cy: 0.5125, rx: 0.262, ry: 0.297 });
         });
-        $('bs-align-ok').addEventListener('click', function () { setStep('view'); });
+        $('bs-align-ok').addEventListener('click', function () {
+            state.sel = null; state.mask = null; state.region = null; state.action = null;
+            if (state.menu && state.menu.kind !== 'card') state.menu = null;
+            setStep('view');
+        });
         $('bs-realign').addEventListener('click', function () { setStep('align'); });
         document.querySelectorAll('[data-bs-clear]').forEach(function (b) {
             b.addEventListener('click', clearPhoto);

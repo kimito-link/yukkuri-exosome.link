@@ -63,3 +63,36 @@
 .bs-cta__lead { margin: 0; font-weight: 700; }
 .bs-note { margin: 8px 16px 24px; font-size: 0.76rem; line-height: 1.7; }
 [hidden] { display: none !important; }
+.bs-canvas--mark { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.bs-stage[data-mode="mark"] .bs-handle { display: none; }
+.bs-stage[data-mode="compare"] .bs-canvas--mark { display: none; }
+.bs-stage[data-mode="mark"] { cursor: crosshair; }
+.bs-modes { display: flex; gap: 6px; margin: 0 0 8px; padding: 4px; border-radius: 999px; background: var(--color-bg-section); }
+.bs-modes button {
+    flex: 1; padding: 8px; border: 0; border-radius: 999px; background: transparent;
+    font: inherit; font-size: 0.82rem; font-weight: 700; color: var(--color-text-muted); cursor: pointer;
+}
+.bs-modes button[aria-pressed="true"] { background: #fff; color: var(--color-text); box-shadow: 0 1px 4px rgb(46 38 34 / 12%); }
+.bs-pop {
+    position: absolute; z-index: 3; width: min(250px, 78%); padding: 12px; border-radius: 14px;
+    background: #fff; box-shadow: 0 6px 24px rgb(46 38 34 / 28%); cursor: default;
+}
+.bs-pop__close {
+    position: absolute; top: 4px; right: 6px; border: 0; background: none; font-size: 1.1rem;
+    color: var(--color-text-muted); cursor: pointer;
+}
+.bs-pop__title { margin: 0 18px 8px 0; font-size: 0.86rem; font-weight: 700; }
+.bs-pop__actions { display: flex; flex-direction: column; gap: 6px; }
+.bs-pop__btn {
+    padding: 9px 10px; border: 1.5px solid var(--color-primary); border-radius: 10px; background: #fbeef1;
+    font: inherit; font-size: 0.84rem; font-weight: 700; color: var(--color-text); text-align: left; cursor: pointer;
+}
+.bs-pop__mirror { display: block; margin: 8px 0 0; font-size: 0.78rem; color: var(--color-text-muted); }
+.bs-choice { margin: 10px 0 0; }
+.bs-choice__title { margin: 0 0 6px; font-size: 0.86rem; font-weight: 700; }
+.bs-choice__menus { display: flex; flex-wrap: wrap; gap: 6px; }
+.bs-chip {
+    padding: 6px 10px; border: 1.5px solid #eadfd6; border-radius: 999px; background: #fffaf5;
+    font: inherit; font-size: 0.78rem; color: var(--color-text); cursor: pointer;
+}
+.bs-chip[aria-pressed="true"] { border-color: var(--color-primary); background: #fbeef1; font-weight: 700; }

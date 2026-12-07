@@ -66,14 +66,31 @@
             </div>
         </section>
 
-        <!-- 3. くらべる -->
+        <!-- 3. 部位をえらんで、くらべる -->
         <section class="bs-card" data-bs-step="view" hidden>
-            <div class="bs-stage" id="bs-stage" aria-label="左がいまの写真、右が加工イメージ。左右にスライドして比べられます">
+            <h2 class="app-section-title">気になるところをえらぶ</h2>
+            <p class="bs-hint">クリック・タップでその部位、押しっぱなしで範囲が広がる、なぞるとその範囲だけ。</p>
+            <div class="bs-modes" id="bs-modes" hidden>
+                <button type="button" data-bs-mode="mark" aria-pressed="true">部位をえらぶ</button>
+                <button type="button" data-bs-mode="compare" aria-pressed="false">左右で比べる</button>
+            </div>
+            <div class="bs-stage" id="bs-stage" data-mode="mark" aria-label="写真。部位をえらぶか、左右にスライドして比べられます">
                 <canvas id="bs-before" class="bs-canvas" width="1" height="1"></canvas>
                 <canvas id="bs-after" class="bs-canvas bs-canvas--after" width="1" height="1"></canvas>
+                <canvas id="bs-mark" class="bs-canvas bs-canvas--mark" width="1" height="1"></canvas>
                 <div class="bs-handle" id="bs-handle"><span>◀ ▶</span></div>
+                <div class="bs-pop" id="bs-pop" role="dialog" aria-labelledby="bs-pop-title" hidden>
+                    <button type="button" class="bs-pop__close" id="bs-pop-close" aria-label="とじる">×</button>
+                    <p class="bs-pop__title" id="bs-pop-title"></p>
+                    <div class="bs-pop__actions" id="bs-pop-actions"></div>
+                    <label class="bs-pop__mirror" id="bs-mirror-row"><input type="checkbox" id="bs-mirror" checked> 左右両方に</label>
+                </div>
             </div>
-            <div class="bs-range" id="bs-strength-row">
+            <div class="bs-choice" id="bs-choice" hidden>
+                <p class="bs-choice__title" id="bs-choice-title"></p>
+                <div class="bs-choice__menus" id="bs-choice-menus"></div>
+            </div>
+            <div class="bs-range" id="bs-strength-row" hidden>
                 <span>変化の大きさ（イメージ）</span>
                 <input type="range" id="bs-strength" min="0" max="100" value="60" aria-label="変化の大きさ">
                 <span class="bs-range__ends"><span>ひかえめ</span><span>はっきり</span></span>
@@ -86,7 +103,7 @@
 
         <!-- メニュー（どの段階でも見られる） -->
         <section class="bs-card">
-            <h2 class="app-section-title">メニューをえらぶ</h2>
+            <h2 class="app-section-title">メニューから見る</h2>
             <h3 class="bs-group">スマクリ（スマートクリニック銀座）のメニュー</h3>
             <div class="bs-menus" id="bs-menus-smakuri"></div>
             <h3 class="bs-group">ほかの美容施術（イメージのみ）</h3>
@@ -96,7 +113,7 @@
         <p class="bs-msg" id="bs-msg" role="status" hidden></p>
 
         <!-- メニューの説明 -->
-        <section class="bs-card bs-info" aria-live="polite">
+        <section class="bs-card bs-info" id="bs-info" aria-live="polite" hidden>
             <p class="bs-info__price" id="bs-menu-price"></p>
             <h2 class="bs-info__name" id="bs-menu-name"></h2>
             <p id="bs-menu-what"></p>
