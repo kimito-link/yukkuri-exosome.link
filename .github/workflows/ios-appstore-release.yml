@@ -24,6 +24,10 @@ on:
         type: boolean
         default: true
         required: false
+      ios_runner:
+        description: 'ビルドする機械（空＝リポジトリ変数 IOS_RUNNER、それも無ければ macos-latest。Xcode 27 / iOS 27 SDK で作るなら xcode-27）'
+        type: string
+        default: ''
   # ★ストアへの提出は手動実行のときだけ（2026-11-18 りんくさん決定）。
   #   main へのマージで自動提出しない。Web の変更は server.url 経由で
   #   アプリにもそのまま届くので、ストア提出は本体の変更があるときだけでよい。
@@ -37,7 +41,10 @@ permissions:
 
 jobs:
   submit-ios-build:
-    runs-on: macos-latest
+    # ★Apple は 2027 年 4 月から iOS 27 SDK（Xcode 27）で作ったビルドしか受け取らない（ITMS-90725）。
+    #   macos-latest に Xcode 27 が入る前でも切り替えられるよう、機械は入力かリポジトリ変数 IOS_RUNNER で選ぶ。
+    #   Xcode 27 は GitHub の `xcode-27` ランナー（macOS 27・Apple Silicon）。手順は Kimito Link Voice の docs/IOS-SDK-DEADLINE.md と同じ。
+    runs-on: ${{ inputs.ios_runner || vars.IOS_RUNNER || 'macos-latest' }}
     timeout-minutes: 90
     env:
       APP_BUNDLE_ID: com.kimito.link.yukkuriexosome
@@ -131,7 +138,7 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: Install Capacitor iOS toolchain + assets
-        run: npm install --save-dev @capacitor/ios@8 @capacitor/assets@3 @capacitor/splash-screen@8 --no-audit --no-fund
+        run: npm install --save-dev @capacitor/cli@8 @capacitor/ios@8 @capacitor/assets@3 @capacitor/splash-screen@8 --no-audit --no-fund
 
       - name: Prepare webDir (Capacitor uses www/; server.url overrides at runtime)
         run: |
