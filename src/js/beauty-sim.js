@@ -6,17 +6,17 @@
  *   fetch / XHR / 外部ライブラリ・外部モデルの読み込みは一切しない（顔の位置は利用者が枠を合わせる）。
  * ★医療広告ガイドラインに配慮し、出す絵は「加工によるイメージ」で効果の予測ではない。
  *   加工後の絵には必ず「加工イメージ」の文字を焼き込み、変化の大きさにも上限を設ける。
- * ★料金はスマートクリニック銀座の料金表（https://smart-ginza.jp/price/、2026-12-07 確認・税込）。
+ * ★料金は提携クリニックの料金表（2026-12-07 確認・税込）。画面にクリニック名は出さない。
  */
 (function () {
     'use strict';
 
     // kind: 'lift' | 'jaw' | 'wrinkle' | 'skin' | 'card'（card は写真を加工せず説明だけ）
-    // group: 'smakuri'（スマクリの料金表にあるメニュー）| 'other'（一般的な美容施術・料金は出さない）
+    // group: 'partner'（提携クリニックの料金表にあるメニュー）| 'other'（一般的な美容施術・料金は出さない）
     var SMAKURI_RISK_BTX = ['注射したところの内出血・腫れ・痛み', '時間とともに元に戻っていく（一般に数か月）', 'ボツラックスは国内未承認の医薬品'];
     var MENUS = [
         {
-            id: 'mesogun', group: 'smakuri',
+            id: 'mesogun', group: 'partner',
             name: 'メソガン U225',
             kind: 'skin',
             price: 55000,
@@ -26,7 +26,7 @@
             tanu: '細い針で肌に美容成分を入れていく施術ね。ここではお肌をなめらか・明るめに加工してみたわ。針のあとが数日残ることもあるから、予定とも相談してね。'
         },
         {
-            id: 'botox-face', group: 'smakuri',
+            id: 'botox-face', group: 'partner',
             name: 'ボトックス（ボツラックス）表情筋',
             kind: 'wrinkle',
             price: 14300,
@@ -36,7 +36,7 @@
             tanu: 'おでこや目じりのシワが目立ちにくくなったら…っていう加工ね。表情の動き方も変わるから、どこに打つかは先生とよく相談するのがいちばんよ。'
         },
         {
-            id: 'botox-jaw', group: 'smakuri',
+            id: 'botox-jaw', group: 'partner',
             name: 'ボトックス（ボツラックス）エラ',
             kind: 'jaw',
             price: 22000,
@@ -46,7 +46,7 @@
             tanu: 'エラの筋肉に打つメニューね。ここではフェイスラインを細めに加工してるだけ。骨の形は変わらないから、自分に合うかは診てもらってからね。'
         },
         {
-            id: 'botox-armpit', group: 'smakuri',
+            id: 'botox-armpit', group: 'partner',
             name: 'ボトックス（ボツラックス）脇',
             kind: 'card',
             price: 35000,
@@ -55,7 +55,7 @@
             tanu: '脇は顔に出ないから、写真じゃなくてカードで説明するわね。汗のことって人に聞きにくいけど、先生には気軽に聞いていいのよ。'
         },
         {
-            id: 'botox-shoulder', group: 'smakuri',
+            id: 'botox-shoulder', group: 'partner',
             name: 'ボトックス（ボツラックス）肩',
             kind: 'card',
             price: 45000,
@@ -64,7 +64,7 @@
             tanu: '肩は首から肩のラインの筋肉に打つメニューね。こっちも写真じゃなくて説明だけにしてるわ。肩こりがつらいなら、まずそこから話してみて。'
         },
         {
-            id: 'finasteride', group: 'smakuri',
+            id: 'finasteride', group: 'partner',
             name: 'AGA 内服（フィナステリド）',
             kind: 'hair',
             price: 7700,
@@ -74,7 +74,7 @@
             tanu: '髪のことって気になるわよね。ここでは生えぎわを少し濃く見せた加工よ。フィナステリドは飲み薬だから、合うかどうかや副作用のことは先生にしっかり聞いてね。女性は飲めない薬だから、そこも相談してみて。'
         },
         {
-            id: 'mesogun-scalp', group: 'smakuri',
+            id: 'mesogun-scalp', group: 'partner',
             name: 'メソガン U225（頭皮）',
             kind: 'hair',
             price: 55000,
@@ -172,7 +172,7 @@
     var STRENGTH_CAP = 0.7;      // 「強め」でもやりすぎない上限（誤解を生む大きな変化を描かない）
 
     // 顔の部位。shape は枠の中の楕円 [u, v, 横の半径, 縦の半径]（u は左右、v は上下。-1〜1 が枠）
-    // mirror: 左右の両側にある部位。actions: その部位で「何をしたいか」と、合うメニュー（先頭がスマクリ）
+    // mirror: 左右の両側にある部位。actions: その部位で「何をしたいか」と、合うメニュー（先頭が料金のわかるメニュー）
     var REGIONS = [
         { id: 'hair', name: '髪・生えぎわ', shape: [0, -0.92, 0.6, 0.12],
           actions: [['髪を濃く見せる', ['finasteride', 'mesogun-scalp', 'hair-transplant']]] },
@@ -751,7 +751,7 @@
         render();
     }
 
-    // 「おでこ：シワを目立たなく」と、そのやり方の候補（スマクリ優先）
+    // 「おでこ：シワを目立たなく」と、そのやり方の候補（料金のわかるメニュー優先）
     function renderChoice() {
         var box = $('bs-choice');
         if (!box) return;
@@ -766,7 +766,7 @@
             b.type = 'button';
             b.className = 'bs-chip';
             b.setAttribute('aria-pressed', m === state.menu ? 'true' : 'false');
-            b.textContent = m.name.replace('（ボツラックス）', '') + (m.group === 'smakuri' ? '（スマクリ）' : '');
+            b.textContent = m.name.replace('（ボツラックス）', '') + (m.group === 'partner' ? '（料金あり）' : '');
             b.addEventListener('click', function () { state.menu = m; render(); });
             wrap.appendChild(b);
         });
@@ -804,10 +804,10 @@
             return;
         }
         $('bs-menu-name').textContent = m.name;
-        $('bs-menu-price').textContent = m.group === 'smakuri'
-            ? 'スマクリ ' + yen(m.price) + '（税込）'
-            : 'スマクリの料金表にはないメニュー（料金は施術するクリニックで確認）';
-        $('bs-menu-price').className = 'bs-info__price' + (m.group === 'smakuri' ? ' bs-info__price--smakuri' : '');
+        $('bs-menu-price').textContent = m.group === 'partner'
+            ? yen(m.price) + '（税込・目安）'
+            : '料金はクリニックによって異なります';
+        $('bs-menu-price').className = 'bs-info__price' + (m.group === 'partner' ? ' bs-info__price--partner' : '');
         $('bs-menu-what').textContent = m.what;
         var imgNote = $('bs-menu-image');
         imgNote.textContent = m.kind === 'card' ? '' : m.image + ' 実際の仕上がりや変化を示すものではありません。';
@@ -826,7 +826,7 @@
     }
 
     function renderMenuButtons() {
-        [['smakuri', 'bs-menus-smakuri'], ['other', 'bs-menus-other']].forEach(function (pair) {
+        [['partner', 'bs-menus-partner'], ['other', 'bs-menus-other']].forEach(function (pair) {
             var wrap = $(pair[1]);
             wrap.innerHTML = '';
             MENUS.filter(function (m) { return m.group === pair[0]; }).forEach(function (m) {
@@ -836,7 +836,7 @@
                 b.setAttribute('data-bs-menu', m.id);
                 b.innerHTML = '<span class="bs-menu-btn__name"></span><span class="bs-menu-btn__price"></span>';
                 b.querySelector('.bs-menu-btn__name').textContent = m.name.replace('（ボツラックス）', '');
-                b.querySelector('.bs-menu-btn__price').textContent = m.group === 'smakuri'
+                b.querySelector('.bs-menu-btn__price').textContent = m.group === 'partner'
                     ? yen(m.price) + (m.kind === 'card' ? '・説明のみ' : '')
                     : 'イメージ';
                 b.addEventListener('click', function () {

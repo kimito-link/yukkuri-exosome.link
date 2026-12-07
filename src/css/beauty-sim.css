@@ -52,7 +52,7 @@
 }
 .bs-msg { margin: 0 16px 12px; padding: 10px; border-radius: 10px; background: #fff3e6; font-size: 0.85rem; }
 .bs-info__price { margin: 0; font-size: 0.78rem; color: var(--color-text-muted); }
-.bs-info__price--smakuri { color: #9b5468; font-weight: 700; }
+.bs-info__price--partner { color: #9b5468; font-weight: 700; }
 .bs-info__name { margin: 2px 0 8px; font-size: 1.05rem; }
 .bs-info p { font-size: 0.86rem; line-height: 1.7; }
 .bs-info__image { padding: 8px 10px; border-radius: 10px; background: var(--color-bg-section); }
