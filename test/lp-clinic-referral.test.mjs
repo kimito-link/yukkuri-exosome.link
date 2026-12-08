@@ -9,7 +9,7 @@ const html = readFileSync(new URL('../src/lp/index.html', import.meta.url), 'utf
 
 function openLP(query, { savedCode = '', native = false, brokenBridge = false } = {}) {
   const stored = new Map(savedCode ? [['ye_ref_partner', savedCode]] : []);
-  const anchors = ['../', 'https://kimito.link/dashboard/longevity/', 'https://kimito.link/partner/', 'https://apps.apple.com/jp/app/id6775201794'].map(href => ({
+  const anchors = ['../', 'https://kimito.link/dashboard/longevity/', 'https://kimito.link/partner/#clinic', 'https://apps.apple.com/jp/app/id6775201794'].map(href => ({
     href, getAttribute(key) { return this[key]; }, setAttribute(key, value) { this[key] = value; },
   }));
   const terms = { hidden: true };
@@ -37,6 +37,7 @@ test('LP → app → kimito links preserve the same partner code using shared st
   assert.equal(stored.get('ye_ref_partner'), 'otani');
   for (const anchor of anchors.slice(0, 3)) assert.equal(new URL(anchor.href).searchParams.get('ref_partner'), 'otani');
   assert.equal(anchors[0].href, 'https://exosome.kimito.link/?ref_partner=otani');
+  assert.equal(anchors[2].href, 'https://kimito.link/partner/?ref_partner=otani#clinic');
   assert.equal(anchors[3].href, 'https://apps.apple.com/jp/app/id6775201794');
 });
 
@@ -62,5 +63,7 @@ test('LP has readable app and clinic sections, accurate local storage copy, and 
   assert.doesNotMatch(html, /引き継ぎ用に kimito\.link へ複製|すべての機能を無料|記録は機種を変えても続きます/);
   // 導入・紹介制度・費用の詳しい案内は、患者さんが見る表のLPではなくパートナー向けページ（kimito.link/partner/）に置く。
   assert.match(html, /https:\/\/kimito\.link\/partner\//);
+  // クリニック向けのボタンは、パートナーページのクリニックの節（#clinic）へ直接つなぐ。
+  assert.match(html, /href="https:\/\/kimito\.link\/partner\/#clinic" class="clinic-button"/);
   assert.doesNotMatch(html, /紹介料を計上|すぐに報酬が入りますか/);
 });
