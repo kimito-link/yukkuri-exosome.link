@@ -72,29 +72,107 @@
 .t-days__dot.is-today { box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--color-primary); }
 .t-days__cap { font-size: 0.6rem; color: var(--color-text-muted); letter-spacing: 0.08em; }
 
-/* ---------- ゲスト向けの一言 ---------- */
-.t-guest {
-    background: linear-gradient(135deg, #fff, #f7f0e8);
+/* ---------- はじめて来た人の最初の画面（ログインしていないとき） ---------- */
+/* 上のEPバーは、ログインした人だけに出す（<head> で data-auth が先に決まるので、描画前から隠れる） */
+html[data-auth="guest"] body.app-home { --app-status-h: 0px; }
+html[data-auth="guest"] body.app-home .app-status { display: none; }
+
+.t-fv {
+    background: linear-gradient(160deg, #fff 30%, #f7f0e8);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
-    padding: 16px;
-    margin-bottom: 16px;
+    padding: 16px 14px 14px;
+    box-shadow: var(--app-card-shadow);
 }
-.t-guest__lead { margin: 0 0 12px; font-size: 0.85rem; line-height: 1.7; color: var(--color-text); }
-.t-guest__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.t-guest__login {
-    min-height: 44px;
-    padding: 0 20px;
-    border: 0;
+.t-fv__head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.t-fv__char { flex: 0 0 76px; width: 76px; height: 76px; }
+.t-fv__char img { width: 76px; height: 76px; object-fit: contain; display: block; animation: tBob 4.5s ease-in-out infinite; }
+.t-fv__copy { flex: 1; min-width: 0; }
+.t-fv__title {
+    font-family: var(--font-serif);
+    font-size: 1.4rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    line-height: 1.4;
+    color: var(--color-text);
+    margin: 0 0 4px;
+}
+.t-fv__lead { margin: 0; font-size: 0.82rem; line-height: 1.65; color: var(--color-text); }
+.t-fv__cta {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    min-height: 64px; padding: 10px 12px; margin-top: 10px;
     border-radius: var(--radius-pill);
     background: linear-gradient(135deg, #c9899a, #a78a6b);
-    color: #fff;
-    font: inherit;
-    font-weight: 700;
-    font-size: 0.88rem;
-    cursor: pointer;
+    color: #fff; text-decoration: none; text-align: center;
+    box-shadow: 0 6px 16px rgb(167 138 107 / 0.28);
 }
-.t-guest__about { font-size: 0.82rem; color: var(--color-tertiary); text-decoration: underline; padding: 10px 4px; }
+.t-fv__cta-main { font-size: 1rem; font-weight: 700; line-height: 1.4; }
+.t-fv__cta-sub { font-size: 0.7rem; line-height: 1.4; opacity: 0.92; }
+.t-fv__cta--sub {
+    background: #fff; color: var(--color-text);
+    border: 1.5px solid var(--color-primary);
+    box-shadow: none;
+}
+.t-fv__cta--sub .t-fv__cta-sub { color: var(--color-text-muted); opacity: 1; }
+
+/* こんなふうに見られます（施術イメージの使い方を3コマで。結果の写真は出さない） */
+.t-demo {
+    display: block; margin: 0 0 12px; padding: 12px 12px 10px;
+    background: #fff; border-radius: var(--radius-lg); box-shadow: var(--app-card-shadow);
+    color: inherit; text-decoration: none;
+}
+.t-demo__title { display: block; margin: 0 0 8px; font-size: 0.86rem; font-weight: 700; color: var(--color-text); }
+.t-demo__steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.t-demo__step { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; text-align: center; }
+.t-demo__pic {
+    position: relative; display: flex; align-items: center; justify-content: center;
+    width: 76px; height: 76px; border-radius: 16px; margin-bottom: 4px;
+    background: #f7f0e8; color: var(--color-primary);
+}
+.t-demo__no {
+    position: absolute; top: -4px; left: -4px;
+    width: 20px; height: 20px; border-radius: 50%;
+    background: linear-gradient(135deg, #c9899a, #a78a6b); color: #fff;
+    font-size: 0.7rem; font-weight: 700; line-height: 20px; text-align: center;
+}
+.t-demo__name { font-size: 0.74rem; font-weight: 700; line-height: 1.4; color: var(--color-text); }
+.t-demo__desc { font-size: 0.62rem; line-height: 1.45; color: var(--color-text-muted); }
+.t-demo__note { display: block; margin-top: 8px; font-size: 0.66rem; line-height: 1.55; color: var(--color-text-muted); text-align: center; }
+
+/* ロンジェビティ・スキル（7つの柱のきょう。ログインした人の先頭にいつも出す） */
+.t-lv {
+    display: block; margin: 0 0 12px; padding: 10px 12px 10px;
+    background: #fff; border-radius: var(--radius-lg); box-shadow: var(--app-card-shadow);
+    color: inherit; text-decoration: none;
+}
+.t-lv__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.t-lv__title { font-size: 0.82rem; font-weight: 700; color: var(--color-text); }
+.t-lv__count { font-size: 0.72rem; color: var(--color-text-muted); }
+.t-lv__count strong { font-family: var(--font-serif); font-size: 1rem; color: var(--color-primary); }
+.t-lv__pillars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.t-lv__pillar { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
+.t-lv__mark {
+    display: flex; align-items: center; justify-content: center;
+    width: 24px; height: 24px; border-radius: 50%;
+    border: 1.5px solid var(--color-border); color: #fff; background: #fff;
+}
+.t-lv__pillar.is-on .t-lv__mark { border-color: transparent; background: linear-gradient(135deg, #c9899a, #a78a6b); }
+.t-lv__label { font-size: 0.6rem; line-height: 1.3; color: var(--color-text-muted); white-space: nowrap; }
+.t-lv__pillar.is-on .t-lv__label { color: var(--color-text); font-weight: 700; }
+
+/* ログインのお願い（1行） */
+.t-guest {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin: 0 0 16px; padding: 4px 6px 4px 14px;
+    border: 1px dashed var(--color-border); border-radius: var(--radius-lg);
+}
+.t-guest__lead { font-size: 0.78rem; line-height: 1.6; color: var(--color-text-muted); }
+.t-guest__login {
+    flex: 0 0 auto; min-height: 44px; padding: 0 16px;
+    border: 0; background: transparent;
+    color: var(--color-tertiary); font: inherit; font-weight: 700; font-size: 0.85rem;
+    text-decoration: underline; cursor: pointer;
+}
 
 /* ---------- きょうの3つ ---------- */
 .t-steps {
@@ -253,7 +331,7 @@
     background: #fff; border-radius: 16px; box-shadow: var(--shadow-sm);
     color: inherit; text-decoration: none; text-align: center;
 }
-.t-start__icon { font-size: 1.5rem; line-height: 1.3; }
+.t-start__icon { display: inline-flex; line-height: 1; color: var(--color-primary); margin-bottom: 2px; }
 .t-start__title { font-size: 0.8rem; font-weight: 700; color: var(--color-text); line-height: 1.35; }
 .t-start__desc { font-size: 0.64rem; color: var(--color-text-muted); line-height: 1.45; }
 
@@ -280,6 +358,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .t-hero__char img { animation: none; }
+    .t-hero__char img, .t-fv__char img { animation: none; }
     .t-ring__fg { transition: none; }
 }

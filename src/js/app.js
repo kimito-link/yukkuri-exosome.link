@@ -66,6 +66,27 @@ function yeIsGuest() {
     return document.documentElement.getAttribute('data-auth') !== 'member';
 }
 
+/**
+ * iOS（Capacitor）・Android（TWA）・ホーム画面のウェブアプリで開いているか。
+ * lp-clinic.js の isAppShell と同じ見方（ホームは lp-clinic.js を読まないので、ここに置く）。
+ * 迷ったら「アプリ」とみなす＝料金・LINE・外部購入の導線を出さない側に倒す。
+ */
+function yeIsAppShell() {
+    try {
+        if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) return true;
+    } catch (e) { return true; }
+    try {
+        if (window.sessionStorage && window.sessionStorage.getItem('ye_shell')) return true;
+    } catch (e) {}
+    try {
+        if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+    } catch (e) {}
+    try {
+        if (typeof document.referrer === 'string' && document.referrer.indexOf('android-app://') === 0) return true;
+    } catch (e) {}
+    return false;
+}
+
 const App = {
     /** 現在のEPを取得 */
     getEP() {
