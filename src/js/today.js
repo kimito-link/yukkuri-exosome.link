@@ -116,6 +116,13 @@ function longevityPillars(input) {
     return LONGEVITY_PILLARS.map((p) => ({ id: p.id, label: p.label, on: !!on[p.id] }));
 }
 
+/** 「こんなふうに見られます」の3コマの線画（人の顔の写真は使わない。顔は丸と目の点だけの記号） */
+const TODAY_DEMO_ICONS = {
+    photo: '<svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="18" y="6" width="28" height="52" rx="5"/><path d="M28 10h8"/><circle cx="32" cy="28" r="7"/><path d="M26 40h12"/><rect x="42" y="42" width="14" height="11" rx="2" fill="#fff"/><path d="M45 42v-3a4 4 0 0 1 8 0v3"/></svg>',
+    frame: '<svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="20"/><circle cx="25" cy="29" r="1.6" fill="currentColor" stroke="none"/><circle cx="39" cy="29" r="1.6" fill="currentColor" stroke="none"/><path d="M26 39c3 3 9 3 12 0"/><ellipse cx="32" cy="32" rx="26" ry="28" stroke-dasharray="4 4"/></svg>',
+    slide: '<svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="22"/><circle cx="25" cy="29" r="1.6" fill="currentColor" stroke="none"/><circle cx="39" cy="29" r="1.6" fill="currentColor" stroke="none"/><path d="M26 39c3 3 9 3 12 0"/><path d="M32 6v52"/><circle cx="32" cy="32" r="7" fill="#fff"/><path d="m29.5 29.5-3 2.5 3 2.5M34.5 29.5l3 2.5-3 2.5"/></svg>'
+};
+
 /** 入口カードの線画アイコン（絵文字は使わない）。色は文字色のまま、currentColor で描く */
 const TODAY_ICONS = {
     check:  '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m8 12.4 2.8 2.8L16.2 9.6"/></svg>',
@@ -435,26 +442,30 @@ const TodayScreen = {
     },
 
     /**
-     * 変化サンプル（ログインしていない人だけ）。
-     * 見本の顔（AIで作った実在しない人）に、施術イメージの画面と同じ加工をかけた2枚。
-     * 画像は施術イメージ（beauty-sim.js）の出力そのままを切り出したもので、写真の加工はここでは行わない。
-     * ★施術名・料金・クリニック名は出さない。「加工イメージ」「効果の予測ではありません」を必ず添える（医療広告）。
+     * 「こんなふうに見られます」（ログインしていない人だけ）。
+     * 施術イメージの使い方を3コマの絵で見せる道具の紹介。加工した結果の写真・見本の顔・前後の比べは出さない
+     * （治療の前後写真に見えるのを避けるため。2026-12-09 の会議）。絵は線画のSVGで、実在の人や写真は使わない。
+     * ★施術名・料金・クリニック名・LINEは置かない。「イメージ」「効果の予測ではありません」を添える。
      */
-    guestSampleHtml() {
+    guestDemoHtml() {
+        const steps = [
+            { icon: 'photo', title: '写真をえらぶ', desc: '端末の中だけで使う' },
+            { icon: 'frame', title: '顔の枠をあわせる', desc: '指で動かす' },
+            { icon: 'slide', title: '左右に動かして見る', desc: 'イメージを見比べ' }
+        ];
         return `
-            <a class="t-sample guest-only" href="beauty-sim/" aria-label="見本の顔で、加工のイメージを見る。施術イメージの画面を開きます">
-                <span class="t-sample__title">見本の顔で、加工のイメージ</span>
-                <span class="t-sample__pair">
-                    <span class="t-sample__fig">
-                        <img src="images/home-sample/before.webp" width="168" height="132" alt="見本の顔（AIで作った実在しない人）の、加工する前の写真" decoding="async">
-                        <span class="t-sample__tag">いまの写真</span>
-                    </span>
-                    <span class="t-sample__fig">
-                        <img src="images/home-sample/after.webp" width="168" height="132" alt="同じ見本の顔に、お肌をなめらか・明るめにする加工をかけたイメージ" decoding="async">
-                        <span class="t-sample__tag t-sample__tag--after">加工イメージ</span>
-                    </span>
+            <a class="t-demo guest-only" href="beauty-sim/" aria-label="施術イメージの使い方。3つの手順を見て、施術イメージを開きます">
+                <span class="t-demo__title">こんなふうに見られます</span>
+                <span class="t-demo__steps">
+                    ${steps.map((t, i) => `
+                        <span class="t-demo__step">
+                            <span class="t-demo__pic">${TODAY_DEMO_ICONS[t.icon]}<span class="t-demo__no" aria-hidden="true">${i + 1}</span></span>
+                            <span class="t-demo__name">${t.title}</span>
+                            <span class="t-demo__desc">${t.desc}</span>
+                        </span>
+                    `).join('')}
                 </span>
-                <span class="t-sample__note">AIで作った実在しない人の写真です。効果の予測ではありません。</span>
+                <span class="t-demo__note">加工はイメージです。効果の予測ではありません。</span>
             </a>
         `;
     },
@@ -712,7 +723,7 @@ const TodayScreen = {
         root.innerHTML = `
             <div class="app-screen t-screen">
                 ${this.heroHtml(st)}
-                ${yeIsGuest() ? this.guestSampleHtml() : `<div id="today-lv">${this.longevityStripHtml(st)}</div>`}
+                ${yeIsGuest() ? this.guestDemoHtml() : `<div id="today-lv">${this.longevityStripHtml(st)}</div>`}
                 ${this.startHtml()}
                 ${this.guestHtml()}
                 <div id="today-steps">${this.stepsHtml(st)}</div>

@@ -115,24 +115,29 @@ html[data-auth="guest"] body.app-home .app-status { display: none; }
 }
 .t-fv__cta--sub .t-fv__cta-sub { color: var(--color-text-muted); opacity: 1; }
 
-/* 変化サンプル（見本の顔の加工前と加工後） */
-.t-sample {
-    display: block; margin: 0 0 12px; padding: 12px;
+/* こんなふうに見られます（施術イメージの使い方を3コマで。結果の写真は出さない） */
+.t-demo {
+    display: block; margin: 0 0 12px; padding: 12px 12px 10px;
     background: #fff; border-radius: var(--radius-lg); box-shadow: var(--app-card-shadow);
     color: inherit; text-decoration: none;
 }
-.t-sample__title { display: block; margin: 0 0 8px; font-size: 0.86rem; font-weight: 700; color: var(--color-text); }
-.t-sample__pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.t-sample__fig { position: relative; display: block; border-radius: 12px; overflow: hidden; background: var(--color-border); }
-.t-sample__fig img { display: block; width: 100%; height: auto; aspect-ratio: 168 / 132; object-fit: cover; }
-.t-sample__tag {
-    position: absolute; left: 6px; bottom: 6px;
-    padding: 2px 8px; border-radius: 99px;
-    background: rgb(255 255 255 / 0.92); color: var(--color-text);
-    font-size: 0.66rem; font-weight: 700; line-height: 1.5;
+.t-demo__title { display: block; margin: 0 0 8px; font-size: 0.86rem; font-weight: 700; color: var(--color-text); }
+.t-demo__steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.t-demo__step { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; text-align: center; }
+.t-demo__pic {
+    position: relative; display: flex; align-items: center; justify-content: center;
+    width: 76px; height: 76px; border-radius: 16px; margin-bottom: 4px;
+    background: #f7f0e8; color: var(--color-primary);
 }
-.t-sample__tag--after { background: rgb(46 38 34 / 0.78); color: #fff; }
-.t-sample__note { display: block; margin-top: 8px; font-size: 0.68rem; line-height: 1.55; color: var(--color-text-muted); }
+.t-demo__no {
+    position: absolute; top: -4px; left: -4px;
+    width: 20px; height: 20px; border-radius: 50%;
+    background: linear-gradient(135deg, #c9899a, #a78a6b); color: #fff;
+    font-size: 0.7rem; font-weight: 700; line-height: 20px; text-align: center;
+}
+.t-demo__name { font-size: 0.74rem; font-weight: 700; line-height: 1.4; color: var(--color-text); }
+.t-demo__desc { font-size: 0.62rem; line-height: 1.45; color: var(--color-text-muted); }
+.t-demo__note { display: block; margin-top: 8px; font-size: 0.66rem; line-height: 1.55; color: var(--color-text-muted); text-align: center; }
 
 /* ロンジェビティ・スキル（7つの柱のきょう。ログインした人の先頭にいつも出す） */
 .t-lv {
