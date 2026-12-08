@@ -103,7 +103,7 @@ function renderNextReminder(containerId) {
         container.innerHTML = `
             <div class="next-reminder" style="background:${bgGrad}; border-radius:22px; padding:20px; box-shadow:0 4px 20px rgba(46,38,34,.06); margin-bottom:20px; border-left:3px solid ${accent};">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                    <div style="font-family:'Noto Serif JP',serif; font-size:1rem; font-weight:600; letter-spacing:.08em;">
+                    <div style="font-family:var(--font-serif); font-size:1rem; font-weight:600; letter-spacing:.08em;">
                         📅 次回の予定
                     </div>
                     ${hasReminder && !isEditMode ? `
@@ -137,7 +137,7 @@ function renderNextReminder(containerId) {
                     <div style="display:flex; align-items:center; gap:14px;">
                         <div style="flex-shrink:0; text-align:center; padding:10px 14px; background:#fff; border-radius:14px; border:1.5px solid ${accent}; min-width:80px;">
                             <div style="font-size:.6rem; color:#8a7d76; letter-spacing:.1em; margin-bottom:2px;">NEXT</div>
-                            <div style="font-family:'Noto Serif JP',serif; font-size:1.4rem; font-weight:700; color:${accent}; line-height:1;">
+                            <div style="font-family:var(--font-serif); font-size:1.4rem; font-weight:700; color:${accent}; line-height:1;">
                                 ${isPast ? '⏰' : (isToday ? '★' : diff)}
                             </div>
                             ${!isPast && !isToday ? `<div style="font-size:.6rem; color:#8a7d76; margin-top:2px;">日後</div>` : ''}

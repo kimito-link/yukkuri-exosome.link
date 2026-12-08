@@ -63,9 +63,6 @@ function buildHtml(cfg) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>プライバシーポリシー | ${displayName}</title>
     <meta name="description" content="${displayName}のプライバシーポリシー。ご利用には kimito.link アカウントが必要です。セルフケアの記録は端末に保存し、引き継ぎ用に kimito.link のサーバーへ複製します。写真・メモ・端末ごとの設定は端末内にのみ保存されます。">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../css/style.css">
 </head>
 <body data-depth="1">

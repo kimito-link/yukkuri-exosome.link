@@ -86,7 +86,7 @@
 .lp-fv__card--line .lp-fv__icon { background: #e3f4e6; color: #2f6b3d; }
 .lp-fv__card--garden .lp-fv__icon { background: #e6f1e1; color: #4d7a3e; }
 .lp-fv__head { font-size: .95rem; line-height: 1.4; }
-.lp-fv__desc { color: #62534f; font-size: .78rem; line-height: 1.55; }
+.lp-fv__desc { color: #62534f; font-size: .78rem; line-height: 1.55; text-wrap: pretty; }
 .lp-fv__mini { display: flex; align-items: flex-end; gap: 4px; height: 26px; margin-top: auto; padding-top: 6px; }
 .lp-fv__mini i { display: block; }
 .lp-fv__mini--check i { width: 18px; height: 18px; border: 2px solid #dcc4c9; border-radius: 50%; }

@@ -2,6 +2,10 @@
    exosome.kimito.link 共通スタイル
    ============================================ */
 
+/* Windows の Yu Gothic は 400 だと細くかすれるので、標準の太さに Medium を当てる */
+@font-face { font-family: 'Yu Gothic'; src: local('Yu Gothic Medium'), local('YuGothic-Medium'); font-weight: 400; }
+@font-face { font-family: 'Yu Gothic'; src: local('Yu Gothic Bold'), local('YuGothic-Bold'); font-weight: 700; }
+
 :root {
     /* カラー（高級トーン版） */
     --color-primary: #c9899a;        /* くすみローズ（りんく系） */
@@ -39,9 +43,13 @@
     --radius-lg: 22px;
     --radius-pill: 999px;
 
-    /* フォント */
-    --font-base: 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', sans-serif;
-    --font-serif: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+    /* フォント
+       ★Webフォント（Google Fonts の Noto Sans/Serif JP）は読み込まない（2026-12-08）。
+         日本語のWebフォントは1ページで約2MBになり、スマホ回線では表示が10秒以上遅れていた。
+         iPhoneはヒラギノ、AndroidはNoto Sans CJK（Noto Sans JPと同じ字形）が最初から入っているので、
+         端末の文字をそのまま使う。WindowsはYu Gothic（細すぎないよう下の @font-face で中太を当てる）。 */
+    --font-base: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Noto Sans CJK JP', 'Yu Gothic', YuGothic, Meiryo, sans-serif;
+    --font-serif: 'Hiragino Mincho ProN', 'Noto Serif JP', 'Noto Serif CJK JP', 'Yu Mincho', YuMincho, serif;
     --font-size-base: 16px;
     --line-height: 1.8;
 

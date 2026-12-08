@@ -1371,7 +1371,7 @@ body.app-mode [data-footer] {
 
 .app-download__chip {
     display: inline-block;
-    font-family: 'Noto Serif JP', serif;
+    font-family: var(--font-serif);
     font-size: .65rem;
     letter-spacing: 0.1em;
     color: #a78a6b;
@@ -1380,7 +1380,7 @@ body.app-mode [data-footer] {
 }
 
 .app-download__title {
-    font-family: 'Noto Serif JP', serif;
+    font-family: var(--font-serif);
     font-size: 1.15rem;
     font-weight: 600;
     color: #2e2622;
@@ -1438,7 +1438,7 @@ body.app-mode [data-footer] {
 
 .line-connect__chip {
     display: inline-block;
-    font-family: 'Noto Serif JP', serif;
+    font-family: var(--font-serif);
     font-size: .65rem;
     letter-spacing: 0.1em;
     color: #06c755;
@@ -1447,7 +1447,7 @@ body.app-mode [data-footer] {
 }
 
 .line-connect__title {
-    font-family: 'Noto Serif JP', serif;
+    font-family: var(--font-serif);
     font-size: 1.15rem;
     font-weight: 600;
     color: #2e2622;
