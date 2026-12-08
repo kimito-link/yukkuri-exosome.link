@@ -26,7 +26,7 @@
 .shelf-share__row { display: flex; align-items: center; gap: 12px; }
 .shelf-share__label { flex: 1; font-weight: 700; line-height: 1.5; }
 .shelf-share__toggle { position: relative; width: 52px; height: 30px; border: 0; border-radius: var(--radius-pill); background: var(--color-border); cursor: pointer; flex-shrink: 0; }
-.shelf-share__toggle span { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.shelf-share__toggle span { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform 0.2s; box-shadow: 0 1px 3px rgb(0 0 0 / 20%); }
 .shelf-share__toggle.is-on { background: linear-gradient(90deg, var(--color-primary), var(--color-secondary)); }
 .shelf-share__toggle.is-on span { transform: translateX(22px); }
 .shelf-share__desc { font-size: 0.82rem; color: var(--color-text-muted); line-height: 1.7; margin-top: 8px; }
