@@ -61,7 +61,7 @@ test('markup defaults to the store-safe video and stays lightweight (tap to play
   assert.match(tag, /preload="none"/);
   assert.match(tag, /playsinline/);
   assert.match(tag, /controls/);
-  assert.match(tag, /poster="\.\.\/images\/movie\/exosome-intro-poster\.jpg"/);
+  assert.match(tag, /poster="\.\.\/images\/movie\/exosome-intro-poster\.webp"/);
   assert.doesNotMatch(tag, /autoplay|muted|loop/);
   // 価値（使い方）を先に読んでから動画へ。
   assert.ok(html.indexOf('id="lp-use"') < html.indexOf('id="lp-intro"'));
@@ -74,5 +74,5 @@ test('video files are small enough for the LP', () => {
     const size = statSync(new URL(`../src/videos/${f}`, import.meta.url)).size;
     assert.ok(size < 6 * 1024 * 1024, `${f} is ${size} bytes`);
   }
-  assert.ok(statSync(new URL('../src/images/movie/exosome-intro-poster.jpg', import.meta.url)).size < 200 * 1024);
+  assert.ok(statSync(new URL('../src/images/movie/exosome-intro-poster.webp', import.meta.url)).size < 200 * 1024);
 });

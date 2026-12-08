@@ -217,11 +217,11 @@ async function renderPhotoLog(containerId) {
         container.innerHTML = `
             <div class="photo-log" style="background:#fff; border-radius:22px; padding:20px; box-shadow:0 4px 20px rgba(46,38,34,.06); margin-bottom:20px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                    <div style="font-family:'Noto Serif JP',serif; font-size:1rem; font-weight:600; letter-spacing:.08em;">
+                    <div style="font-family:var(--font-serif); font-size:1rem; font-weight:600; letter-spacing:.08em;">
                         📸 自分の変化を記録
                     </div>
                     <div style="font-size:.78rem; color:#8a7d76; font-weight:600;">
-                        ${photosCount > 0 ? `<span style="color:#c9899a; font-family:'Noto Serif JP',serif;">${photosCount}</span>枚` : '0枚'}
+                        ${photosCount > 0 ? `<span style="color:#c9899a; font-family:var(--font-serif);">${photosCount}</span>枚` : '0枚'}
                     </div>
                 </div>
 

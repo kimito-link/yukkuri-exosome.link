@@ -444,7 +444,7 @@ const TodayScreen = {
         const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
         const isAndroid = /Android/.test(ua);
         const appleBadge = `<a href="${APPLE}" target="_blank" rel="noopener" class="store-badge" aria-label="App Storeで入手"><img src="images/store-badges/apple-appstore-ja.svg" alt="App Storeで入手" loading="lazy"></a>`;
-        const playBadge = `<a href="${PLAY}" target="_blank" rel="noopener" class="store-badge" aria-label="Google Playで手に入れよう"><img src="images/store-badges/google-play-ja.png" alt="Google Playで手に入れよう" width="124" height="48" loading="lazy"></a>`;
+        const playBadge = `<a href="${PLAY}" target="_blank" rel="noopener" class="store-badge" aria-label="Google Playで手に入れよう"><img src="images/store-badges/google-play-ja-248.webp" alt="Google Playで手に入れよう" width="124" height="48" loading="lazy"></a>`;
         let badges, note;
         if (isIOS) { badges = appleBadge; note = ''; }
         else if (isAndroid) { badges = playBadge; note = ''; }
@@ -583,7 +583,7 @@ const TodayScreen = {
 
                 <div class="t-foot-logo">
                     <a href="https://kimito-link.com/" target="_blank" rel="noopener">
-                        <img src="images/kimito-link-logo/logo_kimito-link_RGB_color.png" alt="Kimito-Link" width="43" height="32" loading="lazy">
+                        <img src="images/kimito-link-logo/logo_kimito-link_RGB_color-160.webp" alt="Kimito-Link" width="43" height="32" loading="lazy">
                     </a>
                 </div>
             </div>

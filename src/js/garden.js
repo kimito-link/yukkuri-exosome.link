@@ -115,7 +115,7 @@ const STAGE_EMOJI = {
                 return `
                     <div style="background:#fff; border-radius:18px; padding:16px 18px; box-shadow:0 4px 16px rgba(46,38,34,.06); margin:0 0 4px;">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                            <div style="font-family:'Noto Serif JP',serif; font-size:.92rem; font-weight:600; letter-spacing:.06em;">${brainEmoji} 脳の若々しさ</div>
+                            <div style="font-family:var(--font-serif); font-size:.92rem; font-weight:600; letter-spacing:.06em;">${brainEmoji} 脳の若々しさ</div>
                             <div style="font-size:.72rem; color:${brainColor}; font-weight:700;">${brainLabel}</div>
                         </div>
                         <div style="height:10px; background:#f0e8df; border-radius:99px; overflow:hidden;">

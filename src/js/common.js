@@ -248,7 +248,7 @@ function injectChrome(depth = 0) {
                 <div class="site-footer__inner">
                     <div class="site-footer__sister">
                         <a href="https://kimito-link.com/" target="_blank" rel="noopener" class="site-footer__sister-link">
-                            <img src="${base}images/kimito-link-logo/logo_kimito-link_RGB_color.png" alt="Kimito-Link" width="43" height="32" loading="lazy">
+                            <img src="${base}images/kimito-link-logo/logo_kimito-link_RGB_color-160.webp" alt="Kimito-Link" width="43" height="32" loading="lazy">
                         </a>
                     </div>
                     <div class="site-footer__disclaimer">

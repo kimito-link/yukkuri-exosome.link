@@ -220,7 +220,7 @@ function renderLongevityScore(containerId) {
     container.innerHTML = `
         <div class="longevity" style="background:linear-gradient(135deg,#fff,#faf4ee); border-radius:22px; padding:22px 20px; box-shadow:0 4px 20px rgba(46,38,34,.06); margin-bottom:20px; border:1px solid ${ev.color}33;">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-                <div style="font-family:'Noto Serif JP',serif; font-size:1rem; font-weight:600; letter-spacing:.04em; min-width:0;">
+                <div style="font-family:var(--font-serif); font-size:1rem; font-weight:600; letter-spacing:.04em; min-width:0;">
                     🧬 ロンジェビティ・スコア
                 </div>
                 <div style="font-size:.62rem; color:#8a7d76; letter-spacing:.06em; border:1px solid #ebe0d0; padding:2px 8px; border-radius:99px; flex:0 0 auto;">エイジテック風</div>
@@ -229,7 +229,7 @@ function renderLongevityScore(containerId) {
             ${s.hasAny ? `
                 <div style="display:flex; align-items:center; gap:12px 16px; margin-bottom:14px; flex-wrap:wrap;">
                     <div style="flex:0 0 auto; text-align:center;">
-                        <div style="font-family:'Noto Serif JP',serif; font-size:2.6rem; font-weight:700; color:${ev.color}; line-height:1;">${s.total}</div>
+                        <div style="font-family:var(--font-serif); font-size:2.6rem; font-weight:700; color:${ev.color}; line-height:1;">${s.total}</div>
                         <div style="font-size:.6rem; color:#8a7d76; letter-spacing:.1em;">/ 100</div>
                     </div>
                     <div style="flex:1 1 14rem; min-width:0;">

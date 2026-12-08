@@ -195,7 +195,7 @@
 
 .ce-cell { fill: #fdf2f4; stroke: #e6c9d1; stroke-width: 2; }
 .ce-nuc  { fill: #f3e3e8; stroke: #d9b4bf; stroke-width: 1.5; }
-.ce-label { font-size: 12px; fill: #8a7d76; font-family: 'Noto Sans JP', sans-serif; }
+.ce-label { font-size: 12px; fill: #8a7d76; font-family: var(--font-base); }
 .ce-label--s { font-size: 10.5px; }
 
 .ce-fade   { opacity: 0; animation: ceFade .8s ease forwards; }

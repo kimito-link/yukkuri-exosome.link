@@ -146,9 +146,9 @@ function renderSleepLog(containerId) {
             mainHtml = `
                 <div style="text-align:center; padding:18px 12px; background:linear-gradient(135deg,#2e2d4a,#4a4673); border-radius:16px; color:#fff;">
                     <div style="font-size:1.6rem; margin-bottom:4px;">🌙</div>
-                    <div style="font-family:'Noto Serif JP',serif; font-size:1rem; font-weight:600; letter-spacing:.08em;">おやすみなさい</div>
+                    <div style="font-family:var(--font-serif); font-size:1rem; font-weight:600; letter-spacing:.08em;">おやすみなさい</div>
                     <div style="font-size:.78rem; opacity:.85; margin-top:6px;">${fmtClock(pending.bedAt)} に就寝 ・ 経過 ${fmtDuration(elapsed)}</div>
-                    <button type="button" id="sleep-wake-btn" style="margin-top:14px; width:100%; max-width:280px; padding:14px; border:none; border-radius:999px; background:#ffd98a; color:#2e2622; font-family:'Noto Serif JP',serif; font-size:1rem; font-weight:700; letter-spacing:.12em; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,.18); touch-action:manipulation;">
+                    <button type="button" id="sleep-wake-btn" style="margin-top:14px; width:100%; max-width:280px; padding:14px; border:none; border-radius:999px; background:#ffd98a; color:#2e2622; font-family:var(--font-serif); font-size:1rem; font-weight:700; letter-spacing:.12em; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,.18); touch-action:manipulation;">
                         ☀️ おはよう（起床を記録）
                     </button>
                     <div style="margin-top:8px;">
@@ -162,7 +162,7 @@ function renderSleepLog(containerId) {
             mainHtml = `
                 <div style="text-align:center; padding:18px 12px; background:#faf6f1; border-radius:16px; border:1px solid ${ev.color};">
                     <div style="font-size:.7rem; color:#8a7d76; letter-spacing:.14em;">昨夜の睡眠</div>
-                    <div style="font-family:'Noto Serif JP',serif; font-size:1.9rem; font-weight:700; color:${ev.color}; line-height:1.1; margin:4px 0;">
+                    <div style="font-family:var(--font-serif); font-size:1.9rem; font-weight:700; color:${ev.color}; line-height:1.1; margin:4px 0;">
                         ${fmtDuration(todayRec.minutes)}
                     </div>
                     <div style="display:inline-block; padding:2px 12px; border-radius:999px; background:${ev.color}1a; color:${ev.color}; font-size:.72rem; font-weight:700; letter-spacing:.08em;">${ev.label}</div>
@@ -181,7 +181,7 @@ function renderSleepLog(containerId) {
                         枕元でタップするだけ。時計いらずで睡眠を記録できます。<br>
                         <span style="font-size:.7rem;">寝る前に「おやすみ」、起きたら「おはよう」。</span>
                     </div>
-                    <button type="button" id="sleep-bed-btn" style="width:100%; max-width:280px; padding:16px; border:none; border-radius:999px; background:linear-gradient(135deg,#4a4673,#6b6499); color:#fff; font-family:'Noto Serif JP',serif; font-size:1.05rem; font-weight:700; letter-spacing:.14em; cursor:pointer; box-shadow:0 4px 16px rgba(74,70,115,.3); touch-action:manipulation;">
+                    <button type="button" id="sleep-bed-btn" style="width:100%; max-width:280px; padding:16px; border:none; border-radius:999px; background:linear-gradient(135deg,#4a4673,#6b6499); color:#fff; font-family:var(--font-serif); font-size:1.05rem; font-weight:700; letter-spacing:.14em; cursor:pointer; box-shadow:0 4px 16px rgba(74,70,115,.3); touch-action:manipulation;">
                         🌙 おやすみ（就寝を記録）
                     </button>
                 </div>
@@ -191,7 +191,7 @@ function renderSleepLog(containerId) {
         container.innerHTML = `
             <div class="sleep-log" style="background:#fff; border-radius:22px; padding:20px; box-shadow:0 4px 20px rgba(46,38,34,.06); margin-bottom:20px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                    <div style="font-family:'Noto Serif JP',serif; font-size:1rem; font-weight:600; letter-spacing:.08em;">
+                    <div style="font-family:var(--font-serif); font-size:1rem; font-weight:600; letter-spacing:.08em;">
                         🛏 睡眠ログ
                     </div>
                     <div style="font-size:.7rem; color:#8a7d76;">時計いらず</div>
