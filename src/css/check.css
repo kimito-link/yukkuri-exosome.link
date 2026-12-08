@@ -1,0 +1,35 @@
+/* 1分チェック（js/check.js）。問いと選択肢は quiz.css をそのまま使う */
+.check-start { text-align: center; }
+.check-start__chars { display: flex; justify-content: center; gap: 4px; margin-bottom: 8px; }
+.check-start__lead { line-height: 1.7; margin-bottom: 16px; }
+.check-kinds { display: grid; gap: 10px; text-align: left; }
+.check-kind {
+    display: flex; align-items: center; gap: 12px; width: 100%;
+    padding: 14px 16px; background: var(--color-bg-card);
+    border: 2px solid var(--color-border); border-radius: var(--radius-md);
+    font: inherit; color: var(--color-text); cursor: pointer; text-align: left;
+}
+.check-kind:hover, .check-kind:focus-visible { border-color: var(--color-primary); }
+.check-kind__icon { font-size: 1.6rem; }
+.check-kind__body { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.check-kind__title { font-weight: 700; }
+.check-kind__desc { font-size: 0.85rem; color: var(--color-text-muted); }
+.check-kind__arrow { color: var(--color-text-muted); font-size: 1.3rem; }
+.check-option--on { border-color: var(--color-primary); background: var(--rink-bg); font-weight: 700; }
+.check-nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.check-nav__back { background: none; border: 0; color: var(--color-text-muted); font: inherit; padding: 10px 4px; cursor: pointer; }
+.check-result { text-align: center; padding: 8px 0; }
+.check-result__chip {
+    display: inline-block; padding: 2px 12px; border-radius: var(--radius-pill);
+    background: var(--color-bg-section); color: var(--color-tertiary); font-size: 0.8rem; font-weight: 700;
+}
+.check-result__title { font-size: 1.25rem; line-height: 1.5; margin: 10px 0 6px; }
+.check-result__why { font-size: 0.88rem; color: var(--color-text-muted); margin-bottom: 14px; }
+.check-result__talk { display: flex; align-items: flex-start; gap: 10px; text-align: left; margin: 12px 0 18px; }
+.check-result__bubble { flex: 1; background: var(--color-bg-section); border-radius: var(--radius-md); padding: 10px 14px; line-height: 1.6; }
+.check-result__name { font-weight: 700; font-size: 0.85rem; }
+.check-result__line-text { line-height: 1.7; margin: 8px 0 18px; }
+.check-result__actions { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.check-result__line { color: var(--color-tertiary); text-decoration: underline; padding: 6px; }
+.check-result__again { background: none; border: 0; color: var(--color-text-muted); font: inherit; text-decoration: underline; cursor: pointer; padding: 6px; }
+.check-note { margin-top: 20px; font-size: 0.8rem; color: var(--color-text-muted); line-height: 1.7; }
