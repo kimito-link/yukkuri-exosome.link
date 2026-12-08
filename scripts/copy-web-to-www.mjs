@@ -34,6 +34,8 @@ async function copyTree(from, to) {
     force: true,
     filter: (source) => {
       const base = path.basename(source);
+      // 施術イメージの顔検出（wasm 約15MB）は本番 Web から読む。アプリの同梱（オフライン用の最小画面）には入れない。
+      if (source.split(path.sep).join('/').includes('/vendor/mediapipe-tasks-vision')) return false;
       return !EXCLUDE.has(base);
     },
   });
