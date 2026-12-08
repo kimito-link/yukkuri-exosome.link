@@ -601,9 +601,8 @@ const TodayScreen = {
     },
 
     downloadHtml() {
-        if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) return '';
-        // ホーム画面に置いたウェブアプリ・TWA で開いている人にも出さない（もう入っている）。
-        if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return '';
+        // アプリ表示（Capacitor・TWA（ye_shell）・ホーム画面のウェブアプリ）では出さない（もう入っている。外部のストアへも案内しない）。
+        if (yeIsAppShell()) return '';
         const APPLE = 'https://apps.apple.com/jp/app/id6775201794';
         const PLAY = 'https://play.google.com/store/apps/details?id=com.kimito.link.yukkuriexosome';
         const ua = (navigator.userAgent || '');
