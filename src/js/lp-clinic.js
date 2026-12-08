@@ -36,6 +36,9 @@
         if (!app) {
             var webOnly = document.querySelectorAll('[data-lp-web-only]');
             for (var j = 0; j < webOnly.length; j++) webOnly[j].hidden = false;
+            // アプリ内だけの言い換え（金額の代わり）は、ブラウザでは隠す。
+            var appOnly = document.querySelectorAll('[data-lp-app-only]');
+            for (var a = 0; a < appOnly.length; a++) appOnly[a].hidden = true;
         }
         // 紹介動画：既定はストア向け版。ブラウザのときだけ Web/SNS 版（LINE・料金の案内を含む）へ差し替える。
         var videos = document.querySelectorAll('[data-lp-intro-video]');
