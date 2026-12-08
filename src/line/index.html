@@ -162,11 +162,12 @@
     <nav class="breadcrumb">
         <a href="../" data-ref-link>ホーム</a>
         <span class="breadcrumb__sep">/</span>
-        <span>LINEで聞く</span>
+        <span data-lp-web-only hidden>LINEで聞く</span><span data-lp-app-only>基礎を読む</span>
     </nav>
 
     <main>
-        <article class="article">
+        <!-- アプリ表示（iOS / Android / ホーム画面のウェブアプリ）では、ページ全体が LINE の案内なので出さない。代わりに下の data-lp-app-only を出す -->
+        <article class="article" data-lp-web-only hidden>
             <div class="container container--narrow">
 
                 <!-- ヒーロー -->
@@ -280,6 +281,14 @@
 
             </div>
         </article>
+
+        <section class="article" data-lp-app-only>
+            <div class="container container--narrow" style="text-align:center; padding-top:24px; padding-bottom:24px;">
+                <h1 class="article__title" style="font-size:1.25rem;">エクソソームの基礎は、こちらで読めます</h1>
+                <p class="article__lead">エクソソーム・培養上清の一般的な知識を、ゆっくり3人組がやさしく解説しています。</p>
+                <p style="margin-top:20px;"><a class="btn btn--primary" href="../basics/what-is-exosome/" data-ref-link>エクソソームって何？を読む</a></p>
+            </div>
+        </section>
     </main>
 
     <div data-footer></div>

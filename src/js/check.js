@@ -301,7 +301,7 @@ const CheckScreen = {
             <div class="check-result__actions">
                 ${startBtn}
                 ${!guest && r.habit && typeof ShelfScreen !== 'undefined' ? `<button type="button" class="check-result__shelf" id="check-shelf">🧺 ケア棚の「気になる」に置く</button>` : ''}
-                <a class="check-result__line" href="../line/">💬 たぬ姉にLINEで聞いてみる</a>
+                ${typeof yeIsAppShell === 'function' && yeIsAppShell() ? '' : '<a class="check-result__line" href="../line/">💬 たぬ姉にLINEで聞いてみる</a>'}
                 <button type="button" class="check-result__again" id="check-again">ほかの入口でもやってみる</button>
             </div>
         `;
