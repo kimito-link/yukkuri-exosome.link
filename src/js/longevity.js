@@ -352,8 +352,25 @@ function renderPremiumSection(ev) {
     if (!unlocked) {
         return `
             <div style="margin-top:12px; padding:14px; background:#faf6f1; border-radius:14px; border:1px dashed ${ev.color}55;">
-                <div style="font-size:.78rem; font-weight:700; color:#2e2622; margin-bottom:4px;">📈 記録をもっと長く振り返る（プレミアム）</div>
-                <div style="font-size:.7rem; color:#8a7d76; line-height:1.6; margin-bottom:8px;">30日・90日のスコア推移と、先週比・先月比の変化率を表示します。毎日の記録を、長く楽しく続けるための機能です。</div>
+                <div style="font-size:.78rem; font-weight:700; color:#2e2622; margin-bottom:8px;">📈 プレミアムなら、3か月まで振り返れる</div>
+                <div style="display:flex; gap:8px; margin-bottom:10px;" aria-label="無料とプレミアムのちがい">
+                    <div style="flex:1; min-width:0; padding:8px; background:#fff; border-radius:10px; border:1px solid #ebe0d0;">
+                        <div style="font-size:.6rem; font-weight:700; color:#145c32; margin-bottom:4px;">無料（いま）</div>
+                        <div aria-hidden="true" style="display:flex; gap:2px; align-items:flex-end; height:22px; margin-bottom:4px;">${[40, 55, 35, 60, 50, 70, 65].map(h => `<span style="flex:1; height:${h}%; background:#b9c9a8; border-radius:2px 2px 0 0;"></span>`).join('')}</div>
+                        <div style="font-size:.66rem; color:#2e2622; line-height:1.5;">この1週間</div>
+                    </div>
+                    <div style="flex:1.4; min-width:0; padding:8px; background:#fff; border-radius:10px; border:1.5px solid ${ev.color}88;">
+                        <div style="font-size:.6rem; font-weight:700; color:#603b48; margin-bottom:4px;">プレミアム</div>
+                        <div aria-hidden="true" style="display:flex; gap:1px; align-items:flex-end; height:22px; margin-bottom:4px;">${[30, 38, 34, 45, 40, 52, 48, 55, 50, 62, 58, 66, 60, 70, 64, 72, 68, 75].map(h => `<span style="flex:1; height:${h}%; background:${ev.color}; border-radius:2px 2px 0 0;"></span>`).join('')}</div>
+                        <div style="font-size:.66rem; color:#2e2622; line-height:1.5;">30日・90日の推移</div>
+                    </div>
+                </div>
+                <ul style="margin:0 0 8px; padding-left:1.2em; font-size:.68rem; color:#5c514c; line-height:1.7;">
+                    <li>先週比・先月比の変化（％）</li>
+                    <li>セルフケア・睡眠など内訳ごとの30日平均</li>
+                    <li>この90日で何日記録できたか</li>
+                </ul>
+                <div style="font-size:.6rem; color:#8a7d76; line-height:1.5; margin-bottom:8px;">グラフは表示のイメージです。無料の機能はこれまでどおり使えます。</div>
                 ${isNative ? `
                     <div style="font-size:.68rem; color:#8a7d76; margin-bottom:2px;">解放チケットをお持ちの方はこちら</div>
                     ${unlockInputHtml}
