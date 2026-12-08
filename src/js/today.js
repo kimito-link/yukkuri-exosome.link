@@ -110,7 +110,7 @@ function pickNowCard(hour, state) {
         bed:     { key: 'bed',     icon: '🌙', title: '寝る前に「おやすみ」', desc: '枕元でタップするだけ。時計いらず', action: { type: 'section', target: 'sleep' } },
         fatigue: { key: 'fatigue', icon: '🩺', title: 'けさの体の感じを残す', desc: '5つのうち、ひとつだけでもOK', action: { type: 'section', target: 'fatigue' } },
         boost:   { key: 'boost',   icon: '💊', title: '点滴・サプリを記録する', desc: '今日とったものをタップするだけ', action: { type: 'link', target: 'boost/' } },
-        skin:    { key: 'skin',    icon: '🪞', title: '肌の調子をひとつ残す', desc: '鏡を見たついでに10段階でタップ', action: { type: 'section', target: 'skin' } },
+        skin:    { key: 'skin',    icon: '📷', title: '肌の調子をひとつ残す', desc: '鏡を見たついでに10段階でタップ', action: { type: 'section', target: 'skin' } },
         mind:    { key: 'mind',    icon: '🌷', title: '今日のうれしかったこと', desc: '誰かと話した、何かを学んだ、をタップ', action: { type: 'section', target: 'mindcare' } },
         look:    { key: 'look',    icon: '🔄', title: '入れ替わりリングを眺める', desc: '今日の記録はそろったよ。あとは眺めるだけ', action: { type: 'link', target: 'turnover/' } }
     };
@@ -166,7 +166,7 @@ const TODAY_CARE_SHORT = {
 const TODAY_SECTIONS = [
     { id: 'longevity', icon: '🧬', title: '今週の手ごたえ', mount: 'today-longevity', render: () => renderLongevityScore('today-longevity') },
     { id: 'sleep',     icon: '🛏', title: '睡眠',           mount: 'today-sleep',     render: () => renderSleepLog('today-sleep') },
-    { id: 'skin',      icon: '🪞', title: '肌の調子',       mount: 'today-skin',      render: () => renderSkinCheck('today-skin') },
+    { id: 'skin',      icon: '📷', title: '肌の調子',       mount: 'today-skin',      render: () => renderSkinCheck('today-skin') },
     { id: 'fatigue',   icon: '🩺', title: '疲れの抜けぐあい', mount: 'today-fatigue', render: () => renderFatigueCheck('today-fatigue') },
     { id: 'mindcare',  icon: '🌷', title: '心とつながり',   mount: 'today-mindcare',  render: () => renderMindCare('today-mindcare') },
     { id: 'reminder',  icon: '📅', title: '次回の予定',     mount: 'today-reminder',  render: () => renderNextReminder('today-reminder') },
@@ -391,12 +391,13 @@ const TodayScreen = {
         `;
     },
 
-    /** 1分チェック・ケア棚・料金表の入口。寄り道の下に埋もれて見つからなかったので、上に出す */
+    /** 1分チェック・ケア棚・料金表・施術イメージの入口。寄り道の下に埋もれて見つからなかったので、上に出す */
     startHtml() {
         const items = [
             { href: 'check/', icon: '🧭', title: '1分チェック', desc: '5問で次の1つ' },
             { href: 'shelf/', icon: '🧺', title: 'わたしのケア棚', desc: '続けてる習慣' },
-            { href: 'price/', icon: '🎫', title: 'プレミアム', desc: '無料とのちがい' }
+            { href: 'price/', icon: '🎫', title: 'プレミアム', desc: '無料とのちがい' },
+            { href: 'beauty-sim/', icon: '📷', title: '施術イメージ', desc: '写真は端末の中だけ' }
         ];
         return `
             <nav class="t-start" aria-label="ここから試せること">

@@ -65,6 +65,15 @@
       "smoke": [{ "path": "/glossary/", "contains": "data-term=\"エクソソーム\"" }]
     },
     {
+      "name": "施術イメージ（写真は端末内だけで加工・メニューはスマクリのもの）",
+      "anchors": [
+        { "file": "src/beauty-sim/index.html", "contains": "id=\"beauty-sim\"" },
+        { "file": "src/js/beauty-sim.js", "contains": "function render()" },
+        { "file": "src/js/today.js", "contains": "href: 'beauty-sim/'" }
+      ],
+      "smoke": [{ "path": "/beauty-sim/", "contains": "id=\"beauty-sim\"" }]
+    },
+    {
       "name": "本番公開の仕組み（main で Cloudflare Pages に出す）",
       "anchors": [
         { "file": ".github/workflows/deploy-pages.yml", "contains": "wrangler@4 pages deploy dist" },

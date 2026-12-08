@@ -245,8 +245,8 @@
 /* 中の部品はそれぞれカードの形をしている。行の中では影と余白を落として重ねない */
 .t-sec__body > div > * { box-shadow: none !important; margin-bottom: 0 !important; }
 
-/* ---------- ここから試せること（1分チェック・ケア棚・料金） ---------- */
-.t-start { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 16px; }
+/* ---------- ここから試せること（1分チェック・ケア棚・料金・施術イメージ。390px 幅でも 2×2 で崩れない） ---------- */
+.t-start { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 0 0 16px; }
 .t-start__item {
     display: flex; flex-direction: column; align-items: center; gap: 2px;
     min-height: 92px; padding: 10px 6px;
