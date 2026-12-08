@@ -78,6 +78,15 @@ function todayDayIndex(date) {
     return Math.floor((date - new Date(date.getFullYear(), 0, 0)) / 86400000);
 }
 
+/** 入口カードの線画アイコン（絵文字は使わない）。色は文字色のまま、currentColor で描く */
+const TODAY_ICONS = {
+    check:  '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m8 12.4 2.8 2.8L16.2 9.6"/></svg>',
+    shelf:  '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 20V5h16v15"/><path d="M4 12.5h16"/><path d="M4 20h16"/><path d="M8 8v1.5M12 8v1.5M16 8v1.5"/></svg>',
+    ticket: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3.5 8.5a1.5 1.5 0 0 0 0 7V18h17v-2.5a1.5 1.5 0 0 1 0-7V6h-17z"/><path d="M14 6v12" stroke-dasharray="2 2.4"/></svg>',
+    book:   '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z"/><path d="M12 6v13.5"/></svg>',
+    camera: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 8h3l1.6-2.2h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/></svg>'
+};
+
 /**
  * 今日のあいさつ。同じ日・同じ時間帯なら何度開いても同じ人が同じことを言う
  * （開くたびに変わると落ち着かない）。時間帯が変わると人が変わる。
@@ -335,6 +344,9 @@ const TodayScreen = {
     },
 
     heroHtml(st) {
+        // はじめて来た人（ログインしていない）には、日付・あいさつ・時間帯のセリフは出さない。
+        // 「これは何で、いま何ができるか」と、押せるボタンだけを最初の画面に置く。
+        if (yeIsGuest()) return this.guestHeroHtml();
         const q = st.quests;
         const allDone = q.care.done && q.quiz.done && q.advice.done;
         const line = pickTodayLine(new Date(), allDone);
@@ -360,21 +372,51 @@ const TodayScreen = {
         `;
     },
 
+    /**
+     * ログインしていない人の最初の画面。
+     * ・何が得られるかを1文で（5問で、次にやってみるセルフケアが1つ見つかる）
+     * ・ログインなしでそのまま押せるボタンを2つ（1分チェック／施術イメージ）
+     * ・りんくは小さく添えるだけ。EPバー・日付・あいさつは、ログインした人だけに出す。
+     * ・料金・LINE・外部購入の言葉はここに置かない（アプリ版でもそのまま出る場所のため）
+     */
+    guestHeroHtml() {
+        const ch = CHARACTERS.rink;
+        return `
+            <header class="t-hero t-hero--guest guest-only">
+                <div class="t-fv">
+                    <div class="t-fv__head">
+                        <div class="t-fv__char">${characterPicture(getImagePath('rink', 'smileOpen', 0), { alt: ch.name, width: 76, extra: 'fetchpriority="high"' })}</div>
+                        <div class="t-fv__copy">
+                            <h1 class="t-fv__title">登録なしで、<br>1分から試せます</h1>
+                            <p class="t-fv__lead">5問に答えると、次にやってみるセルフケアが1つ見つかるよ。</p>
+                        </div>
+                    </div>
+                    <a class="t-fv__cta" href="check/">
+                        <span class="t-fv__cta-main">1分チェックをはじめる</span>
+                        <span class="t-fv__cta-sub">5問・ログイン不要</span>
+                    </a>
+                    <a class="t-fv__cta t-fv__cta--sub" href="beauty-sim/">
+                        <span class="t-fv__cta-main">自分の写真で施術イメージを見る</span>
+                        <span class="t-fv__cta-sub">写真は端末の中だけ・ログイン不要</span>
+                    </a>
+                </div>
+            </header>
+        `;
+    },
+
+    /** ログインのお願いは、試したあとに1行だけ（上のヘッダーにもログインがある） */
     guestHtml() {
         return `
-            <section class="t-guest guest-only">
-                <p class="t-guest__lead">ゆっくり3人組と、毎日ちょっとずつセルフケアを記録するアプリです。記録を残すにはログインしてね。</p>
-                <div class="t-guest__actions">
-                    <button type="button" class="t-guest__login" id="today-guest-login">ログインしてはじめる</button>
-                    <a class="t-guest__about" href="lp/">どんなアプリ？</a>
-                </div>
-            </section>
+            <p class="t-guest guest-only">
+                <span class="t-guest__lead">記録を残すときにログイン</span>
+                <button type="button" class="t-guest__login" id="today-guest-login">ログイン</button>
+            </p>
         `;
     },
 
     sectionsHtml(st) {
         return `
-            <h2 class="app-section-title"><span class="app-section-title__emoji">📝</span>きろく</h2>
+            <h2 class="app-section-title">きろく</h2>
             <div class="t-secs">
                 ${TODAY_SECTIONS.map(sec => `
                     <details class="t-sec" id="today-sec-${sec.id}" data-sec="${sec.id}">
@@ -391,19 +433,26 @@ const TodayScreen = {
         `;
     },
 
-    /** 1分チェック・ケア棚・料金表・施術イメージの入口。寄り道の下に埋もれて見つからなかったので、上に出す */
+    /**
+     * 1分チェック・ケア棚・料金表・施術イメージの入口。寄り道の下に埋もれて見つからなかったので、上に出す。
+     * ・ログイン中: 1分チェック／ケア棚／プレミアム／施術イメージ（2×2）
+     * ・未ログイン: 1分チェックと施術イメージは上の大きいボタンにあるので、ここは残りの入口
+     * ・アプリ: 料金の入口（プレミアム）は出さず、入門に差し替える
+     */
     startHtml() {
-        const items = [
-            { href: 'check/', icon: '🧭', title: '1分チェック', desc: '5問で次の1つ' },
-            { href: 'shelf/', icon: '🧺', title: 'わたしのケア棚', desc: '続けてる習慣' },
-            { href: 'price/', icon: '🎫', title: 'プレミアム', desc: '無料とのちがい' },
-            { href: 'beauty-sim/', icon: '📷', title: '施術イメージ', desc: '写真は端末の中だけ' }
-        ];
+        const app = yeIsAppShell();
+        const check  = { href: 'check/', icon: 'check', title: '1分チェック', desc: '5問で次の1つ' };
+        const shelf  = { href: 'shelf/', icon: 'shelf', title: 'わたしのケア棚', desc: '続けてる習慣' };
+        const price  = { href: 'price/', icon: 'ticket', title: 'プレミアム', desc: '無料とのちがい' };
+        const basics = { href: 'basics/what-is-exosome/', icon: 'book', title: 'エクソソームって何？', desc: '3分で読める入門' };
+        const beauty = { href: 'beauty-sim/', icon: 'camera', title: '施術イメージ', desc: '写真は端末の中だけ' };
+        const second = app ? basics : price;
+        const items = yeIsGuest() ? [shelf, second] : [check, shelf, second, beauty];
         return `
             <nav class="t-start" aria-label="ここから試せること">
                 ${items.map(t => `
                     <a class="t-start__item" href="${t.href}">
-                        <span class="t-start__icon" aria-hidden="true">${t.icon}</span>
+                        <span class="t-start__icon" aria-hidden="true">${TODAY_ICONS[t.icon]}</span>
                         <span class="t-start__title">${t.title}</span>
                         <span class="t-start__desc">${t.desc}</span>
                     </a>
@@ -422,7 +471,7 @@ const TodayScreen = {
             { href: 'line/',     icon: '💬', title: 'たぬ姉に聞く', desc: 'LINEでおしゃべり' }
         ];
         return `
-            <h2 class="app-section-title"><span class="app-section-title__emoji">📚</span>ちょっと寄り道</h2>
+            <h2 class="app-section-title">ちょっと寄り道</h2>
             <div class="t-tiles">
                 ${tiles.map(t => `
                     <a class="t-tile" href="${t.href}">
@@ -574,8 +623,8 @@ const TodayScreen = {
         root.innerHTML = `
             <div class="app-screen t-screen">
                 ${this.heroHtml(st)}
-                ${this.guestHtml()}
                 ${this.startHtml()}
+                ${this.guestHtml()}
                 <div id="today-steps">${this.stepsHtml(st)}</div>
                 <div id="today-now">${this.nowHtml(st)}</div>
 
