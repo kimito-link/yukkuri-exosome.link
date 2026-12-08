@@ -88,3 +88,80 @@ test('最初のボタンは指で押せる大きさ（高さ64px以上）', () =
   assert.match(css, /\.t-fv__cta \{[^}]*min-height: 64px/s);
   assert.match(css, /\.t-guest__login \{[^}]*min-height: 44px/s);
 });
+
+// ------------------------------------------------------------------
+// 変化サンプル／ロンジェビティ・スキル（会議: _docs/MEETING-home-fv-2026-12-09.md）
+// ------------------------------------------------------------------
+import { createRequire } from 'node:module';
+const T = createRequire(import.meta.url)(path.join(root, 'src/js/today.js'));
+
+test('変化サンプル: 見本の顔の2枚に「加工イメージ」「効果の予測ではありません」「実在しない人」を添える', () => {
+  const s = body(today, 'guestSampleHtml() {', 'guestHeroHtml() {');
+  for (const w of ['加工イメージ', '効果の予測ではありません', '実在しない', 'いまの写真', 'alt="']) assert.ok(s.includes(w), w);
+  assert.match(s, /class="t-sample guest-only" href="beauty-sim\/"/);
+  assert.ok(!EMOJI.test(s));
+});
+
+test('変化サンプル: 施術名・料金・クリニック名・LINE・効果の断定を置かない', () => {
+  const s = body(today, 'guestSampleHtml() {', 'guestHeroHtml() {');
+  const html = s.slice(s.indexOf('return `'), s.lastIndexOf('/**'));
+  for (const ng of ['メソガン', 'ボトックス', 'AGA', '円', '無料', 'LINE', 'クリニック', '若返', '効く', '改善', '治']) assert.ok(!html.includes(ng), ng);
+});
+
+test('変化サンプルの画像は施術イメージの出力を切り出した2枚で、サイトの中にある', () => {
+  for (const f of ['before', 'after']) {
+    const p = path.join(root, `src/images/home-sample/${f}.webp`);
+    assert.ok(fs.existsSync(p), f);
+    assert.ok(fs.statSync(p).size < 40 * 1024, `${f} は軽いまま`);
+  }
+});
+
+test('変化サンプルはログインしていない人だけ。ログイン後は代わりにロンジェビティ・スキルを先頭に置く', () => {
+  const render = today.slice(today.indexOf('root.innerHTML'));
+  assert.match(render, /yeIsGuest\(\) \? this\.guestSampleHtml\(\) : `<div id="today-lv">\$\{this\.longevityStripHtml\(st\)\}<\/div>`/);
+  assert.ok(render.indexOf('this.heroHtml(st)') < render.indexOf('this.guestSampleHtml()'));
+  assert.ok(render.indexOf('this.guestSampleHtml()') < render.indexOf('this.startHtml()'));
+});
+
+test('ロンジェビティ・スキルは7つの柱（食事・睡眠・運動・つながり・医療・美容・生きがい）', () => {
+  assert.deepEqual(T.LONGEVITY_PILLARS.map((p) => p.label), ['食事', '睡眠', '運動', 'つながり', '医療', '美容', '生きがい']);
+});
+
+test('ロンジェビティ・スキル: 何も記録がなければ印は0、記録した柱だけ印がつく', () => {
+  assert.equal(T.longevityPillars({}).filter((p) => p.on).length, 0);
+  const on = (i) => T.longevityPillars(i).filter((p) => p.on).map((p) => p.id);
+  assert.deepEqual(on({ care: ['food'] }), ['food']);
+  assert.deepEqual(on({ care: ['water'] }), ['food']);
+  assert.deepEqual(on({ sleepDone: true }), ['sleep']);
+  assert.deepEqual(on({ care: ['sleep'] }), ['sleep']);
+  assert.deepEqual(on({ care: ['exercise'] }), ['exercise']);
+  assert.deepEqual(on({ mind: new Set(['connect_talk']) }), ['connect']);
+  assert.deepEqual(on({ mind: ['ikigai_learn'] }), ['ikigai']);
+  assert.deepEqual(on({ medical: true }), ['medical']);
+  assert.deepEqual(on({ care: ['skincare'] }), ['beauty']);
+  assert.deepEqual(on({ care: ['hair_care'] }), ['beauty']);
+  assert.deepEqual(on({ skin: 2 }), ['beauty']);
+  assert.equal(on({ care: ['food', 'sleep', 'exercise', 'skincare'], mind: ['connect_reach', 'ikigai_step'], medical: true }).length, 7);
+});
+
+test('ロンジェビティ・スキル: 点数・年齢・効果の言葉を出さず、タップで「今週の手ごたえ」の行が開く', () => {
+  const s = body(today, 'longevityStripHtml(st) {', 'guestSampleHtml() {');
+  const html = s.slice(s.indexOf('return `'), s.lastIndexOf('/**'));
+  assert.match(html, /data-open-section="longevity"/);
+  for (const ng of ['歳', '若', '点', '%', '効果', '改善']) assert.ok(!html.includes(ng), ng);
+  assert.ok(!EMOJI.test(html));
+  // 記録を変えたらすぐ描き直す
+  assert.match(today, /document\.getElementById\('today-lv'\)[\s\S]{0,120}longevityStripHtml\(st\)/);
+});
+
+test('ロンジェビティ・スキルの印は色だけに頼らない（チェックの絵を付ける）', () => {
+  const s = body(today, 'longevityStripHtml(st) {', 'guestSampleHtml() {');
+  assert.match(s, /<svg viewBox="0 0 16 16"/);
+  assert.match(s, /p\.on \? check : ''/);
+});
+
+test('画像・サンプルのCSS: 2枚を横に並べ、390px・320px でも横にはみ出さない作り', () => {
+  assert.match(css, /\.t-sample__pair \{ display: grid; grid-template-columns: 1fr 1fr;/);
+  assert.match(css, /\.t-lv__pillars \{ display: grid; grid-template-columns: repeat\(7, 1fr\);/);
+  assert.match(css, /\.t-lv__label \{[^}]*white-space: nowrap/s);
+});

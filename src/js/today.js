@@ -78,6 +78,44 @@ function todayDayIndex(date) {
     return Math.floor((date - new Date(date.getFullYear(), 0, 0)) / 86400000);
 }
 
+/**
+ * 「ロンジェビティ・スキル」＝動画で紹介された7つの柱（mindcare.js の冒頭と同じ）。
+ * 食事・睡眠・運動・つながり・医療・美容・生きがい。きょう記録があった柱に印がつく。
+ * ・点数や年齢には換算しない（longevity.js の scoreToFeelText と同じ方針）。数えるのは「印のついた柱の数」だけ。
+ * ・医療は「次回の予定」か「先生に聞きたいこと」が残っているとき（毎日の記録ではないので、予定があれば点く）。
+ */
+const LONGEVITY_PILLARS = [
+    { id: 'food',     label: '食事' },
+    { id: 'sleep',    label: '睡眠' },
+    { id: 'exercise', label: '運動' },
+    { id: 'connect',  label: 'つながり' },
+    { id: 'medical',  label: '医療' },
+    { id: 'beauty',   label: '美容' },
+    { id: 'ikigai',   label: '生きがい' }
+];
+
+/**
+ * 7つの柱の「きょうの印」。
+ * input: { care: セルフケアのid配列, mind: 心と社会のケアのid（配列かSet）, sleepDone, skin: 肌チェックの数, medical }
+ * 戻り値: [{ id, label, on }] を LONGEVITY_PILLARS と同じ順で。
+ */
+function longevityPillars(input) {
+    const i = input || {};
+    const care = new Set(i.care || []);
+    const mind = Array.from(i.mind || []);
+    const has = (prefix) => mind.some((id) => String(id).indexOf(prefix) === 0);
+    const on = {
+        food: care.has('food') || care.has('water'),
+        sleep: !!i.sleepDone || care.has('sleep'),
+        exercise: care.has('exercise'),
+        connect: has('connect_'),
+        medical: !!i.medical,
+        beauty: care.has('skincare') || care.has('hair_care') || (i.skin || 0) > 0,
+        ikigai: has('ikigai_')
+    };
+    return LONGEVITY_PILLARS.map((p) => ({ id: p.id, label: p.label, on: !!on[p.id] }));
+}
+
 /** 入口カードの線画アイコン（絵文字は使わない）。色は文字色のまま、currentColor で描く */
 const TODAY_ICONS = {
     check:  '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m8 12.4 2.8 2.8L16.2 9.6"/></svg>',
@@ -154,7 +192,7 @@ function buildDayDots(date, activeKeys, n) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { todaySlot, pickTodayLine, pickNowCard, buildDayDots, todayDayIndex, TODAY_LINES, TODAY_DONE_LINES };
+    module.exports = { longevityPillars, LONGEVITY_PILLARS, todaySlot, pickTodayLine, pickNowCard, buildDayDots, todayDayIndex, TODAY_LINES, TODAY_DONE_LINES };
 }
 
 /* ------------------------------------------------------------------
@@ -197,8 +235,11 @@ const TodayScreen = {
         const sleepRec = getTodaySleep();
         const sleepPending = !!getPendingSleep();
         const boost = getBoostActiveData();
+        const mindIds = Array.from(getTodayMindcare());
+        const rem = typeof getNextReminder === 'function' ? getNextReminder() : null;
+        const medical = !!(rem && rem.date && daysDiff(rem.date) >= 0) || (typeof getOpenMemoCount === 'function' && getOpenMemoCount() > 0);
         return {
-            care, quests, skin, fat, mind, sleepRec, sleepPending, boost,
+            care, quests, skin, fat, mind, mindIds, medical, sleepRec, sleepPending, boost,
             now: {
                 sleepPending,
                 sleepDone: !!sleepRec,
@@ -369,6 +410,52 @@ const TodayScreen = {
                     </div>
                 </div>
             </header>
+        `;
+    },
+
+    /**
+     * ロンジェビティ・スキル（7つの柱）の「きょう」。ログインした人の先頭にいつも出す。
+     * タップすると、きろくの「今週の手ごたえ」の行が開く。数字は印のついた柱の数だけ（点数・年齢には換算しない）。
+     */
+    longevityStripHtml(st) {
+        const pillars = longevityPillars({ care: st.care, mind: st.mindIds, sleepDone: !!st.sleepRec, skin: st.skin, medical: st.medical });
+        const n = pillars.filter((p) => p.on).length;
+        const check = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3.5 8.4 3 3 6-6.4"/></svg>';
+        return `
+            <a class="t-lv" href="#today-sec-longevity" data-open-section="longevity" aria-label="ロンジェビティ・スキル。きょうは7つのうち${n}つに印がついています。タップで今週の手ごたえを開きます">
+                <span class="t-lv__head">
+                    <span class="t-lv__title">ロンジェビティ・スキル</span>
+                    <span class="t-lv__count">きょう <strong>${n}</strong> / 7</span>
+                </span>
+                <span class="t-lv__pillars" aria-hidden="true">
+                    ${pillars.map((p) => `<span class="t-lv__pillar${p.on ? ' is-on' : ''}"><span class="t-lv__mark">${p.on ? check : ''}</span><span class="t-lv__label">${p.label}</span></span>`).join('')}
+                </span>
+            </a>
+        `;
+    },
+
+    /**
+     * 変化サンプル（ログインしていない人だけ）。
+     * 見本の顔（AIで作った実在しない人）に、施術イメージの画面と同じ加工をかけた2枚。
+     * 画像は施術イメージ（beauty-sim.js）の出力そのままを切り出したもので、写真の加工はここでは行わない。
+     * ★施術名・料金・クリニック名は出さない。「加工イメージ」「効果の予測ではありません」を必ず添える（医療広告）。
+     */
+    guestSampleHtml() {
+        return `
+            <a class="t-sample guest-only" href="beauty-sim/" aria-label="見本の顔で、加工のイメージを見る。施術イメージの画面を開きます">
+                <span class="t-sample__title">見本の顔で、加工のイメージ</span>
+                <span class="t-sample__pair">
+                    <span class="t-sample__fig">
+                        <img src="images/home-sample/before.webp" width="168" height="132" alt="見本の顔（AIで作った実在しない人）の、加工する前の写真" decoding="async">
+                        <span class="t-sample__tag">いまの写真</span>
+                    </span>
+                    <span class="t-sample__fig">
+                        <img src="images/home-sample/after.webp" width="168" height="132" alt="同じ見本の顔に、お肌をなめらか・明るめにする加工をかけたイメージ" decoding="async">
+                        <span class="t-sample__tag t-sample__tag--after">加工イメージ</span>
+                    </span>
+                </span>
+                <span class="t-sample__note">AIで作った実在しない人の写真です。効果の予測ではありません。</span>
+            </a>
         `;
     },
 
@@ -566,6 +653,8 @@ const TodayScreen = {
         if (steps) steps.innerHTML = this.stepsHtml(st);
         const now = document.getElementById('today-now');
         if (now) now.innerHTML = this.nowHtml(st);
+        const lv = document.getElementById('today-lv');
+        if (lv) lv.innerHTML = this.longevityStripHtml(st);
         TODAY_SECTIONS.forEach(sec => {
             const el = document.querySelector(`[data-sec-status="${sec.id}"]`);
             if (el) el.textContent = this.sectionStatus(sec.id, st);
@@ -623,6 +712,7 @@ const TodayScreen = {
         root.innerHTML = `
             <div class="app-screen t-screen">
                 ${this.heroHtml(st)}
+                ${yeIsGuest() ? this.guestSampleHtml() : `<div id="today-lv">${this.longevityStripHtml(st)}</div>`}
                 ${this.startHtml()}
                 ${this.guestHtml()}
                 <div id="today-steps">${this.stepsHtml(st)}</div>
