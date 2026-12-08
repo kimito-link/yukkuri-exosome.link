@@ -238,6 +238,7 @@
                 ? { cx: ovalHint.cx * w, cy: ovalHint.cy * h, rx: ovalHint.rx * w, ry: ovalHint.ry * h }
                 : { cx: w / 2, cy: h * 0.46, rx: w * 0.26, ry: h * 0.27 };
             setStep('align');
+            if (!ovalHint) autoAlign(c);
         };
         img.onerror = function () {
             if (url.indexOf('blob:') === 0) URL.revokeObjectURL(url);
@@ -246,7 +247,72 @@
         img.src = url;
     }
 
+    // ---------- 顔の位置を自動で合わせる（端末内の顔検出） ----------
+    // MediaPipe Face Detector を、このサイトに置いた固定版（../vendor/）から読む。外部 CDN には頼らない。
+    // 写真はこの端末の中で調べるだけで、どこにも送らない（利用状況ログの送信も止めてある。vendor の README 参照）。
+    // 読み込めない・顔が見つからない・時間がかかりすぎるときは、何もしない（手で合わせる今までの流れのまま）。
+    var VISION_BASE = '../vendor/mediapipe-tasks-vision-1.3.0/';
+    var detectorPromise = null;
+    var alignSeq = 0;
+
+    function loadDetector() {
+        if (detectorPromise) return detectorPromise;
+        var base = new URL(VISION_BASE, location.href).href;
+        detectorPromise = import(base + 'vision_bundle.mjs').then(function (vision) {
+            return vision.FilesetResolver.forVisionTasks(base + 'wasm').then(function (files) {
+                return vision.FaceDetector.createFromOptions(files, {
+                    baseOptions: { modelAssetPath: base + 'models/blaze_face_short_range.tflite', delegate: 'CPU' },
+                    runningMode: 'IMAGE',
+                    minDetectionConfidence: 0.5
+                });
+            });
+        });
+        detectorPromise.catch(function () { detectorPromise = null; });
+        return detectorPromise;
+    }
+
+    function withTimeout(p, ms) {
+        return Promise.race([p, new Promise(function (_, reject) { setTimeout(function () { reject(new Error('timeout')); }, ms); })]);
+    }
+
+    // 目・口の位置から枠を決める（見本10人で目と口の目じるしが合う比率）
+    function ovalFromKeypoints(kp, w, h) {
+        var re = kp[0], le = kp[1], mo = kp[3];
+        var ex = (re.x + le.x) / 2 * w, ey = (re.y + le.y) / 2 * h;
+        var d = Math.hypot((le.x - re.x) * w, (le.y - re.y) * h);
+        var my = mo.y * h;
+        if (!(d > 8) || !(my > ey)) return null;
+        var ry = (my - ey) / (MOUTH_V - EYE_V);
+        var rx = d * 1.22;
+        return { cx: (ex + mo.x * w) / 2, cy: ey - EYE_V * ry, rx: rx, ry: ry };
+    }
+
+    function autoAlign(canvas) {
+        if (typeof window.Promise !== 'function') return;
+        var seq = ++alignSeq;
+        showMessage('顔の位置をさがしています…');
+        withTimeout(loadDetector(), 20000).then(function (detector) {
+            if (seq !== alignSeq || state.src !== canvas) return;
+            var res = detector.detect(canvas);
+            var list = (res && res.detections) || [];
+            // いちばん大きい顔を使う
+            list.sort(function (a, b) {
+                return (b.boundingBox.width * b.boundingBox.height) - (a.boundingBox.width * a.boundingBox.height);
+            });
+            var face = list[0];
+            var o = face && face.keypoints && face.keypoints.length >= 4 ? ovalFromKeypoints(face.keypoints, state.w, state.h) : null;
+            if (!o) { showMessage('顔を自動で見つけられなかったの。枠を指で動かして合わせてね。'); return; }
+            state.oval = o;
+            if (state.step === 'align') drawAlign();
+            showMessage('顔の位置を自動で合わせたわ。ずれていたら指で動かしてね。');
+        }).catch(function () {
+            if (seq !== alignSeq) return;
+            showMessage(null);
+        });
+    }
+
     function clearPhoto() {
+        alignSeq++;
         if (state.src) { state.src.width = 0; state.src.height = 0; }
         state.src = null; state.oval = null;
         state.menu = null; state.region = null; state.action = null; state.sel = null; state.mask = null;
@@ -823,6 +889,48 @@
         });
         var strengthRow = $('bs-strength-row');
         if (strengthRow) strengthRow.hidden = m.kind === 'card';
+        renderConsult();
+    }
+
+    // ---------- 先生への相談（LINE）。見たイメージの内容を文字のメモにして渡す ----------
+    // 写真は渡さない。コピーするのは「どこを・何のために・どのメニューを見たか」の文字だけ。
+    var LINE_APP_URL = 'https://lin.ee/u1sFh3Vm';
+
+    function consultMemo() {
+        var m = state.menu;
+        if (!m) return '';
+        var what = state.region && state.action
+            ? state.region.name + 'の「' + state.action[0] + '」'
+            : '';
+        var name = m.name.replace('（ボツラックス）', '');
+        return 'アプリの施術イメージで' + (what ? what + 'を見て、' : '') + '「' + name + '」が気になりました。'
+            + '自分に合うか、リスクやダウンタイム、費用を教えてください。';
+    }
+
+    function renderConsult() {
+        var m = state.menu;
+        var lead = m
+            ? (state.region && state.action ? state.region.name + 'の「' + state.action[0] + '」が気になったら、' : '')
+                + '「' + m.name.replace('（ボツラックス）', '') + '」が自分に合うか、先生に聞いてみよう。'
+            : '';
+        document.querySelectorAll('[data-bs-consult-box]').forEach(function (box) {
+            box.hidden = !m;
+            var p = box.querySelector('[data-bs-consult-lead]');
+            if (p) p.textContent = lead;
+        });
+    }
+
+    function openConsult() {
+        var memo = consultMemo();
+        var go = function (copied) {
+            showMessage(copied
+                ? '相談メモをコピーしたわ。LINEのトークに貼りつけて送ってね。'
+                : 'LINEで「' + (state.menu ? state.menu.name : '施術') + 'について聞きたい」と送ってね。');
+            var url = (typeof lineAppLikely === 'function' && lineAppLikely()) ? LINE_APP_URL : '../line/';
+            setTimeout(function () { location.href = url; }, 900);
+        };
+        if (memo && typeof yeCopyText === 'function') yeCopyText(memo).then(go, function () { go(false); });
+        else go(false);
     }
 
     function renderMenuButtons() {
@@ -1001,6 +1109,7 @@
             setStep('view');
         });
         $('bs-realign').addEventListener('click', function () { setStep('align'); });
+        document.querySelectorAll('[data-bs-consult]').forEach(function (b) { b.addEventListener('click', openConsult); });
         document.querySelectorAll('[data-bs-clear]').forEach(function (b) {
             b.addEventListener('click', clearPhoto);
         });

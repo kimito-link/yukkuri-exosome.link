@@ -61,6 +61,10 @@
 .bs-info__small { font-size: 0.74rem !important; color: var(--color-text-muted); }
 .bs-cta { text-align: center; }
 .bs-cta__lead { margin: 0; font-weight: 700; }
+.bs-consult { margin-top: 14px; padding: 12px; border-radius: 14px; background: rgb(6 199 85 / 0.08); text-align: center; }
+.bs-consult__lead { margin: 0 0 8px; font-size: 0.88rem; font-weight: 700; line-height: 1.6; }
+.bs-consult .bs-btn { width: 100%; }
+.bs-consult .bs-hint { margin: 6px 0 0; }
 .bs-note { margin: 8px 16px 24px; font-size: 0.76rem; line-height: 1.7; }
 [hidden] { display: none !important; }
 .bs-canvas--mark { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
