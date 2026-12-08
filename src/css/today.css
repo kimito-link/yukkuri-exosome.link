@@ -248,6 +248,7 @@
 
 /* ---------- 寄り道のタイル ---------- */
 .t-tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.t-tile--wide { grid-column: 1 / -1; }
 .t-tile {
     display: flex; flex-direction: column; gap: 2px;
     min-height: 96px; padding: 12px 14px;

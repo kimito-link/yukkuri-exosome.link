@@ -245,9 +245,25 @@
         }
     }
 
+    /**
+     * ケア棚の「見せる」分を kimito.link へ送る（2026-12-08〜。shelf.js の ShelfScreen から呼ぶ）。
+     * shelf は shelfPublicHabits() の戻り値＝決まった6つの習慣の「続けてる」だけ。
+     * 見せるのをやめたときは { habits: [], best: null } を送る（受け口が消す）。
+     * ★本人が選んだ操作の結果なので、ほかの同期と違って成否を返す（画面で正直に伝える）。
+     */
+    function pushShelf(shelf) {
+        if (typeof YEAuth === 'undefined' || !YEAuth.isSignedIn()) return Promise.resolve({ ok: false });
+        return authedFetch('POST', { shelf: { habits: shelf.habits || [], best: shelf.best || null } }).then(function (res) {
+            return { ok: !!(res && res.ok) };
+        }).catch(function () {
+            return { ok: false };
+        });
+    }
+
     window.YESync = {
         sync: sync,
         pushToday: pushToday,
+        pushShelf: pushShelf,
         pushHubSummary: pushHubSummary,
         _collectLocalDays: collectLocalDays // 検証用
     };

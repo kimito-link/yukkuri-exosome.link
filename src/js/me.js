@@ -56,6 +56,15 @@
                 記録を保存するには kimito.link の共通アカウントでログインします。同じIDで、すれ違ひ通信など kimito.link のアプリにも入れます。
             </p>
 
+            <!-- ケア棚 -->
+            <div class="me-list member-only">
+                <a href="../shelf/" class="me-list__item">
+                    <div class="me-list__icon">🧺</div>
+                    <div class="me-list__label">わたしのケア棚</div>
+                    <div class="me-list__arrow">›</div>
+                </a>
+            </div>
+
             <!-- 統計 -->
             <h2 class="app-section-title">
                 <span class="app-section-title__emoji">📊</span>
