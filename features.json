@@ -15,6 +15,11 @@
       "smoke": [{ "path": "/lp/", "contains": "id=\"lp-title\"" }]
     },
     {
+      "name": "LPのファーストビュー（できること4枚）",
+      "anchors": [{ "file": "src/lp/index.html", "contains": "class=\"lp-fv__grid\"" }],
+      "smoke": [{ "path": "/lp/", "contains": "lp-fv__grid" }]
+    },
+    {
       "name": "セルフケアの記録（Care）",
       "anchors": [
         { "file": "src/selfcare/index.html", "contains": "id=\"selfcare-items\"" },
