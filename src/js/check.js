@@ -29,7 +29,7 @@ const CHECK_HABITS = {
     food: {
         icon: '🥗', char: 'rink', expression: 'smileOpen',
         title: 'お皿の色を、1つだけ増やす',
-        line: 'お皿の色を数えるの、けっこう楽しいのだ！ボクはきいろが好きなのだ。'
+        line: 'お皿の色を数えるの、けっこう楽しいでしょ！りんくはきいろが好き！'
     },
     exercise: {
         icon: '🏃', char: 'konta', expression: 'smile',
@@ -44,7 +44,7 @@ const CHECK_HABITS = {
     hair_care: {
         icon: '💇', char: 'rink', expression: 'smile',
         title: 'シャンプーのとき、指の腹で1分だけもみほぐす',
-        line: '指の腹で、くるくる1分なのだ。気持ちいいのだ〜。'
+        line: '指の腹で、くるくる1分。気持ちいい〜。'
     }
 };
 const CHECK_HABIT_ORDER = ['sleep', 'water', 'food', 'exercise', 'skincare', 'hair_care'];
