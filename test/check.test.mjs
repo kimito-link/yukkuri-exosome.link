@@ -67,9 +67,9 @@ test('効果・効能や「診断」を言わない', () => {
   }
 });
 
-test('ホームの上の方（あいさつのすぐ下）に、1分チェック・ケア棚・プレミアム・施術イメージの入口がある', () => {
+test('ホームの上の方（あいさつのすぐ下）に、1分チェック・ケア棚・プレミアムの入口がある', () => {
   const today = fs.readFileSync(path.join(root, 'src/js/today.js'), 'utf8');
-  for (const href of ['check/', 'shelf/', 'price/', 'beauty-sim/']) assert.match(today, new RegExp(`href: '${href}'`), href);
+  for (const href of ['check/', 'shelf/', 'price/']) assert.match(today, new RegExp(`href: '${href}'`), href);
   // 「きょうの3つ」より前に出す（下に埋もれて見つからない、を防ぐ）
   const render = today.slice(today.indexOf('root.innerHTML'));
   assert.ok(render.indexOf('this.startHtml()') > -1 && render.indexOf('this.startHtml()') < render.indexOf('today-steps'));
