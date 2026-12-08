@@ -300,6 +300,7 @@ const CheckScreen = {
         const actions = `
             <div class="check-result__actions">
                 ${startBtn}
+                ${!guest && r.habit && typeof ShelfScreen !== 'undefined' ? `<button type="button" class="check-result__shelf" id="check-shelf">🧺 ケア棚の「気になる」に置く</button>` : ''}
                 <a class="check-result__line" href="../line/">💬 たぬ姉にLINEで聞いてみる</a>
                 <button type="button" class="check-result__again" id="check-again">ほかの入口でもやってみる</button>
             </div>
@@ -334,6 +335,13 @@ const CheckScreen = {
         const login = document.getElementById('check-login');
         if (login) login.addEventListener('click', () => {
             if (typeof YEAuth !== 'undefined' && YEAuth.openSignIn) YEAuth.openSignIn().catch(() => {});
+        });
+        const shelfBtn = document.getElementById('check-shelf');
+        if (shelfBtn) shelfBtn.addEventListener('click', () => {
+            // 置くのは結果の習慣 id だけ（答えそのものは置かない）。保存は shelf.js が持つ
+            if (ShelfScreen.addFromOutside(r.habit, 'curious')) {
+                shelfBtn.outerHTML = '<a class="check-result__shelf" href="../shelf/">🧺 置いたよ。ケア棚を見る ›</a>';
+            }
         });
         document.getElementById('check-again').addEventListener('click', () => this.start());
         this.el().scrollIntoView({ block: 'start', behavior: 'smooth' });

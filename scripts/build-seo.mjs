@@ -33,7 +33,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const SRC = join(ROOT, "src");
 export const ORIGIN = "https://exosome.kimito.link";
 /** ログインした本人だけの画面。検索結果に出しても役に立たないので sitemap に載せない（ページ自体は触らない）。 */
-export const PERSONAL = new Set(["/me/", "/garden/", "/boost/"]);
+export const PERSONAL = new Set(["/me/", "/garden/", "/boost/", "/shelf/"]);
 
 /** src 相対の index.html → 公開パス（/ や /basics/what-is-exosome/）。 */
 export function pathOf(rel) {

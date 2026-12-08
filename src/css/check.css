@@ -33,3 +33,4 @@
 .check-result__line { color: var(--color-tertiary); text-decoration: underline; padding: 6px; }
 .check-result__again { background: none; border: 0; color: var(--color-text-muted); font: inherit; text-decoration: underline; cursor: pointer; padding: 6px; }
 .check-note { margin-top: 20px; font-size: 0.8rem; color: var(--color-text-muted); line-height: 1.7; }
+.check-result__shelf { background: var(--color-bg-card); border: 2px solid var(--color-border); border-radius: var(--radius-pill); padding: 10px 18px; font: inherit; color: var(--color-text); cursor: pointer; text-decoration: none; }
