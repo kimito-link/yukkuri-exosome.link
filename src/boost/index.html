@@ -21,7 +21,7 @@
     <meta name="twitter:image" content="https://exosome.kimito.link/icons/og-image.jpg">
     <!-- ye:favicon:end -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Boost | ゆっくりエクソソーム</title>
+    <title>メモ（点滴・サプリの記録） | ゆっくりエクソソーム</title>
     <link rel="canonical" href="https://exosome.kimito.link/boost/">
     <meta name="description" content="点滴・サプリの記録機能。NMNやエクソソーム点滴を記録して、体内マップに反映。">
     <link rel="stylesheet" href="../css/style.css">
@@ -64,14 +64,14 @@
 
                 document.getElementById('boost-screen').innerHTML = `
                     <header class="today-greeting">
-                        <div class="today-greeting__date">Daily Boost</div>
+                        <div class="today-greeting__date">メモ</div>
                         <div class="today-greeting__hello" style="font-size: 1.2rem;">点滴・サプリの記録</div>
                     </header>
 
                     <!-- Hero -->
                     <div class="boost-hero">
-                        <div class="boost-hero__chip">Treatments &amp; Supplements</div>
-                        <div class="boost-hero__title">今日のブースト</div>
+                        
+                        <div class="boost-hero__title">今日の記録</div>
                         <div class="boost-hero__sub">クリニックで受けた点滴やサプリを記録して、<br>マップの光をあとから見返せます（測定値ではありません）</div>
                     </div>
 
@@ -81,7 +81,7 @@
                     <!-- 今日の記録サマリ -->
                     <div class="boost-today">
                         <div class="boost-today__header">
-                            <span class="boost-today__label">本日のブースト</span>
+                            <span class="boost-today__label">今日の記録</span>
                             <span class="boost-today__count">
                                 +${boostData.totalBonus.toLocaleString()}<span class="boost-today__count-unit">粒</span>
                             </span>
@@ -91,7 +91,7 @@
                                 ? '<div class="boost-today__empty">まだ今日の記録はありません</div>'
                                 : todayBoostList.map(item => `
                                     <div class="boost-today__chip">
-                                        <span class="boost-today__chip-emoji">${item.emoji}</span>
+                                        <span class="boost-today__chip-emoji">${boostCatIcon(item)}</span>
                                         ${item.name}
                                     </div>
                                 `).join('')
@@ -101,7 +101,6 @@
 
                     <!-- カテゴリ -->
                     <h2 class="app-section-title">
-                        <span class="app-section-title__emoji">💊</span>
                         記録する
                     </h2>
                     <div class="boost-cats">
@@ -118,9 +117,8 @@
                             const isDone = boostData.items.includes(item.id);
                             return `
                                 <div class="boost-item ${isDone ? 'is-done' : ''}" data-id="${item.id}">
-                                    <div class="boost-item__emoji">${item.emoji}</div>
+                                    <div class="boost-item__emoji">${boostCatIcon(item)}</div>
                                     <div class="boost-item__name">${item.name}</div>
-                                    <span class="boost-item__tag">${item.tag}</span>
                                 </div>
                             `;
                         }).join('')}

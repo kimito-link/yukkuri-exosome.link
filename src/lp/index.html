@@ -256,8 +256,22 @@
     (function () {
         var APPLE = 'https://apps.apple.com/jp/app/id6775201794';
         var PLAY  = 'https://play.google.com/store/apps/details?id=com.kimito.link.yukkuriexosome';
-        var isNative = typeof window !== 'undefined' && window.Capacitor
-            && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform();
+        // アプリ表示（Capacitor・TWA（ye_shell）・ホーム画面のウェブアプリ・android-app:// から）では出さない。lp-clinic.js の isAppShell と同じ見方（迷ったらアプリ側）
+        var isNative = (function () {
+            try {
+                if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) return true;
+            } catch (e) { return true; }
+            try {
+                if (window.sessionStorage && window.sessionStorage.getItem('ye_shell')) return true;
+            } catch (e) {}
+            try {
+                if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+            } catch (e) {}
+            try {
+                if (typeof document.referrer === 'string' && document.referrer.indexOf('android-app://') === 0) return true;
+            } catch (e) {}
+            return false;
+        })();
 
         var ua = navigator.userAgent || '';
         var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

@@ -7,74 +7,71 @@
 
 const BOOST_CATEGORIES = [
     { id: 'all', name: 'すべて' },
-    { id: 'iv', name: '💉 点滴' },
-    { id: 'supplement', name: '🥤 サプリ' },
-    { id: 'nmn', name: '⭐ NMN' }
+    { id: 'iv', name: '点滴' },
+    { id: 'supplement', name: 'サプリ' },
+    { id: 'nmn', name: 'NMN' }
 ];
+
+/** 分類ごとの線画アイコン（絵文字は使わない。薬のカプセルの絵も使わない）。ホームの入口カードと同じ描き方 */
+const BOOST_CAT_ICONS = {
+    iv: '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3s-5.5 6.3-5.5 10.2a5.5 5.5 0 0 0 11 0C17.5 9.3 12 3 12 3z"/><path d="M9.4 13.6a2.7 2.7 0 0 0 2.2 2.6"/></svg>',
+    supplement: '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 3h6v3.2l1.6 2.2c.6.8.9 1.7.9 2.7V19a2 2 0 0 1-2 2H8.5a2 2 0 0 1-2-2v-7.9c0-1 .3-1.9.9-2.7L9 6.2z"/><path d="M6.5 12.5h11"/></svg>',
+    nmn: '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.5v5M12 15.5v5M3.5 12h5M15.5 12h5"/><circle cx="12" cy="12" r="3.2"/></svg>'
+};
+
+function boostCatIcon(item) {
+    return BOOST_CAT_ICONS[item && item.category] || BOOST_CAT_ICONS.supplement;
+}
 
 const BOOST_ITEMS = [
     // ───── 点滴系 ─────
     {
         id: 'iv_exosome',
-        emoji: '💉',
         name: 'エクソソーム点滴',
         category: 'iv',
-        tag: 'WHOLE BODY',
         regions: ['hair', 'face', 'eyes', 'circulation', 'body', 'limbs'],
         exoBonus: 5000
     },
     {
         id: 'iv_supernatant',
-        emoji: '💧',
         name: '培養上清液点滴',
         category: 'iv',
-        tag: 'WHOLE BODY',
         regions: ['hair', 'face', 'eyes', 'circulation', 'body', 'limbs'],
         exoBonus: 4500
     },
     {
         id: 'iv_nmn',
-        emoji: '⭐',
         name: 'NMN点滴',
         category: 'nmn',
-        tag: 'NAD+ BOOST',
         regions: ['face', 'circulation', 'body'],
         exoBonus: 3500,
         isMito: true  // ミトコンドリア星演出
     },
     {
         id: 'iv_vitamin',
-        emoji: '🍊',
         name: 'ビタミン点滴',
         category: 'iv',
-        tag: 'SKIN + IMMUNE',
         regions: ['face', 'circulation'],
         exoBonus: 1800
     },
     {
         id: 'iv_vit_c',
-        emoji: '🍋',
         name: '高濃度ビタミンC点滴',
         category: 'iv',
-        tag: 'SKIN + ANTI-OX',
         regions: ['face', 'circulation', 'body'],
         exoBonus: 2400
     },
     {
         id: 'iv_white',
-        emoji: '✨',
         name: '白玉点滴',
         category: 'iv',
-        tag: 'SKIN',
         regions: ['face'],
         exoBonus: 1500
     },
     {
         id: 'iv_placenta',
-        emoji: '🌸',
         name: 'プラセンタ点滴',
         category: 'iv',
-        tag: 'WHOLE BODY',
         regions: ['face', 'circulation', 'body'],
         exoBonus: 2200
     },
@@ -82,84 +79,66 @@ const BOOST_ITEMS = [
     // ───── サプリ系 ─────
     {
         id: 'sup_nmn',
-        emoji: '⭐',
         name: 'NMNサプリ',
         category: 'nmn',
-        tag: 'NAD+',
         regions: ['face', 'body'],
         exoBonus: 600,
         isMito: true
     },
     {
         id: 'sup_exo',
-        emoji: '🧬',
         name: 'エクソソームサプリ',
         category: 'supplement',
-        tag: 'WHOLE BODY',
         regions: ['hair', 'face', 'body'],
         exoBonus: 800
     },
     {
         id: 'sup_resveratrol',
-        emoji: '🍇',
         name: 'レスベラトロール',
         category: 'nmn',
-        tag: 'SIRTUIN',
         regions: ['face', 'circulation'],
         exoBonus: 400,
         isMito: true
     },
     {
         id: 'sup_collagen',
-        emoji: '🐟',
         name: 'コラーゲン',
         category: 'supplement',
-        tag: 'SKIN + HAIR',
         regions: ['hair', 'face'],
         exoBonus: 350
     },
     {
         id: 'sup_placenta',
-        emoji: '🌸',
         name: 'プラセンタサプリ',
         category: 'supplement',
-        tag: 'WHOLE BODY',
         regions: ['face', 'body'],
         exoBonus: 400
     },
     {
         id: 'sup_multi',
-        emoji: '💊',
         name: 'マルチビタミン',
         category: 'supplement',
-        tag: 'BASE',
         regions: ['face', 'circulation', 'body'],
         exoBonus: 250
     },
     {
         id: 'sup_iron',
-        emoji: '🩸',
         name: '鉄分・葉酸',
         category: 'supplement',
-        tag: 'BLOOD',
         regions: ['circulation'],
         exoBonus: 200
     },
     {
         id: 'sup_omega',
-        emoji: '🫒',
         name: 'オメガ3',
         category: 'supplement',
-        tag: 'BRAIN + SKIN',
         regions: ['eyes', 'face'],
         exoBonus: 300
     },
     {
         id: 'sup_q10',
-        emoji: '🟠',
         name: 'CoQ10',
         category: 'supplement',
-        tag: 'ENERGY',
         regions: ['circulation', 'body'],
         exoBonus: 350
     }
@@ -213,7 +192,7 @@ function showBoostToast(item) {
         document.body.appendChild(toast);
     }
     toast.innerHTML = `
-        <div class="boost-toast-big__emoji">${item.emoji}</div>
+        <div class="boost-toast-big__emoji">${boostCatIcon(item)}</div>
         <div class="boost-toast-big__title">${item.name}</div>
         <div class="boost-toast-big__sub">
             体内エクソ <strong>+${item.exoBonus.toLocaleString()}</strong> 粒
@@ -223,4 +202,8 @@ function showBoostToast(item) {
     setTimeout(() => {
         toast.classList.remove('is-show');
     }, 1800);
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { boostCatIcon, BOOST_CAT_ICONS };
 }
