@@ -321,6 +321,15 @@ const App = {
     }
 };
 
+/** 下のタブの線画アイコン（ホームの入口カードと同じ描き方: 線だけ・currentColor・太さ1.7） */
+const TAB_ICONS = {
+    home: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-5.5h4V20"/></svg>',
+    care: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 20s-7.5-4.4-7.5-9.6A4.1 4.1 0 0 1 12 7.8a4.1 4.1 0 0 1 7.5 2.6C19.5 15.6 12 20 12 20z"/><path d="m9.2 12.2 2 2 3.6-3.8"/></svg>',
+    memo: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 2.8v2.6M15 2.8v2.6"/><path d="M8.5 10h7M8.5 13.5h7M8.5 17h4"/></svg>',
+    grow: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 21v-8"/><path d="M12 13c0-4 2.5-6.5 7-6.5 0 4.2-2.7 6.5-7 6.5z"/><path d="M12 15.5c0-3.2-2-5.2-5.8-5.2 0 3.4 2.2 5.2 5.8 5.2z"/></svg>',
+    me:   '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="8" r="3.8"/><path d="M4.8 20.5c.8-4 3.6-6 7.2-6s6.4 2 7.2 6"/></svg>'
+};
+
 /**
  * アプリシェル（ステータスバー＋タブ）を挿入
  * @param {string} activeTab - 'today'|'care'|'quiz'|'garden'|'me'
@@ -416,25 +425,31 @@ function injectAppShell(activeTab = 'today', depth = 0) {
     const tabsEl = document.createElement('nav');
     tabsEl.className = 'app-tabs';
 
+    // 名前は日本語の短いことば。アイコンは線画（絵文字は使わない）。決めたことは _docs/MEETING-tabbar-2026-12-09.md
     const tabs = [
-        { key: 'today',  icon: '🏠', label: 'Today',  href: `${base}` },
-        { key: 'care',   icon: '✅', label: 'Care',   href: `${base}selfcare/` },
-        { key: 'boost',  icon: '💊', label: 'Boost',  href: `${base}boost/` },
-        { key: 'garden', icon: '🌱', label: 'Garden', href: `${base}garden/` },
-        { key: 'me',     icon: '👤', label: 'Me',     href: `${base}me/` }
+        { key: 'today',  icon: TAB_ICONS.home,   label: 'ホーム',   href: `${base}` },
+        { key: 'care',   icon: TAB_ICONS.care,   label: 'ケア',     href: `${base}selfcare/` },
+        { key: 'boost',  icon: TAB_ICONS.memo,   label: 'メモ',     href: `${base}boost/` },
+        { key: 'garden', icon: TAB_ICONS.grow,   label: 'そだてる', href: `${base}garden/` },
+        { key: 'me',     icon: TAB_ICONS.me,     label: 'わたし',   href: `${base}me/` }
     ];
 
     const quests = App.getTodayQuests();
     const undoneCount = (!quests.care.done ? 1 : 0) + (!quests.quiz.done ? 1 : 0) + (!quests.advice.done ? 1 : 0);
+    // バッジ: ログインした人が、ホーム以外にいて、きょうの3つにまだがあるときだけ。今いるタブには付けない
+    const showBadge = undoneCount > 0 && activeTab !== 'today' && !yeIsGuest();
 
+    tabsEl.setAttribute('aria-label', 'おもな画面');
     tabsEl.innerHTML = tabs.map(t => {
-        const active = t.key === activeTab ? 'app-tab--active' : '';
-        const badge = t.key === 'today' && undoneCount > 0
-            ? `<span class="app-tab__badge">${undoneCount}</span>` : '';
+        const isActive = t.key === activeTab;
+        const badge = t.key === 'today' && showBadge
+            ? `<span class="app-tab__badge" aria-hidden="true">${undoneCount}</span>` : '';
+        const badgeLabel = t.key === 'today' && showBadge
+            ? ` aria-label="ホーム。きょうの3つのうち、まだ ${undoneCount} こ"` : '';
         return `
-            <a href="${t.href}" class="app-tab ${active}">
+            <a href="${t.href}" class="app-tab ${isActive ? 'app-tab--active' : ''}"${isActive ? ' aria-current="page"' : ''}${badgeLabel}>
                 ${badge}
-                <span class="app-tab__icon">${t.icon}</span>
+                <span class="app-tab__icon" aria-hidden="true">${t.icon}</span>
                 <span class="app-tab__label">${t.label}</span>
             </a>
         `;

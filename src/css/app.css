@@ -336,9 +336,26 @@ body.app-mode [data-footer] {
 }
 
 .app-tab__icon {
-    font-size: 1.5rem;
+    display: inline-flex;
     line-height: 1;
     transition: transform 0.2s;
+}
+
+/* 今いるタブ: 色だけでなく、アイコンの線を太くし、ラベルの下に短い線を引く */
+.app-tab--active .app-tab__icon svg {
+    stroke-width: 2.4;
+}
+
+.app-tab--active .app-tab__label::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -4px;
+    width: 16px;
+    height: 2px;
+    margin-left: -8px;
+    border-radius: 2px;
+    background: currentColor;
 }
 
 .app-tab--active .app-tab__icon {
@@ -346,6 +363,7 @@ body.app-mode [data-footer] {
 }
 
 .app-tab__label {
+    position: relative;
     font-size: 0.65rem;
     font-weight: 700;
     letter-spacing: 0.05em;
@@ -356,7 +374,8 @@ body.app-mode [data-footer] {
     top: 6px;
     right: 50%;
     transform: translateX(14px);
-    background: #f44336;
+    /* 赤は警告に見えるので、画面の色（ピンク〜茶）にする */
+    background: linear-gradient(135deg, #c9899a, #a78a6b);
     color: #fff;
     border-radius: var(--radius-pill);
     font-size: 0.6rem;
