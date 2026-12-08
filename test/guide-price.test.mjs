@@ -119,3 +119,14 @@ test('clinic commercial terms stay hidden in the native shell', () => {
   assert.equal(openPage(price, '').hidden.every((node) => node.hidden === false), true);
   assert.equal(openPage(price, '', { native: true }).hidden.every((node) => node.hidden === true), true);
 });
+
+test('premium price (月480円) is shown in the browser only, never in the native shell', () => {
+  const yen = [...price.matchAll(/<[^>]*>[^<]*月480円/g)].map((m) => m[0]);
+  assert.ok(yen.length >= 2);
+  for (const tag of yen) assert.match(tag, /data-lp-web-only hidden/);
+  assert.match(price, /data-lp-app-only>kimito\.link で案内/);
+  assert.match(wiring, /\[data-lp-app-only\]/);
+  const longevity = readFileSync(new URL('../src/js/longevity.js', import.meta.url), 'utf8');
+  const nativeBranch = longevity.split('${isNative ? `')[1].split('` : `')[0];
+  assert.doesNotMatch(nativeBranch, /480円/);
+});

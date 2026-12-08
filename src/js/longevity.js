@@ -375,7 +375,7 @@ function renderPremiumSection(ev) {
                     <div style="font-size:.68rem; color:#8a7d76; margin-bottom:2px;">解放チケットをお持ちの方はこちら</div>
                     ${unlockInputHtml}
                 ` : `
-                    <a href="${(typeof RefPartner !== 'undefined' ? RefPartner.getKimitoUrlWithRef('https://kimito.link/') : 'https://kimito.link/')}" target="_blank" rel="noopener" style="display:inline-block; padding:8px 16px; background:linear-gradient(135deg,#c9899a,#a78a6b); color:#fff; border-radius:999px; font-size:.72rem; font-weight:700; text-decoration:none; margin-bottom:2px;">kimito.link で解放する</a>
+                    <a href="${(typeof RefPartner !== 'undefined' ? RefPartner.getKimitoUrlWithRef('https://kimito.link/') : 'https://kimito.link/')}" target="_blank" rel="noopener" style="display:inline-block; padding:8px 16px; background:linear-gradient(135deg,#c9899a,#a78a6b); color:#fff; border-radius:999px; font-size:.72rem; font-weight:700; text-decoration:none; margin-bottom:2px;">kimito.link で解放する（月480円）</a>
                     ${unlockInputHtml}
                 `}
             </div>
