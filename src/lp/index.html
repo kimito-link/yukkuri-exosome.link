@@ -46,18 +46,56 @@
     <main id="lp-main" class="lp">
         <section class="lp-hero" id="top" aria-labelledby="lp-title">
             <div class="lp-hero__bg" aria-hidden="true"><span class="lp-hero__orb lp-hero__orb--1"></span><span class="lp-hero__orb lp-hero__orb--2"></span><span class="lp-hero__ring lp-hero__ring--1"></span></div>
-            <div class="lp-hero__inner">
-                <div class="lp-hero__trio">
-                    <picture class="ye-pic"><source type="image/webp" srcset="../images/characters/konta/kitsune-yukkuri-smile-mouth-open-360.webp 360w, ../images/characters/konta/kitsune-yukkuri-smile-mouth-open-720.webp 720w" sizes="88px"><img src="../images/characters/konta/kitsune-yukkuri-smile-mouth-open.png" alt="こん太" width="88" height="88" decoding="async" fetchpriority="high"></picture>
-                    <picture class="ye-pic"><source type="image/webp" srcset="../images/characters/link/link-yukkuri-smile-mouth-open-360.webp 360w, ../images/characters/link/link-yukkuri-smile-mouth-open-720.webp 720w" sizes="108px"><img src="../images/characters/link/link-yukkuri-smile-mouth-open.png" alt="りんく" width="108" height="108" class="lp-hero__trio-main" decoding="async" fetchpriority="high"></picture>
-                    <picture class="ye-pic"><source type="image/webp" srcset="../images/characters/tanunee/tanuki-yukkuri-smile-mouth-open-360.webp 360w, ../images/characters/tanunee/tanuki-yukkuri-smile-mouth-open-720.webp 720w" sizes="88px"><img src="../images/characters/tanunee/tanuki-yukkuri-smile-mouth-open.png" alt="たぬ姉" width="88" height="88" decoding="async" fetchpriority="high"></picture>
+            <div class="lp-hero__inner lp-fv">
+                <h1 id="lp-title" class="lp-hero__title lp-fv__title">続けたセルフケアが、<br><span class="lp-hero__em">ひと目でわかる</span>アプリ。</h1>
+                <p class="lp-fv__sub">ゆっくり3人組と、毎日のケアを記録する。基本無料。</p>
+                <!-- ★ファーストビューは「何ができて、自分にどう嬉しいか」を4枚のカードで一度に見せる（2026-12-08 りんく）。
+                     カードの中の数字・点は説明用のイメージ。実ユーザーの記録や効果の実績ではない。
+                     4枚目はブラウザでは LINE、アプリ内（ストア版）では LINE の案内を出さず「3人と育てる」に置き換える。 -->
+                <ul class="lp-fv__grid" aria-label="このアプリでできること">
+                    <li><a class="lp-fv__card lp-fv__card--check" href="../check/" data-ref-link>
+                        <span class="lp-fv__step" aria-hidden="true">1</span>
+                        <span class="lp-fv__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15 9-2 4-4 2 2-4z"/></svg></span>
+                        <strong class="lp-fv__head">1分チェック</strong>
+                        <span class="lp-fv__desc">次にやるケアが、1つ決まる</span>
+                        <span class="lp-fv__mini lp-fv__mini--check" aria-hidden="true"><i></i><i></i><i class="is-on"></i></span>
+                    </a></li>
+                    <li><a class="lp-fv__card lp-fv__card--score" href="../" data-ref-link>
+                        <span class="lp-fv__step" aria-hidden="true">2</span>
+                        <span class="lp-fv__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16v-6"/></svg></span>
+                        <strong class="lp-fv__head">記録してスコアに</strong>
+                        <span class="lp-fv__desc">積み重ねが、グラフで見える</span>
+                        <span class="lp-fv__mini lp-fv__mini--bars" aria-hidden="true"><i style="--h:40%"></i><i style="--h:55%"></i><i style="--h:48%"></i><i style="--h:70%"></i><i style="--h:62%"></i><i style="--h:80%"></i><i style="--h:88%"></i></span>
+                    </a></li>
+                    <li><a class="lp-fv__card lp-fv__card--shelf" href="../shelf/" data-ref-link>
+                        <span class="lp-fv__step" aria-hidden="true">3</span>
+                        <span class="lp-fv__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18l-2 9H5z"/><path d="m8 10 3-6"/><path d="m16 10-3-6"/></svg></span>
+                        <strong class="lp-fv__head">ケア棚で仲間と</strong>
+                        <span class="lp-fv__desc">同じ習慣の人が、すれちがうように見える</span>
+                        <span class="lp-fv__mini lp-fv__mini--pals" aria-hidden="true"><i></i><i></i><i></i><b>同じ習慣</b></span>
+                    </a></li>
+                    <li data-lp-web-only hidden><a class="lp-fv__card lp-fv__card--line" href="../line/" data-ref-link>
+                        <span class="lp-fv__step" aria-hidden="true">4</span>
+                        <span class="lp-fv__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></span>
+                        <strong class="lp-fv__head">LINEで聞ける</strong>
+                        <span class="lp-fv__desc">気になったら、たぬ姉に</span>
+                        <span class="lp-fv__mini lp-fv__mini--talk" aria-hidden="true"><b>これって何？</b></span>
+                    </a></li>
+                    <li data-lp-app-only><a class="lp-fv__card lp-fv__card--garden" href="../garden/" data-ref-link>
+                        <span class="lp-fv__step" aria-hidden="true">4</span>
+                        <span class="lp-fv__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-9"/><path d="M12 12c0-4 3-7 8-7 0 4-3 7-8 7z"/><path d="M12 14c0-3-2-5-7-5 0 3 2 5 7 5z"/></svg></span>
+                        <strong class="lp-fv__head">3人と育てる</strong>
+                        <span class="lp-fv__desc">続いた日が、育つ楽しみに</span>
+                        <span class="lp-fv__mini lp-fv__mini--grow" aria-hidden="true"><i></i><i></i><i></i></span>
+                    </a></li>
+                </ul>
+                <div class="lp-fv__talk">
+                    <picture class="ye-pic"><source type="image/webp" srcset="../images/characters/tanunee/tanuki-yukkuri-smile-mouth-open-360.webp 360w" sizes="56px"><img src="../images/characters/tanunee/tanuki-yukkuri-smile-mouth-open.png" alt="たぬ姉" width="56" height="56" decoding="async" fetchpriority="high"></picture>
+                    <p class="lp-fv__bubble">まずは1分チェックやってみよ〜！答えはどこにも送らないから安心してね</p>
                 </div>
-                <p class="lp-hero__eyebrow">知る・記録する・振り返る</p>
-                <h1 id="lp-title" class="lp-hero__title">今日のセルフケアを、<br><span class="lp-hero__em">ゆっくり3人組</span>と。</h1>
-                <p class="lp-hero__sub">肌や疲れの手ごたえ、眠った時間、続けたケア。<br>毎日の小さな記録を、自分のペースで残せます。</p>
-                <div class="clinic-actions"><a href="../" class="clinic-button" data-ref-link>ブラウザで使ってみる <span aria-hidden="true">→</span></a><a href="#clinic-partner" class="clinic-button clinic-button--secondary">クリニック・紹介パートナーの方へ</a></div>
-                <p class="clinic-note">基本の記録は無料。アプリの説明はログインせずに読めます。<br>診断や治療ではなく、毎日のセルフケアを振り返るためのアプリです。</p>
-                <p class="clinic-note"><a href="../guide/" data-ref-link>1枚で見る紹介ページ</a>・<a href="../price/" data-ref-link>料金表</a></p>
+                <div class="clinic-actions lp-fv__actions"><a href="../check/" class="clinic-button" data-ref-link>1分チェックをやってみる <span aria-hidden="true">→</span></a><a href="../" class="clinic-button clinic-button--secondary" data-ref-link>ブラウザで使ってみる</a></div>
+                <p class="clinic-note lp-fv__note">カードの数字・点は説明用のイメージです。スコアは記録から出す目安で、体の測定値や施術の効果ではありません。診断や治療のためのアプリではありません。</p>
+                <p class="clinic-note"><a href="#clinic-partner">クリニック・紹介パートナーの方へ</a>・<a href="../guide/" data-ref-link>1枚で見る紹介ページ</a>・<a href="../price/" data-ref-link>料金表</a></p>
             </div>
         </section>
         <nav class="clinic-nav" aria-label="このページの目次"><a href="#lp-use">使い方</a><a href="#lp-intro">紹介動画</a><a href="#lp-features">できること</a><a href="#lp-screens">画面を見る</a><a href="#lp-movie">動画で見る</a><a href="#lp-privacy">記録と料金</a><a href="../guide/" data-ref-link>紹介</a><a href="../price/" data-ref-link>料金表</a><a href="#clinic-partner">クリニック向け</a><a href="#lp-faq">よくある質問</a></nav>
