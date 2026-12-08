@@ -48,7 +48,7 @@
     font-size: .82rem;
     font-weight: 700;
     color: var(--color-primary);
-    background: rgba(255, 255, 255, .8);
+    background: rgb(255 255 255 / .8);
     border: 1.5px solid var(--color-primary);
     border-radius: var(--radius-pill);
     padding: 8px 16px;
@@ -71,7 +71,7 @@
     margin: 0 -20px;
     overflow: hidden;
     background:
-        radial-gradient(60% 45% at 50% 0%, rgba(201, 137, 154, .16), transparent 70%),
+        radial-gradient(60% 45% at 50% 0%, rgb(201 137 154 / .16), transparent 70%),
         linear-gradient(180deg, #fbf5ee 0%, #f7efe6 55%, #fbf6f0 100%);
 }
 
@@ -84,7 +84,7 @@
 .lp-hero__orb {
     position: absolute;
     border-radius: 50%;
-    background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, .9), rgba(201, 137, 154, .18) 60%, rgba(201, 137, 154, 0) 72%);
+    background: radial-gradient(circle at 35% 35%, rgb(255 255 255 / .9), rgb(201 137 154 / .18) 60%, rgb(201 137 154 / 0) 72%);
     filter: blur(.3px);
     animation: lp-float 9s ease-in-out infinite;
 }
@@ -92,21 +92,21 @@
 .lp-hero__orb--1 { width: 180px; height: 180px; left: 6%;  top: 12%; animation-delay: 0s; }
 .lp-hero__orb--2 { width: 110px; height: 110px; right: 10%; top: 18%; animation-delay: -3s; }
 .lp-hero__orb--3 { width: 70px;  height: 70px;  left: 18%; bottom: 20%; animation-delay: -5s; }
-.lp-hero__orb--4 { width: 140px; height: 140px; right: 6%;  bottom: 14%; animation-delay: -7s; background: radial-gradient(circle at 35% 35%, rgba(255,255,255,.9), rgba(201,169,110,.2) 60%, rgba(201,169,110,0) 72%); }
-.lp-hero__orb--5 { width: 46px;  height: 46px;  left: 42%; top: 8%; animation-delay: -2s; background: radial-gradient(circle at 35% 35%, rgba(255,255,255,.9), rgba(142,180,199,.25) 60%, rgba(142,180,199,0) 72%); }
+.lp-hero__orb--4 { width: 140px; height: 140px; right: 6%;  bottom: 14%; animation-delay: -7s; background: radial-gradient(circle at 35% 35%, rgb(255 255 255 / .9), rgb(201 169 110 / .2) 60%, rgb(201 169 110 / 0) 72%); }
+.lp-hero__orb--5 { width: 46px;  height: 46px;  left: 42%; top: 8%; animation-delay: -2s; background: radial-gradient(circle at 35% 35%, rgb(255 255 255 / .9), rgb(142 180 199 / .25) 60%, rgb(142 180 199 / 0) 72%); }
 
 .lp-hero__ring {
     position: absolute;
     left: 50%;
     top: 46%;
     border-radius: 50%;
-    border: 1px solid rgba(201, 137, 154, .14);
+    border: 1px solid rgb(201 137 154 / .14);
     transform: translate(-50%, -50%);
 }
 
 .lp-hero__ring--1 { width: 420px; height: 420px; }
-.lp-hero__ring--2 { width: 680px; height: 680px; border-color: rgba(201, 137, 154, .09); }
-.lp-hero__ring--3 { width: 960px; height: 960px; border-color: rgba(201, 137, 154, .06); }
+.lp-hero__ring--2 { width: 680px; height: 680px; border-color: rgb(201 137 154 / .09); }
+.lp-hero__ring--3 { width: 960px; height: 960px; border-color: rgb(201 137 154 / .06); }
 
 @keyframes lp-float {
     0%, 100% { transform: translateY(0); }
@@ -133,7 +133,7 @@
 .lp-hero__trio img {
     width: clamp(56px, 15vw, 88px);
     height: auto;
-    filter: drop-shadow(0 8px 18px rgba(46, 38, 34, .14));
+    filter: drop-shadow(0 8px 18px rgb(46 38 34 / .14));
     animation: lp-float 7s ease-in-out infinite;
 }
 
@@ -151,7 +151,7 @@
     letter-spacing: .12em;
     font-weight: 700;
     color: var(--color-primary);
-    background: rgba(255, 255, 255, .7);
+    background: rgb(255 255 255 / .7);
     border: 1px solid var(--rink-border);
     border-radius: var(--radius-pill);
     padding: 5px 14px;
@@ -192,7 +192,7 @@
     border: 8px solid #2e2622;
     border-radius: 34px;
     background: #2e2622;
-    box-shadow: 0 18px 40px rgba(46, 38, 34, .22);
+    box-shadow: 0 18px 40px rgb(46 38 34 / .22);
     overflow: hidden;
 }
 
@@ -238,7 +238,7 @@
     list-style: none;
     padding: 14px 16px;
     margin: 18px 0 0;
-    background: rgba(255, 255, 255, .75);
+    background: rgb(255 255 255 / .75);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
     text-align: left;
@@ -294,7 +294,7 @@
     gap: 6px;
     font-size: .76rem;
     color: var(--color-text-muted);
-    background: rgba(255, 255, 255, .7);
+    background: rgb(255 255 255 / .7);
     border: 1px solid var(--rink-border);
     border-radius: var(--radius-pill);
     padding: 4px 12px;
@@ -365,11 +365,11 @@
     font-weight: 700;
     letter-spacing: .06em;
     cursor: pointer;
-    box-shadow: 0 10px 28px rgba(185, 116, 138, .38), 0 0 0 6px rgba(201, 137, 154, .12);
+    box-shadow: 0 10px 28px rgb(185 116 138 / .38), 0 0 0 6px rgb(201 137 154 / .12);
     transition: transform .15s, box-shadow .2s;
 }
 
-.lp-xbtn:hover { transform: translateY(-2px); box-shadow: 0 14px 32px rgba(185, 116, 138, .42), 0 0 0 8px rgba(201, 137, 154, .14); }
+.lp-xbtn:hover { transform: translateY(-2px); box-shadow: 0 14px 32px rgb(185 116 138 / .42), 0 0 0 8px rgb(201 137 154 / .14); }
 .lp-xbtn:active { transform: scale(.99); }
 
 .lp-xbtn__icon { width: 22px; height: 22px; flex-shrink: 0; }
@@ -383,8 +383,8 @@
     width: 38px;
     height: 38px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, .18);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35);
+    background: rgb(255 255 255 / .18);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / .35);
     font-size: 1.5rem;
     line-height: 1;
     flex-shrink: 0;
@@ -507,12 +507,6 @@
     border-radius: var(--radius-lg);
     padding: 22px 20px;
     box-shadow: var(--shadow-sm);
-}
-
-.lp-feature__icon {
-    font-size: 1.8rem;
-    line-height: 1;
-    margin-bottom: 12px;
 }
 
 .lp-feature__title {
@@ -708,7 +702,7 @@
     background: linear-gradient(135deg, var(--color-primary), var(--konta-border));
     padding: 15px 34px;
     font-size: .95rem;
-    box-shadow: 0 4px 16px rgba(46, 38, 34, .14);
+    box-shadow: 0 4px 16px rgb(46 38 34 / .14);
 }
 
 /* ---- kimito.link アカウント節 ----

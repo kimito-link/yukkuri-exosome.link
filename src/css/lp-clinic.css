@@ -64,7 +64,7 @@
 
 /* 紹介動画（縦型 1080x1920）。スマホでは画面幅いっぱい、PCでは縦長を抑えて中央に置く。 */
 .lp-movie { margin: 0 auto 24px; max-width: 360px; }
-.lp-movie__video { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; border-radius: 18px; background: #0e101a; box-shadow: 0 10px 30px rgba(60, 40, 50, .18); }
+.lp-movie__video { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; border-radius: 18px; background: #0e101a; box-shadow: 0 10px 30px rgb(60 40 50 / .18); }
 
 /* ファーストビュー（2026-12-08）: 「何ができて、どう嬉しいか」を4枚のカードで一度に見せる。
    スマホ（幅390px・高さ660px前後）で見出しと4枚が1画面目に収まる高さにする。 */

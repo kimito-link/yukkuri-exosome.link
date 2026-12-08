@@ -27,8 +27,8 @@
     position: absolute;
     inset: 0;
     background-image:
-        radial-gradient(circle at 20% 20%, rgba(255, 143, 163, 0.15) 0%, transparent 50%),
-        radial-gradient(circle at 80% 80%, rgba(126, 200, 227, 0.15) 0%, transparent 50%);
+        radial-gradient(circle at 20% 20%, rgb(255 143 163 / 0.15) 0%, transparent 50%),
+        radial-gradient(circle at 80% 80%, rgb(126 200 227 / 0.15) 0%, transparent 50%);
     pointer-events: none;
 }
 
@@ -42,7 +42,7 @@
 
 .advice__char img {
     width: 100%;
-    filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.1));
+    filter: drop-shadow(0 8px 16px rgb(0 0 0 / 0.1));
 }
 
 .advice__name {
@@ -54,7 +54,7 @@
 }
 
 .advice__bubble {
-    background: rgba(255, 255, 255, 0.85);
+    background: rgb(255 255 255 / 0.85);
     backdrop-filter: blur(10px);
     padding: var(--space-md);
     border-radius: var(--radius-md);
@@ -71,7 +71,7 @@
 .advice__category {
     display: inline-block;
     padding: 4px 12px;
-    background: rgba(255, 255, 255, 0.7);
+    background: rgb(255 255 255 / 0.7);
     border-radius: var(--radius-pill);
     font-size: 0.75rem;
     color: var(--color-text-muted);
