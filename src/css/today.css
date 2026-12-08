@@ -72,8 +72,8 @@
 .t-days__dot.is-today { box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--color-primary); }
 .t-days__cap { font-size: 0.6rem; color: var(--color-text-muted); letter-spacing: 0.08em; }
 
-/* ---------- はじめて来た人の最初の画面（ログインしていないとき） ----------
-   上のEPバーは、ログインした人だけに出す（<head> で data-auth が先に決まるので、描画前から隠れる） */
+/* ---------- はじめて来た人の最初の画面（ログインしていないとき） ---------- */
+/* 上のEPバーは、ログインした人だけに出す（<head> で data-auth が先に決まるので、描画前から隠れる） */
 html[data-auth="guest"] body.app-home { --app-status-h: 0px; }
 html[data-auth="guest"] body.app-home .app-status { display: none; }
 
