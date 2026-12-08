@@ -245,9 +245,20 @@
 /* 中の部品はそれぞれカードの形をしている。行の中では影と余白を落として重ねない */
 .t-sec__body > div > * { box-shadow: none !important; margin-bottom: 0 !important; }
 
+/* ---------- ここから試せること（1分チェック・ケア棚・料金） ---------- */
+.t-start { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 16px; }
+.t-start__item {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    min-height: 92px; padding: 10px 6px;
+    background: #fff; border-radius: 16px; box-shadow: var(--shadow-sm);
+    color: inherit; text-decoration: none; text-align: center;
+}
+.t-start__icon { font-size: 1.5rem; line-height: 1.3; }
+.t-start__title { font-size: 0.8rem; font-weight: 700; color: var(--color-text); line-height: 1.35; }
+.t-start__desc { font-size: 0.64rem; color: var(--color-text-muted); line-height: 1.45; }
+
 /* ---------- 寄り道のタイル ---------- */
 .t-tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-.t-tile--wide { grid-column: 1 / -1; }
 .t-tile {
     display: flex; flex-direction: column; gap: 2px;
     min-height: 96px; padding: 12px 14px;

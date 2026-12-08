@@ -366,7 +366,6 @@ const TodayScreen = {
                 <p class="t-guest__lead">ゆっくり3人組と、毎日ちょっとずつセルフケアを記録するアプリです。記録を残すにはログインしてね。</p>
                 <div class="t-guest__actions">
                     <button type="button" class="t-guest__login" id="today-guest-login">ログインしてはじめる</button>
-                    <a class="t-guest__about" href="check/">1分チェックをやってみる</a>
                     <a class="t-guest__about" href="lp/">どんなアプリ？</a>
                 </div>
             </section>
@@ -392,9 +391,28 @@ const TodayScreen = {
         `;
     },
 
+    /** 1分チェック・ケア棚・料金表の入口。寄り道の下に埋もれて見つからなかったので、上に出す */
+    startHtml() {
+        const items = [
+            { href: 'check/', icon: '🧭', title: '1分チェック', desc: '5問で次の1つ' },
+            { href: 'shelf/', icon: '🧺', title: 'わたしのケア棚', desc: '続けてる習慣' },
+            { href: 'price/', icon: '🎫', title: 'プレミアム', desc: '無料とのちがい' }
+        ];
+        return `
+            <nav class="t-start" aria-label="ここから試せること">
+                ${items.map(t => `
+                    <a class="t-start__item" href="${t.href}">
+                        <span class="t-start__icon" aria-hidden="true">${t.icon}</span>
+                        <span class="t-start__title">${t.title}</span>
+                        <span class="t-start__desc">${t.desc}</span>
+                    </a>
+                `).join('')}
+            </nav>
+        `;
+    },
+
     exploreHtml() {
         const tiles = [
-            { href: 'check/',    icon: '🧭', title: '1分チェック', desc: '5問で、次にやってみる1つを見つける', wide: true },
             { href: 'clock/',    icon: '🕐', title: '体内時計', desc: 'いまの体のモード' },
             { href: 'turnover/', icon: '🔄', title: '入れ替わりリング', desc: '体は入れ替え続けている' },
             { href: 'cinema/',   icon: '🎬', title: '細胞シアター', desc: '6幕で見る細胞の中' },
@@ -406,7 +424,7 @@ const TodayScreen = {
             <h2 class="app-section-title"><span class="app-section-title__emoji">📚</span>ちょっと寄り道</h2>
             <div class="t-tiles">
                 ${tiles.map(t => `
-                    <a class="t-tile${t.wide ? ' t-tile--wide' : ''}" href="${t.href}">
+                    <a class="t-tile" href="${t.href}">
                         <span class="t-tile__icon" aria-hidden="true">${t.icon}</span>
                         <span class="t-tile__title">${t.title}</span>
                         <span class="t-tile__desc">${t.desc}</span>
@@ -556,6 +574,7 @@ const TodayScreen = {
             <div class="app-screen t-screen">
                 ${this.heroHtml(st)}
                 ${this.guestHtml()}
+                ${this.startHtml()}
                 <div id="today-steps">${this.stepsHtml(st)}</div>
                 <div id="today-now">${this.nowHtml(st)}</div>
 
