@@ -71,3 +71,13 @@ test('マイページと1分チェックの結果から棚へ行ける', () => {
   assert.match(fs.readFileSync(path.join(root, 'src/js/me.js'), 'utf8'), /href="\.\.\/shelf\/"/);
   assert.match(fs.readFileSync(path.join(root, 'src/js/check.js'), 'utf8'), /ShelfScreen\.addFromOutside\(r\.habit, 'curious'\)/);
 });
+
+test('ランキングで見せるのは初期 OFF。送るのは shelfPublicHabits の分だけ、OFF では空を送る', () => {
+  const src = fs.readFileSync(path.join(root, 'src/js/shelf.js'), 'utf8');
+  assert.match(src, /YEStorage\.get\(SHELF_SHARE_KEY, false\) === true/);
+  assert.match(src, /turnOn \? shelfPublicHabits\(this\.load\(\)\) : \{ habits: \[\], best: null \}/);
+  // 送る経路は YESync.pushShelf の1本だけ
+  assert.equal((src.match(/YESync\.pushShelf\(/g) || []).length, 1);
+  const sync = fs.readFileSync(path.join(root, 'src/js/sync.js'), 'utf8');
+  assert.match(sync, /\{ shelf: \{ habits: shelf\.habits \|\| \[\], best: shelf\.best \|\| null \} \}/);
+});

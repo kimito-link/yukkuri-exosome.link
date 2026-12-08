@@ -8,13 +8,16 @@
  *
  * ★保存は端末の中だけ（キー care_shelf_v1）。sync.js の SYNC_PREFIXES に足さないこと。
  *   自分で書いた名前にはサプリや施術の名前が入りうる＝健康の情報。外へ出さない。
- *   将来 kimito.link で棚を見せる場合も、出してよいのは決まった6つの習慣だけにする
- *   （shelfPublicHabits が返すもの。自分で書いたもの・「気になる」は含めない）。
+ * ★「kimito.link のランキングで見せる」（キー shelf_share_v1、初期 OFF）を本人が選んだときだけ、
+ *   shelfPublicHabits が返す分（決まった6つの習慣の「続けてる」だけ）を YESync.pushShelf で送る。
+ *   自分で書いたもの・「気になる」は送らない。OFF にすると空を送って kimito.link 側で消す。
+ *   受け口: kimitolink-linktree app/api/app/exosome-sync/route.ts（lib/longevity/shelf.ts）。
  *
  * ★ほめるのは「続けていること」そのもので、体の変化には触れない（knowledge-pack/guardrails.md）。
  */
 
 const SHELF_KEY = 'care_shelf_v1';
+const SHELF_SHARE_KEY = 'shelf_share_v1';
 const SHELF_LABEL_MAX = 20;
 const SHELF_MAX_ITEMS = 30;
 
@@ -117,7 +120,7 @@ function shelfPublicHabits(shelf) {
 
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
-        SHELF_KEY, SHELF_PRESETS, SHELF_LABEL_MAX, shelfEmpty, shelfNormalize, shelfAddPreset, shelfAddCustom,
+        SHELF_KEY, SHELF_SHARE_KEY, SHELF_PRESETS, SHELF_LABEL_MAX, shelfEmpty, shelfNormalize, shelfAddPreset, shelfAddCustom,
         shelfMakeDoing, shelfToggleBest, shelfRemove, shelfPublicHabits
     };
 }
@@ -208,9 +211,55 @@ const ShelfScreen = {
                     <button type="submit" class="btn btn--primary">置く</button>
                 </form>
             </div>
-            <p class="shelf-note">棚はこの端末の中だけに保存され、外には送りません。</p>
+            ${this.shareHtml(s)}
         `;
         this.bind();
+    },
+
+    shareMsg: '',
+
+    sharing() { return YEStorage.get(SHELF_SHARE_KEY, false) === true; },
+
+    shareHtml(s) {
+        const on = this.sharing();
+        const pub = shelfPublicHabits(s);
+        const icons = pub.habits.map(id => (SHELF_PRESETS.find(p => p.id === id) || {}).icon).join(' ');
+        return `
+            <h2 class="app-section-title"><span class="app-section-title__emoji">🤝</span>仲間に見せる</h2>
+            <div class="shelf-share">
+                <div class="shelf-share__row">
+                    <p class="shelf-share__label">kimito.link のランキングで、続けてる習慣を見せる</p>
+                    <button type="button" class="shelf-share__toggle ${on ? 'is-on' : ''}" id="shelf-share" role="switch" aria-checked="${on}" aria-label="ランキングで見せる"><span></span></button>
+                </div>
+                <p class="shelf-share__desc">ランキングに参加している仲間どうしで、同じ習慣の人が分かるようになります。見せるのは、上の6つの習慣のうち「続けてる」に置いたものだけ。自分で書いたものと「気になる」は送りません。いつでもやめられます。</p>
+                ${on ? `<p class="shelf-share__now">いま見せているもの: ${pub.habits.length ? icons : 'なし（6つの習慣を「続けてる」に置くと出ます）'}</p>
+                    <a class="shelf-share__link" href="https://kimito.link/dashboard/longevity/ranking/" target="_blank" rel="noopener">kimito.link で仲間の棚を見る ↗</a>` : ''}
+                ${this.shareMsg ? `<p class="shelf-share__msg" role="status">${this.esc(this.shareMsg)}</p>` : ''}
+            </div>
+            <p class="shelf-note">${on ? '棚はこの端末に保存されます。見せる分だけを kimito.link に送っています。' : '棚はこの端末の中だけに保存され、外には送りません。'}</p>
+        `;
+    },
+
+    /** 見せる分を送る。送れなければ false。 */
+    pushShare(shelf) {
+        if (typeof YESync === 'undefined' || !YESync.pushShelf) return Promise.resolve(false);
+        return YESync.pushShelf(shelf).then(r => !!(r && r.ok));
+    },
+
+    toggleShare() {
+        const turnOn = !this.sharing();
+        const payload = turnOn ? shelfPublicHabits(this.load()) : { habits: [], best: null };
+        this.shareMsg = '送っています…';
+        this.render();
+        this.pushShare(payload).then(ok => {
+            if (ok) {
+                YEStorage.set(SHELF_SHARE_KEY, turnOn);
+                this.shareMsg = turnOn ? 'ランキングで見せるようにしました。' : '見せるのをやめて、kimito.link から消しました。';
+            } else {
+                this.shareMsg = turnOn ? '送れませんでした。電波のよいところで、もう一度押してください。' : '消せませんでした。電波のよいところで、もう一度押してください（まだ見せたままです）。';
+            }
+            this.render();
+        });
     },
 
     modeVal: 'doing',
@@ -229,8 +278,18 @@ const ShelfScreen = {
     },
 
     update(fn) {
+        const before = shelfPublicHabits(this.load());
         const next = fn(this.load(), new Date());
-        if (this.save(next) !== false) this.render();
+        if (this.save(next) === false) return;
+        this.shareMsg = '';
+        this.render();
+        // 見せている人は、見せる分が変わったときだけ送り直す（失敗しても棚は端末にある。次の変更で送る）
+        const after = shelfPublicHabits(next);
+        if (this.sharing() && JSON.stringify(before) !== JSON.stringify(after)) {
+            this.pushShare(after).then(ok => {
+                if (!ok) { this.shareMsg = 'kimito.link に送れませんでした。次に棚を変えたときに送ります。'; this.render(); }
+            });
+        }
     },
 
     bind() {
@@ -242,6 +301,8 @@ const ShelfScreen = {
         root.querySelectorAll('[data-best]').forEach(b => b.addEventListener('click', () => this.update(s => shelfToggleBest(s, b.dataset.best))));
         root.querySelectorAll('[data-doing]').forEach(b => b.addEventListener('click', () => this.update((s, d) => shelfMakeDoing(s, b.dataset.doing, d))));
         root.querySelectorAll('[data-remove]').forEach(b => b.addEventListener('click', () => this.update(s => shelfRemove(s, b.dataset.remove))));
+        const share = document.getElementById('shelf-share');
+        if (share) share.addEventListener('click', () => this.toggleShare());
         const form = document.getElementById('shelf-form');
         form.addEventListener('submit', (e) => {
             e.preventDefault();
