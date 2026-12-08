@@ -60,6 +60,7 @@ test('LP has readable app and clinic sections, accurate local storage copy, and 
   for (const id of ['lp-features', 'lp-screens', 'lp-privacy', 'clinic-partner', 'lp-faq']) assert.ok(html.includes(`id="${id}"`));
   assert.match(html, /使っている端末・ブラウザに保存/);
   assert.doesNotMatch(html, /引き継ぎ用に kimito\.link へ複製|すべての機能を無料|記録は機種を変えても続きます/);
-  assert.match(html, /運営が成果を確認/);
-  assert.match(html, /紹介料の対象は、提携条件で定めるアプリ・サービスの利用料/);
+  // 導入・紹介制度・費用の詳しい案内は、患者さんが見る表のLPではなくパートナー向けページ（kimito.link/partner/）に置く。
+  assert.match(html, /https:\/\/kimito\.link\/partner\//);
+  assert.doesNotMatch(html, /紹介料を計上|すぐに報酬が入りますか/);
 });
