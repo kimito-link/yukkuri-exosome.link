@@ -91,7 +91,7 @@
     line-height: 1.8;
     color: var(--color-text-muted);
     background: var(--color-bg-section);
-    border-left: 3px solid var(--color-accent);
+    border: 1px solid var(--color-border);
     border-radius: var(--radius-sm);
     padding: 10px 14px;
     margin-bottom: 12px;

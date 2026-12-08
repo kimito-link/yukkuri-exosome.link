@@ -29,7 +29,7 @@
     position: sticky;
     top: 0;
     z-index: 30;
-    background: rgba(255, 250, 243, 0.94);
+    background: rgb(255 250 243 / 0.94);
     border-bottom: 1px solid var(--color-border);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
@@ -92,8 +92,8 @@
     padding: 28px 22px 26px;
     border-radius: 28px;
     background:
-        radial-gradient(80% 70% at 0% 0%, rgba(201, 137, 154, 0.18), transparent 62%),
-        radial-gradient(70% 60% at 100% 0%, rgba(201, 169, 110, 0.2), transparent 58%),
+        radial-gradient(80% 70% at 0% 0%, rgb(201 137 154 / 0.18), transparent 62%),
+        radial-gradient(70% 60% at 100% 0%, rgb(201 169 110 / 0.2), transparent 58%),
         linear-gradient(180deg, #fbf6f1 0%, #fffaf3 100%);
     border: 1px solid #f0e4da;
 }

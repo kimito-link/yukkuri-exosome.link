@@ -30,12 +30,12 @@ function buildHtml(cfg) {
   const purchaseSection = (hasInAppPurchase || hasSubscription)
     ? `
                 <section class="article__section">
-                    <h2 class="article__h2">💳 アプリ内課金・サブスクリプション</h2>
+                    <h2 class="article__h2">アプリ内課金・サブスクリプション</h2>
                     <p>本アプリは${hasSubscription ? 'サブスクリプション' : ''}${hasInAppPurchase && hasSubscription ? 'および' : ''}${hasInAppPurchase ? 'アプリ内課金' : ''}を提供しています。決済はお使いのプラットフォーム（App Store / Google Play）を通じて行われ、${displayName}は決済情報を収集・保存しません。</p>
                 </section>`
     : `
                 <section class="article__section">
-                    <h2 class="article__h2">💳 課金・サブスクリプション</h2>
+                    <h2 class="article__h2">課金・サブスクリプション</h2>
                     <p>基本の記録は無料です。このアプリ内での課金やサブスクリプションはありません。長期の振り返りなど一部の機能は、kimito.link 側の追加の利用条件で解放されます。内訳は <a href="../price/">料金表</a> にまとめています。この表はアプリの利用料金で、施術の費用ではありません。</p>
                 </section>`;
 
@@ -85,13 +85,13 @@ function buildHtml(cfg) {
                 </header>
 
                 <section class="article__section">
-                    <h2 class="article__h2">🛡️ 基本方針</h2>
+                    <h2 class="article__h2">基本方針</h2>
                     <p>${displayName}（以下「本アプリ」）は、ユーザーのプライバシーを最優先に設計されています。本アプリのご利用には kimito.link アカウント（X・Apple・Google のいずれかでサインイン）が必要です。</p>
                     <p>記録した内容はお使いの端末に保存され、あわせて機種変更などで引き継げるよう kimito.link のサーバーへ複製されます。写真・メモ・端末ごとの設定は複製されず、端末の中だけに残ります。</p>
                 </section>
 
                 <section class="article__section">
-                    <h2 class="article__h2">📋 収集する情報</h2>
+                    <h2 class="article__h2">収集する情報</h2>
                     <p>本アプリが独自に収集する情報は、ユーザーが入力するセルフケアの記録だけです。以下の情報は<strong>収集しません</strong>。</p>
                     <ul>
                         <li>氏名・メールアドレス・電話番号などの個人情報（アプリ内で入力を求めることはありません）</li>
@@ -105,7 +105,7 @@ function buildHtml(cfg) {
                 </section>
 
                 <section class="article__section">
-                    <h2 class="article__h2">💾 データの保存場所</h2>
+                    <h2 class="article__h2">データの保存場所</h2>
                     <p>本アプリのデータは、まず<strong>端末内のローカルストレージ</strong>に保存されます。そのうえで、種類によって扱いが異なります。</p>
                     <ul>
                         <li>セルフケアの日次記録：端末内に保存し、引き継ぎのため kimito.link のサーバーへ複製します（ログインしている場合のみ）</li>
@@ -116,23 +116,23 @@ function buildHtml(cfg) {
                 </section>
 
                 <section class="article__section">
-                    <h2 class="article__h2">🤝 第三者への提供</h2>
+                    <h2 class="article__h2">第三者への提供</h2>
                     <p>本アプリは、ユーザーのデータを第三者へ提供・販売・共有することは<strong>一切ありません</strong>。</p>
                     <p>記録の複製先である kimito.link のサーバーは、本アプリと同じ運営者（${displayName}の開発元）が管理する共通基盤であり、第三者ではありません。</p>
                 </section>
 
                 <section class="article__section">
-                    <h2 class="article__h2">📢 広告</h2>
+                    <h2 class="article__h2">広告</h2>
                     <p>本アプリは広告を表示しません。広告ネットワーク・アナリティクス SDK の組み込みもありません。</p>
                 </section>
 
                 <section class="article__section">
-                    <h2 class="article__h2">👤 アカウント</h2>
+                    <h2 class="article__h2">アカウント</h2>
                     <p>本アプリのご利用には kimito.link アカウント（X・Apple・Google のいずれかでサインイン）が<strong>必要</strong>です。ひとつのアカウントで kimito.link の他のサービスも利用できます。アカウントの削除は kimito.link 上で行えます。</p>
                 </section>
 
                 <section class="article__section" id="6-データの削除方法">
-                    <h2 class="article__h2">🗑️ データの削除方法</h2>
+                    <h2 class="article__h2">データの削除方法</h2>
                     <ul>
                         <li>端末内の記録（写真・メモ・設定を含む）：アプリをアンインストールすると削除されます。ブラウザでご利用の場合は、ブラウザのサイトデータを削除してください</li>
                         <li>kimito.link のサーバーに複製された記録：下記のお問い合わせ窓口までご連絡ください。ご本人確認のうえ削除します</li>
@@ -141,20 +141,20 @@ function buildHtml(cfg) {
                 </section>
 ${purchaseSection}
                 <section class="article__section">
-                    <h2 class="article__h2">👶 子どものプライバシー</h2>
+                    <h2 class="article__h2">子どものプライバシー</h2>
                     <p>本アプリは<strong>${targetAgeMin}歳以上</strong>の方を対象としています。${targetAgeMin}歳未満の方のご利用は想定しておりません。</p>
                     <p>本アプリは氏名やメールアドレスなどの個人情報の入力を求めません。外部へ送るのは、ログインしたアカウントに紐づくセルフケアの記録だけです。</p>
                 </section>
 
                 <section class="article__section">
-                    <h2 class="article__h2">🔄 本ポリシーの変更</h2>
+                    <h2 class="article__h2">本ポリシーの変更</h2>
                     <p>本プライバシーポリシーは、法令の改正・アプリのアップデート等に伴い予告なく変更される場合があります。変更後のポリシーは本ページに掲載した時点で効力を生じます。</p>
                     <p>重要な変更がある場合は、アプリのリリースノートまたは本ページにて告知します。</p>
                     <p>最新のポリシーは常に <a href="${privacyUrl}" target="_blank" rel="noopener">${privacyUrl}</a> でご確認ください。</p>
                 </section>
 
                 <section class="article__section">
-                    <h2 class="article__h2">📧 お問い合わせ</h2>
+                    <h2 class="article__h2">お問い合わせ</h2>
                     <p>本プライバシーポリシーに関するご質問・ご意見は、下記の窓口よりお問い合わせください。</p>
                     <ul>
                         <li>メール：<a href="mailto:${email}">${email}</a></li>

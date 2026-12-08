@@ -7,7 +7,7 @@
 
 .tv__lead {
     background: var(--color-bg-section);
-    border-left: 4px solid var(--color-accent);
+    border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
     padding: var(--space-sm) var(--space-md);
     font-size: 0.9rem;
@@ -89,7 +89,7 @@
 .tv__lap-eyebrow {
     font-family: var(--font-serif);
     font-size: 0.72rem;
-    letter-spacing: 0.18em;
+    letter-spacing: 0.1em;
     color: var(--color-secondary);
 }
 
