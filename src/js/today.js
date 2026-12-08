@@ -567,7 +567,7 @@ const TodayScreen = {
             { href: 'basics/what-is-exosome/', icon: '🧬', title: 'エクソソームって何？', desc: '3分で読める入門' },
             { href: 'glossary/', icon: '📖', title: '用語集', desc: 'ことばをやさしく' },
             { href: 'line/',     icon: '💬', title: 'たぬ姉に聞く', desc: 'LINEでおしゃべり' }
-        ];
+        ].filter((t) => !(t.href === 'line/' && yeIsAppShell())); // アプリ表示では LINE の導線を出さない
         return `
             <h2 class="app-section-title">ちょっと寄り道</h2>
             <div class="t-tiles">
@@ -737,7 +737,7 @@ const TodayScreen = {
                 ${this.exploreHtml()}
                 ${this.downloadHtml()}
 
-                <!-- LINE公式アカウント導線 -->
+                ${yeIsAppShell() ? '' : `<!-- LINE公式アカウント導線 -->
                 <div class="line-connect" id="line-add-qr">
                     <div class="line-connect__chip">LINE公式アカウント</div>
                     <h2 class="line-connect__title">ゆっくり3人組と、LINEでもつながれます</h2>
@@ -749,7 +749,7 @@ const TodayScreen = {
                         </a>
                     </div>
                     <p class="line-connect__note">iPadやパソコンでボタンを押すと、このQRコードまで移るだけです。LINEアプリが無い端末でも、スマホのLINEで読み取って追加できます。</p>
-                </div>
+                </div>`}
 
                 <div class="t-foot-logo">
                     <a href="https://kimito-link.com/" target="_blank" rel="noopener">
