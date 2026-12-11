@@ -1,0 +1,125 @@
+# Apple が毎年求める「新しい iOS SDK で作ること」（ITMS-90725）の期限を、週に 1 回見張る。
+#
+# 毎年の書き換えはいらない作り:
+#   Apple は iOS を年の数字で呼ぶ（2026 年秋 = iOS 27）。期限は「その年の 4 月から iOS <年の下2桁> SDK 必須」。
+#   なので、今日の日付から「いま必須の版」と「次の 4 月に必須になる版」を計算する。
+#   Apple の知らせが違う日付・版だったときだけ、リポジトリ変数で上書きする:
+#     IOS_SDK_MIN_MAJOR（例 28）と IOS_SDK_FROM（例 2028-04-24）
+#
+# 直近の提出（ios-appstore-release）の記録の「xcodebuild -version」から Xcode の版を読み
+# （Xcode の版 = iOS SDK の版）、足りないまま期限まで 120 日を切ったら Issue を 1 件立てる（あれば書き換える）。
+# 足りていれば何もしない。ubuntu で 1 分ほど。macOS の機械は使わない。
+# PR でこのファイルを変えたときは、Issue は立てずに判定だけ出す。
+name: ios-sdk-deadline
+
+on:
+  schedule:
+    # 月曜 0:20 UTC = 月曜 9:20 JST
+    - cron: "20 0 * * 1"
+  workflow_dispatch: {}
+  pull_request:
+    paths:
+      - .github/workflows/ios-sdk-deadline.yml
+
+permissions:
+  issues: write
+  contents: read
+  actions: read
+
+concurrency:
+  group: ios-sdk-deadline-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Judge the SDK of the latest release build
+        uses: actions/github-script@v7
+        env:
+          MIN_MAJOR_OVERRIDE: ${{ vars.IOS_SDK_MIN_MAJOR }}
+          FROM_OVERRIDE: ${{ vars.IOS_SDK_FROM }}
+        with:
+          script: |
+            const WARN_WINDOW_DAYS = 120;
+            const DAY = 86400000;
+            const today = new Date();
+
+            // 「いま必須」と「次に必須」の版と日付。4/1 は Apple の実際の日付より早めに見る。
+            const y = today.getUTCFullYear();
+            const aprilThisYear = new Date(Date.UTC(y, 3, 1));
+            const passed = today >= aprilThisYear;
+            let current = { major: (passed ? y : y - 1) - 2000, from: passed ? aprilThisYear : new Date(Date.UTC(y - 1, 3, 1)) };
+            let next = { major: (passed ? y + 1 : y) - 2000, from: passed ? new Date(Date.UTC(y + 1, 3, 1)) : aprilThisYear };
+            const oMajor = parseInt(process.env.MIN_MAJOR_OVERRIDE || '', 10);
+            const oFrom = process.env.FROM_OVERRIDE ? new Date(`${process.env.FROM_OVERRIDE}T00:00:00Z`) : null;
+            if (Number.isFinite(oMajor) && oFrom && !isNaN(oFrom)) {
+              if (today >= oFrom) current = { major: oMajor, from: oFrom };
+              else next = { major: oMajor, from: oFrom };
+            }
+            const ymd = (d) => d.toISOString().slice(0, 10);
+
+            // 直近の、最後まで通った提出の記録から Xcode の版を読む（macOS の仕事が飛ばされた回は見ない）。
+            let major = NaN, version = '', runUrl = '';
+            try {
+              const { data: runs } = await github.rest.actions.listWorkflowRuns({
+                ...context.repo, workflow_id: 'ios-appstore-release.yml', status: 'success', per_page: 30,
+              });
+              outer: for (const run of runs.workflow_runs) {
+                const { data: jobs } = await github.rest.actions.listJobsForWorkflowRun({ ...context.repo, run_id: run.id });
+                for (const job of jobs.jobs) {
+                  if (job.conclusion !== 'success') continue;
+                  const res = await github.request('GET /repos/{owner}/{repo}/actions/jobs/{job_id}/logs', { ...context.repo, job_id: job.id });
+                  const m = String(res.data).match(/Z Xcode (\d+)\.(\d+)/);
+                  if (m) { major = parseInt(m[1], 10); version = `${m[1]}.${m[2]}`; runUrl = run.html_url; break outer; }
+                }
+              }
+            } catch (e) {
+              core.warning(`提出の記録を読めませんでした: ${e.message}`);
+            }
+
+            const have = Number.isFinite(major) ? `直近の提出ビルドは Xcode ${version}（iOS ${major} SDK）` : '直近の提出ビルドの Xcode の版は読めませんでした';
+            const daysLeft = Math.ceil((next.from - today) / DAY);
+            let level, message;
+            if (!Number.isFinite(major)) {
+              level = daysLeft <= WARN_WINDOW_DAYS ? 'warning' : 'ok';
+              message = `${have}。${ymd(next.from)} ごろから iOS ${next.major} SDK（Xcode ${next.major}）以降が必須になります（あと ${daysLeft} 日）。提出の記録に「xcodebuild -version」の行があるか確かめてください。`;
+            } else if (major < current.major) {
+              level = 'error';
+              message = `${ymd(current.from)} から iOS ${current.major} SDK（Xcode ${current.major}）以降が必須です。${have}。このままでは Apple が受け取りません。`;
+            } else if (major < next.major && daysLeft <= WARN_WINDOW_DAYS) {
+              level = 'warning';
+              message = `${ymd(next.from)} ごろから iOS ${next.major} SDK（Xcode ${next.major}）以降が必須になります（あと ${daysLeft} 日）。${have}。`;
+            } else {
+              level = 'ok';
+              message = `${have}。次は ${ymd(next.from)} ごろから iOS ${next.major} SDK（あと ${daysLeft} 日）。`;
+            }
+            core.info(`${level}: ${message}`);
+            if (runUrl) core.info(`読んだ記録: ${runUrl}`);
+            await core.summary.addRaw(`${level}: ${message}`).write();
+
+            if (level === 'ok') return;
+            if (context.eventName === 'pull_request') {
+              core.info('PR なので Issue は立てません（判定だけ）。');
+              return;
+            }
+            const title = 'iOS のビルド環境を新しい Xcode へ上げる（Apple の SDK 期限）';
+            const body = [
+              message,
+              '',
+              `やること: ビルドする機械を Xcode ${level === 'error' ? current.major : next.major} 以上にして、提出なしで 1 回ビルドして確かめる。`,
+              'Apple の知らせ（ITMS-90725 のメール）と日付・版が違うときは、リポジトリ変数 IOS_SDK_MIN_MAJOR と IOS_SDK_FROM で合わせる。',
+              runUrl ? `読んだ記録: ${runUrl}` : '',
+              '',
+              '_Opened automatically by `.github/workflows/ios-sdk-deadline.yml`._',
+            ].join('\n');
+            const { data: open } = await github.rest.issues.listForRepo({ ...context.repo, state: 'open', per_page: 100 });
+            const found = open.find((i) => i.title === title && !i.pull_request);
+            if (found) {
+              await github.rest.issues.update({ ...context.repo, issue_number: found.number, body });
+              core.info(`Issue #${found.number} を書き換えました`);
+            } else {
+              const { data: created } = await github.rest.issues.create({ ...context.repo, title, body });
+              core.info(`Issue #${created.number} を立てました`);
+            }
