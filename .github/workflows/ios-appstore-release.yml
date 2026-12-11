@@ -151,6 +151,8 @@ jobs:
             npx cap add ios
           fi
           npx cap copy ios
+          # iOS 27 SDK から UIScene が必須。ひな型が古い（@capacitor/cli 8.5 未満）と起動直後に落ちるので、ここで止める。
+          test -f ios/App/App/SceneDelegate.swift || { echo "::error::ios/App/App/SceneDelegate.swift が無い。@capacitor/cli 8.5 以上のひな型で ios/ を作り直す（iOS 27 SDK では起動直後に落ちる）"; exit 1; }
 
       - name: Lock WKWebView pinch zoom and report shell version
         run: node scripts/patch-ios-webview.mjs
