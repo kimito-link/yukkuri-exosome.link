@@ -60,7 +60,7 @@ jobs:
             }
             const ymd = (d) => d.toISOString().slice(0, 10);
 
-            // 直近の成功した提出の記録から Xcode の版を読む（macOS の仕事が飛ばされた回は見ない）。
+            // 直近の、最後まで通った提出の記録から Xcode の版を読む（macOS の仕事が飛ばされた回は見ない）。
             let major = NaN, version = '', runUrl = '';
             try {
               const { data: runs } = await github.rest.actions.listWorkflowRuns({
