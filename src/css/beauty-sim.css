@@ -25,7 +25,8 @@
 .bs-btn--line { background: #06c755; border-color: #06c755; color: #fff; }
 .bs-row { display: flex; gap: 8px; }
 .bs-row .bs-btn { flex: 1; }
-.bs-canvas { display: block; width: 100%; height: auto; border-radius: 12px; touch-action: none; }
+/* 写真は画面の高さに収める（PCで縦長の写真が画面からはみ出して、選ぶ場所が見えなくなるのを防ぐ） */
+.bs-canvas { display: block; width: auto; height: auto; max-width: 100%; max-height: max(300px, calc(100vh - 340px)); max-height: max(300px, calc(100svh - 340px)); margin: 0 auto; border-radius: 12px; touch-action: none; }
 .bs-range { display: block; margin: 12px 0 0; font-size: 0.82rem; color: var(--color-text-muted); }
 .bs-range input { display: block; width: 100%; margin: 6px 0 0; accent-color: var(--color-primary); }
 .bs-range__ends { display: flex; justify-content: space-between; font-size: 0.72rem; }
@@ -39,8 +40,8 @@
 .bs-menu-btn[aria-pressed="true"] { border-color: var(--color-primary); background: #fbeef1; }
 .bs-menu-btn__name { font-size: 0.84rem; font-weight: 700; line-height: 1.4; }
 .bs-menu-btn__price { font-size: 0.74rem; color: var(--color-text-muted); }
-.bs-stage { position: relative; border-radius: 12px; overflow: hidden; touch-action: none; user-select: none; }
-.bs-canvas--after { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bs-stage { position: relative; width: fit-content; max-width: 100%; margin: 0 auto; border-radius: 12px; overflow: hidden; touch-action: none; user-select: none; }
+.bs-canvas--after { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; }
 .bs-handle {
     position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px;
     background: #fff; box-shadow: 0 0 6px rgb(0 0 0 / 35%); pointer-events: none;
@@ -50,7 +51,7 @@
     padding: 6px 8px; border-radius: 999px; background: #fff; color: var(--color-text);
     font-size: 0.7rem; white-space: nowrap; box-shadow: 0 1px 6px rgb(0 0 0 / 25%);
 }
-.bs-msg { margin: 0 16px 12px; padding: 10px; border-radius: 10px; background: #fff3e6; font-size: 0.85rem; }
+.bs-msg { margin: 0 0 10px; padding: 10px; border-radius: 10px; background: #fff3e6; font-size: 0.85rem; }
 .bs-info__price { margin: 0; font-size: 0.78rem; color: var(--color-text-muted); }
 .bs-info__price--partner { color: #9b5468; font-weight: 700; }
 .bs-info__name { margin: 2px 0 8px; font-size: 1.05rem; }
@@ -67,7 +68,7 @@
 .bs-consult .bs-hint { margin: 6px 0 0; }
 .bs-note { margin: 8px 16px 24px; font-size: 0.76rem; line-height: 1.7; }
 [hidden] { display: none !important; }
-.bs-canvas--mark { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.bs-canvas--mark { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; pointer-events: none; }
 .bs-stage[data-mode="mark"] .bs-handle { display: none; }
 .bs-stage[data-mode="compare"] .bs-canvas--mark { display: none; }
 .bs-stage[data-mode="mark"] { cursor: crosshair; }
@@ -108,3 +109,5 @@
 .bs-samples__row { flex-wrap: nowrap; }
 .bs-samples__sex { flex: none; width: 2.6em; }
 .bs-samples__row .bs-chip { flex: 1 1 0; min-width: 0; padding-left: 0; padding-right: 0; text-align: center; }
+/* 段が変わったときのスクロールで、上に固定されたヘッダーの下に見出しが隠れないように */
+[data-bs-step] { scroll-margin-top: 124px; }

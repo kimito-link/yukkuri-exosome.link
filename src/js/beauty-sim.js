@@ -166,6 +166,7 @@
         }
     ];
 
+    var TANU_PICK = 'まずは自分の写真を選ぶか、見本の顔で試してみて。写真はこの端末の中だけで加工するわ。';
     var TANU_START = '気になるところをクリックかタップしてみて。押しっぱなしにすると範囲が広がるし、なぞって選んでもいいわよ。そこで何をしたいか選ぶと、加工のイメージが見られるの。';
 
     var MAX_SIDE = 720;          // 加工する画像の長い辺（端末の負担を抑える）
@@ -237,8 +238,13 @@
             state.oval = ovalHint
                 ? { cx: ovalHint.cx * w, cy: ovalHint.cy * h, rx: ovalHint.rx * w, ry: ovalHint.ry * h }
                 : { cx: w / 2, cy: h * 0.46, rx: w * 0.26, ry: h * 0.27 };
-            setStep('align');
-            if (!ovalHint) autoAlign(c);
+            if (ovalHint) {
+                // 見本の顔は位置がわかっているので、そのまま部位をえらぶ画面へ
+                enterView();
+            } else {
+                setStep('align');
+                autoAlign(c);
+            }
         };
         img.onerror = function () {
             if (url.indexOf('blob:') === 0) URL.revokeObjectURL(url);
@@ -301,10 +307,14 @@
             });
             var face = list[0];
             var o = face && face.keypoints && face.keypoints.length >= 4 ? ovalFromKeypoints(face.keypoints, state.w, state.h) : null;
-            if (!o) { showMessage('顔を自動で見つけられなかったの。枠を指で動かして合わせてね。'); return; }
+            if (!o) { showMessage('顔を自動で見つけられなかったの。枠を動かして、目と口に合わせてね。'); return; }
             state.oval = o;
-            if (state.step === 'align') drawAlign();
-            showMessage('顔の位置を自動で合わせたわ。ずれていたら指で動かしてね。');
+            if (state.step === 'align' && !state.alignTouched) {
+                enterView('顔の位置は自動で合わせたわ。加工がずれるときは、下の「枠をあわせ直す」で直せるわよ。');
+            } else {
+                if (state.step === 'align') drawAlign();
+                showMessage('顔の位置を自動で合わせたわ。ずれていたら枠を動かしてね。');
+            }
         }).catch(function () {
             if (seq !== alignSeq) return;
             showMessage(null);
@@ -323,18 +333,40 @@
             var c = $(id); if (c) { c.width = 1; c.height = 1; }
         });
         setStep('pick');
+        renderMenuInfo();
     }
 
     // ---------- 画面の切り替え ----------
 
-    function setStep(step) {
+    function setStep(step, opts) {
+        var prev = state.step;
         state.step = step;
+        var active = null;
         document.querySelectorAll('[data-bs-step]').forEach(function (el) {
             el.hidden = el.getAttribute('data-bs-step') !== step;
+            if (!el.hidden) active = el;
         });
-        if (step === 'align') drawAlign();
+        // お知らせは、いま見ている段のカードの中（見出しの下）に出す。ページの下に出しても気づかれない
+        var msg = $('bs-msg');
+        if (msg && active) {
+            var anchor = active.querySelector('.bs-hint') || active.querySelector('h2');
+            if (anchor && anchor.nextSibling !== msg) anchor.parentNode.insertBefore(msg, anchor.nextSibling);
+        }
+        if (step === 'align') { state.alignTouched = false; drawAlign(); }
         if (step === 'view') render();
-        showMessage(null);
+        showMessage(opts && opts.message ? opts.message : null);
+        // 段が変わったら、そのカードの頭を画面に入れる（PCで写真の下まで流れたままにならないように）
+        if (active && prev && prev !== step && active.scrollIntoView) {
+            var top = active.getBoundingClientRect().top;
+            if (top < 0 || top > window.innerHeight * 0.4) active.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        }
+    }
+
+    // 部位をえらぶ画面へ（位置あわせのあと、または位置が自動で決まったとき）
+    function enterView(message) {
+        state.sel = null; state.mask = null; state.region = null; state.action = null;
+        if (state.menu && state.menu.kind !== 'card') state.menu = null;
+        setStep('view', { message: message });
     }
 
     function showMessage(text) {
@@ -395,6 +427,7 @@
             c.setPointerCapture(e.pointerId);
             var p = toImg(e);
             dragging = { x: p.x, y: p.y, cx: state.oval.cx, cy: state.oval.cy };
+            state.alignTouched = true;
         });
         c.addEventListener('pointermove', function (e) {
             if (!dragging) return;
@@ -409,6 +442,7 @@
         var size = $('bs-oval-size');
         if (size) size.addEventListener('input', function () {
             if (!state.oval) return;
+            state.alignTouched = true;
             var rx = (parseInt(size.value, 10) / 100) * state.w;
             state.oval.ry = state.oval.ry * (rx / state.oval.rx);
             state.oval.rx = rx;
@@ -864,9 +898,10 @@
         if (info) info.hidden = !m;
         var strengthRow0 = $('bs-strength-row');
         if (!m) {
-            $('bs-tanu-text').textContent = TANU_START;
+            $('bs-tanu-text').textContent = state.step === 'view' ? TANU_START : TANU_PICK;
             if (strengthRow0) strengthRow0.hidden = true;
             document.querySelectorAll('[data-bs-menu]').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+            renderConsult();
             return;
         }
         $('bs-menu-name').textContent = m.name;
@@ -1103,11 +1138,7 @@
             loadFromBlobUrl(URL.createObjectURL(f), null);
         });
         renderSamples();
-        $('bs-align-ok').addEventListener('click', function () {
-            state.sel = null; state.mask = null; state.region = null; state.action = null;
-            if (state.menu && state.menu.kind !== 'card') state.menu = null;
-            setStep('view');
-        });
+        $('bs-align-ok').addEventListener('click', function () { enterView(); });
         $('bs-realign').addEventListener('click', function () { setStep('align'); });
         document.querySelectorAll('[data-bs-consult]').forEach(function (b) { b.addEventListener('click', openConsult); });
         document.querySelectorAll('[data-bs-clear]').forEach(function (b) {
