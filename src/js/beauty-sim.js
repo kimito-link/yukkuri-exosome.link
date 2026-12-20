@@ -263,17 +263,16 @@
     }
 
     function renderCare() {
-        var box = $('bs-care');
-        if (!box) return;
-        box.hidden = !state.menu;
-        if (!state.menu) return;
         var extra = $('bs-care-extra');
-        extra.innerHTML = '';
-        (MENU_CARE[state.menu.id] || []).forEach(function (k) { extra.appendChild(careItem(CARE[k])); });
-        $('bs-care-extra-box').hidden = !extra.children.length;
+        if (extra) {
+            extra.innerHTML = '';
+            (state.menu ? (MENU_CARE[state.menu.id] || []) : []).forEach(function (k) { extra.appendChild(careItem(CARE[k])); });
+            $('bs-care-extra-box').hidden = !extra.children.length;
+        }
         var base = $('bs-care-list');
-        if (!base.children.length) BASE_CARE.forEach(function (c) { base.appendChild(careItem(c)); });
+        if (base && !base.children.length) BASE_CARE.forEach(function (c) { base.appendChild(careItem(c)); });
     }
+
 
 
     var TANU_PICK = 'まずは自分の写真を選ぶか、見本の顔で試してみて。写真はこの端末の中だけで加工するわ。';
