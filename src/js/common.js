@@ -129,6 +129,181 @@ function yeIsMemberMode() {
 }
 
 /**
+ * ★ログイン前に押した記録を、ログイン後に残す（2026-12-20）。
+ *
+ *   ゲストが記録をタップすると関所がログインを開くが、ログインして戻ってくると
+ *   さっき押したものが残っていない。「押したのに消えた」は初めて記録しようとした人が
+ *   やめてしまう場所なので、押した内容をタブの中（sessionStorage）だけに一時的に預かり、
+ *   ログインして戻ったら1度だけ書く。
+ *
+ *   ★ゲストのまま localStorage の ye_ 記録キーは増やさない（関所の契約はそのまま）。
+ *   ★人がタップしたときだけ預かる（ページを開いただけで書くモジュールの分は預からない）。
+ *     userActivation 非対応のブラウザでは預からない側に倒す。
+ *   ★書くのは、そのキーがまだ端末に無いときだけ。すでにある記録は上書きしない
+ *     （健康の記録なので、失われる方向の動きは作らない。sync.js と同じ考え方）。
+ *   ★30分たったものは捨てる。タブを閉じれば sessionStorage ごと消える。
+ *
+ *   画面が自分でゲストを止めている操作（ホームの「からだに合図」など、関所の手前で
+ *   ログインを開くもの）は、値ではなく「何を押したか」を holdAction で預け、
+ *   ログイン後にその画面が takeActions で受け取って、ふだんの保存処理でつけ直す。
+ */
+const yePendingWrites = (function () {
+    var STORE_KEY = 'ye_pending_writes_v1';
+    var TTL_MS = 30 * 60 * 1000;
+    var MAX_ITEMS = 20;
+    var MAX_VALUE_CHARS = 20000;
+
+    function read() {
+        try {
+            var raw = sessionStorage.getItem(STORE_KEY);
+            var list = raw ? JSON.parse(raw) : [];
+            return Array.isArray(list) ? list : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function write(list) {
+        try {
+            if (list.length) sessionStorage.setItem(STORE_KEY, JSON.stringify(list));
+            else sessionStorage.removeItem(STORE_KEY);
+        } catch (e) {}
+    }
+
+    function isPlainObject(v) {
+        return v !== null && typeof v === 'object' && !Array.isArray(v);
+    }
+
+    function hold(key, value) {
+        try {
+            var viaTap = !!(navigator.userActivation && navigator.userActivation.isActive);
+            if (!viaTap) return false;
+            var json = JSON.stringify(value);
+            if (json === undefined || json.length > MAX_VALUE_CHARS) return false;
+            var now = Date.now();
+            var list = read().filter(function (it) { return it && now - it.at < TTL_MS; });
+            var found = null;
+            for (var i = 0; i < list.length; i++) {
+                if (list[i].key === key) { found = list[i]; break; }
+            }
+            if (found) {
+                // ゲストは1回目が保存されていないので、2回目の値に1回目が入っていない。
+                // オブジェクト同士なら合わせて預かる。
+                found.value = isPlainObject(found.value) && isPlainObject(value)
+                    ? Object.assign({}, found.value, value)
+                    : value;
+                found.at = now;
+            } else {
+                list.push({ key: key, value: value, at: now });
+            }
+            write(list.slice(-MAX_ITEMS));
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    /** 画面が自分でゲストを止めた操作を預かる（人がタップしたときだけ）。 */
+    function holdAction(type, payload) {
+        try {
+            var viaTap = !!(navigator.userActivation && navigator.userActivation.isActive);
+            if (!viaTap) return false;
+            var json = JSON.stringify(payload);
+            if (json === undefined || json.length > MAX_VALUE_CHARS) return false;
+            var now = Date.now();
+            var list = read().filter(function (it) {
+                return it && now - it.at < TTL_MS
+                    && !(it.action === type && JSON.stringify(it.payload) === json);
+            });
+            list.push({ action: type, payload: payload, at: now });
+            write(list.slice(-MAX_ITEMS));
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    /** member モードの画面が、自分の種類の預かり操作を受け取る（受け取った分は消える）。 */
+    function takeActions(type) {
+        if (!yeIsMemberMode()) return [];
+        var now = Date.now();
+        var list = read();
+        var mine = [];
+        var rest = [];
+        list.forEach(function (it) {
+            if (!it || now - it.at >= TTL_MS) return;
+            if (it.action === type) mine.push(it.payload);
+            else rest.push(it);
+        });
+        write(rest);
+        return mine;
+    }
+
+    var noticed = false;
+    /**
+     * 「残しました」を1ページに1回だけ短く出す。
+     * ★ログイン直後は「おかえり」「+EP」のトーストが先に出て、App.showToast は1つずつしか
+     *   出せないので、それが消えてから出す。App が無いページは同じ見た目の簡易版で出す。
+     */
+    function notice() {
+        if (noticed) return;
+        noticed = true;
+        var text = 'さっき押した記録を残しました';
+        var show = function () {
+            if (typeof App !== 'undefined' && App && typeof App.showToast === 'function') {
+                App.showToast(text, '✓', 3000);
+                return;
+            }
+            var el = document.createElement('div');
+            el.setAttribute('role', 'status');
+            el.textContent = text;
+            el.style.cssText = 'position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));'
+                + 'transform:translateX(-50%);z-index:9999;padding:10px 16px;border-radius:999px;'
+                + 'background:rgb(74 55 48 / 0.92);color:#fff;font-size:14px;line-height:1.4;'
+                + 'max-width:calc(100% - 32px);text-align:center;pointer-events:none;';
+            document.body.appendChild(el);
+            setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 3200);
+        };
+        var later = function () { setTimeout(show, 2800); };
+        try {
+            if (document.readyState !== 'loading') later();
+            else document.addEventListener('DOMContentLoaded', later);
+        } catch (e) {}
+    }
+
+    /** member モードで呼ぶ。値の預かり分を書き、書いた件数を返す（操作の預かり分は残す）。 */
+    function flush() {
+        var list = read();
+        if (!list.length) return 0;
+        var now = Date.now();
+        write(list.filter(function (it) { return it && it.action && now - it.at < TTL_MS; }));
+        var written = 0;
+        list.forEach(function (it) {
+            if (!it || it.action || typeof it.key !== 'string' || now - it.at >= TTL_MS) return;
+            try {
+                if (localStorage.getItem('ye_' + it.key) !== null) return; // 既存の記録は守る
+                localStorage.setItem('ye_' + it.key, JSON.stringify(it.value));
+                written++;
+            } catch (e) {}
+        });
+        return written;
+    }
+
+    return { hold: hold, holdAction: holdAction, takeActions: takeActions, flush: flush, notice: notice };
+})();
+
+/**
+ * ログインして戻ってきたら、預かっていた記録を書く。
+ * ★common.js は defer の先頭で読まれるので、各画面のモジュールが描く前に書き終わる。
+ */
+(function () {
+    try {
+        if (!yeIsMemberMode()) return;
+        if (yePendingWrites.flush() > 0) yePendingWrites.notice();
+    } catch (e) {}
+})();
+
+/**
  * LocalStorage ヘルパー
  */
 const YEStorage = {
@@ -147,6 +322,7 @@ const YEStorage = {
      */
     set(key, value) {
         if (!yeIsMemberMode() && YE_GUEST_ALLOWED_KEYS.indexOf(key) === -1) {
+            yePendingWrites.hold(key, value);
             if (typeof YEAuth !== 'undefined' && YEAuth.openSignIn) YEAuth.openSignIn();
             return false;
         }

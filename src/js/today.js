@@ -678,6 +678,8 @@ const TodayScreen = {
         // ゲストは書けない。ログインを開くだけにする
         // （saveTodayData まで進むと、保存されていないのに「+10 EP」と出てしまう）。
         if (yeIsGuest()) {
+            // 押したものはタブの中に預け、ログインして戻ったら replayPendingCare がつける。
+            if (typeof yePendingWrites !== 'undefined') yePendingWrites.holdAction('today-care', id);
             if (typeof YEAuth !== 'undefined' && YEAuth.openSignIn) YEAuth.openSignIn().catch(() => {});
             return;
         }
@@ -691,6 +693,26 @@ const TodayScreen = {
         this.paintBodyMap(st);
         const care = document.getElementById('today-care');
         if (care) care.innerHTML = this.careChipsHtml(st);
+    },
+
+    /**
+     * ログイン前に押した「からだに合図」を、ログイン後にふだんの保存処理でつける。
+     * ★つけるだけ。すでについている項目は触らない（toggle で外してしまわない）。
+     */
+    replayPendingCare() {
+        if (yeIsGuest() || typeof yePendingWrites === 'undefined') return;
+        const ids = yePendingWrites.takeActions('today-care').filter(id => typeof id === 'string');
+        if (!ids.length) return;
+        checkedItems = new Set(loadTodayData());
+        const add = ids.filter(id => !checkedItems.has(id));
+        if (!add.length) return;
+        add.forEach(id => checkedItems.add(id));
+        saveTodayData();
+        const st = this.refresh();
+        this.paintBodyMap(st);
+        const care = document.getElementById('today-care');
+        if (care) care.innerHTML = this.careChipsHtml(st);
+        yePendingWrites.notice();
     },
 
     openSection(id, scroll) {
@@ -894,5 +916,8 @@ const TodayScreen = {
 };
 
 if (typeof document !== 'undefined') {
-    document.addEventListener('DOMContentLoaded', () => TodayScreen.render());
+    document.addEventListener('DOMContentLoaded', () => {
+        TodayScreen.render();
+        TodayScreen.replayPendingCare();
+    });
 }
