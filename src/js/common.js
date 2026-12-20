@@ -117,8 +117,74 @@ function formatDateJp(date = new Date()) {
  *   - auth_signed_in: auth.js が持つ認証フラグ自体。書けないとログインが成立しない。
  *   - onboarding_done_v1: オンボーディング既読フラグ（onboarding.js の ONB_KEY）。
  *   - ref_partner: 紹介コード（refpartner.js）。記録ではなく流入元トラッキング。
+ *   - guest_trial_start: ログインなしで記録できる3日間の始まりの日（下の yeGuestTrial）。
+ *
+ * ★2026-12-20 りんく決定「3日間はログインなしで記録OK」:
+ *   ゲストでも、最初に記録を押した日から3日間（その日を1日目として3日目まで）は記録を書ける。
+ *   書くのは端末の中（localStorage）だけ。サーバーへは送らない（sync.js は member 限定のまま）。
+ *   4日目からは今までどおり関所でログインを求める。端末の記録は消さず、ログインすると
+ *   sync.js の「ローカルにしか無い日付 → サーバーへ送る」でそのまま引き継がれる。
+ *   3日間が始まるのは人がタップして記録したときだけ（ページを開いただけでは始まらない）。
  */
-const YE_GUEST_ALLOWED_KEYS = ['auth_signed_in', 'onboarding_done_v1', 'ref_partner'];
+const YE_GUEST_ALLOWED_KEYS = ['auth_signed_in', 'onboarding_done_v1', 'ref_partner', 'guest_trial_start'];
+const YE_GUEST_TRIAL_DAYS = 3;
+const YE_GUEST_TRIAL_KEY = 'guest_trial_start';
+
+/** 'YYYY-MM-DD' 同士の日数差（b − a）。読めなければ NaN。 */
+function yeDaysBetween(a, b) {
+    var re = /^(\d{4})-(\d{2})-(\d{2})$/;
+    var ma = re.exec(a || '');
+    var mb = re.exec(b || '');
+    if (!ma || !mb) return NaN;
+    var ta = Date.UTC(+ma[1], +ma[2] - 1, +ma[3]);
+    var tb = Date.UTC(+mb[1], +mb[2] - 1, +mb[3]);
+    return Math.round((tb - ta) / 86400000);
+}
+
+/**
+ * ゲストの「ログインなしで記録できる3日間」の状態。
+ * @returns {{started:boolean, active:boolean, ended:boolean, daysLeft:number}}
+ *   daysLeft は今日を含めた残り日数（3日目なら1）。
+ */
+function yeGuestTrial() {
+    var start = null;
+    try {
+        var raw = localStorage.getItem('ye_' + YE_GUEST_TRIAL_KEY);
+        start = raw ? JSON.parse(raw) : null;
+    } catch (e) { start = null; }
+    if (!start) return { started: false, active: false, ended: false, daysLeft: YE_GUEST_TRIAL_DAYS };
+    var d = yeDaysBetween(start, getTodayKey());
+    // 端末の時計が戻った（d < 0）・読めない値は「始まったばかり」とみなさず、終わった側に倒す。
+    if (!(d >= 0)) return { started: true, active: false, ended: true, daysLeft: 0 };
+    var active = d < YE_GUEST_TRIAL_DAYS;
+    return { started: true, active: active, ended: !active, daysLeft: active ? YE_GUEST_TRIAL_DAYS - d : 0 };
+}
+
+/**
+ * いま記録を書いてよいか。member は常に true。
+ * ゲストは3日間の中なら true。opts.start が true で、まだ始まっていなければ、
+ * 人がタップした呼び出しのときだけ3日間を始めて true を返す。
+ */
+function yeCanRecord(opts) {
+    if (yeIsMemberMode()) return true;
+    var t = yeGuestTrial();
+    if (t.active) return true;
+    if (t.started || !(opts && opts.start)) return false;
+    var viaTap = !!(navigator.userActivation && navigator.userActivation.isActive);
+    if (!viaTap) return false;
+    try {
+        localStorage.setItem('ye_' + YE_GUEST_TRIAL_KEY, JSON.stringify(getTodayKey()));
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
+
+/** 画面に「記録する」入口を出してよいか（member か、ゲストで3日間がまだ終わっていない）。 */
+function yeRecordOpen() {
+    if (yeIsMemberMode()) return true;
+    return !yeGuestTrial().ended;
+}
 
 /**
  * 今の認証モードが member か（<html data-auth="member"> かどうか）。
@@ -304,6 +370,20 @@ const yePendingWrites = (function () {
 })();
 
 /**
+ * 3日間が終わったゲストが記録しようとしたとき、ログインを開く前に1度だけ理由を出す。
+ */
+var yeTrialEndedNoticeShown = false;
+function yeTrialEndedNotice() {
+    try {
+        if (yeTrialEndedNoticeShown || !yeGuestTrial().ended) return;
+        yeTrialEndedNoticeShown = true;
+        if (typeof App !== 'undefined' && App && typeof App.showToast === 'function') {
+            App.showToast('ログインすると、3日間の記録をそのまま引き継いで続けられます', '✓', 4000);
+        }
+    } catch (e) {}
+}
+
+/**
  * LocalStorage ヘルパー
  */
 const YEStorage = {
@@ -317,12 +397,14 @@ const YEStorage = {
     },
     /**
      * ★関所: ゲストは YE_GUEST_ALLOWED_KEYS 以外のキーを書けない。
-     *   書こうとしたら YEAuth.openSignIn() を呼び、保存はしない（false を返す）。
+     *   ただし「ログインなしで記録できる3日間」の中は書ける（yeCanRecord）。
+     *   書けないときは YEAuth.openSignIn() を呼び、保存はしない（false を返す）。
      *   新しいモジュールがキーを追加しても、ここを通る限り自動的に守られる。
      */
     set(key, value) {
-        if (!yeIsMemberMode() && YE_GUEST_ALLOWED_KEYS.indexOf(key) === -1) {
+        if (!yeIsMemberMode() && YE_GUEST_ALLOWED_KEYS.indexOf(key) === -1 && !yeCanRecord({ start: true })) {
             yePendingWrites.hold(key, value);
+            yeTrialEndedNotice();
             if (typeof YEAuth !== 'undefined' && YEAuth.openSignIn) YEAuth.openSignIn();
             return false;
         }

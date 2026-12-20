@@ -95,8 +95,9 @@ const App = {
 
     /** EPを追加（レベルアップ検知あり） */
     addEP(amount, source = '') {
-        // ★ゲストは記録しない（関所に当たってログインモーダルが開くのを防ぐ）。
-        if (yeIsGuest()) return null;
+        // ★記録できないゲストは記録しない（関所に当たってログインモーダルが開くのを防ぐ）。
+        //   ログインなしの3日間の中なら EP も貯まる（common.js yeCanRecord）。
+        if (!yeCanRecord()) return null;
         if (amount <= 0) return null;
         const before = this.getEP();
         const after = before + amount;
@@ -186,7 +187,8 @@ const App = {
     checkIn() {
         // ★ゲストは記録しない。ここは injectAppShell から全ページで呼ばれるので、
         //   止めないと「開いた瞬間にログインを求められる」ことになる。
-        if (yeIsGuest()) return { newDay: false };
+        //   ログインなしの3日間の中だけは数える（3日間を始めるのはタップした記録だけ）。
+        if (!yeCanRecord()) return { newDay: false };
         const today = getTodayKey();
         const last = YEStorage.get('app_last_active', null);
         if (last === today) return { newDay: false };
