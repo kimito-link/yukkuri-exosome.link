@@ -3,7 +3,8 @@
  *
  * ★写真は端末の中だけで扱う。サーバーへ送らない・localStorage/IndexedDB にも保存しない。
  *   読み込んだ画像はメモリ上の canvas にだけ置き、「写真を消す」かページを閉じれば消える。
- *   fetch / XHR / 外部ライブラリ・外部モデルの読み込みは一切しない（顔の位置は利用者が枠を合わせる）。
+ *   外部サービスへの通信はしない。顔の自動合わせは src/vendor に同梱した MediaPipe を端末内で動かすだけで、
+ *   読み込めないときは利用者が枠を合わせる。
  * ★医療広告ガイドラインに配慮し、出す絵は「加工によるイメージ」で効果の予測ではない。
  *   加工後の絵には必ず「加工イメージ」の文字を焼き込み、変化の大きさにも上限を設ける。
  * ★料金は提携クリニックの料金表（2026-12-07 確認・税込）。画面にクリニック名は出さない。
@@ -165,6 +166,61 @@
             tanu: 'お肌の質感をなめらかにした加工よ。施術のあと数日は赤くなりやすいから、大事な予定の前は避けるのがコツね。'
         }
     ];
+
+    // ---------- 施術といっしょに、毎日のケア（ロンジェビティ） ----------
+    // 書き方は .claude/skills/longevity（言えることは強く、言えないことは言わない）。
+    // 段: A=くらべた試験がある / B=関連の報告（因果ではない）/ C=小さな研究・研究中。効能語（若返る・効く 等）は使わない。
+    // 出典: uv=Hughes ほか Ann Intern Med 2013（日焼け止めの毎日使用のランダム化比較、4.5年）
+    //       sleep=Axelsson ほか BMJ 2010（寝不足の顔写真は疲れて見えると評価された、小規模の実験）
+    //       smoke=喫煙と顔のしわの関連（Kadunce ほか Ann Intern Med 1991 など観察研究）
+    //       heal=Møller ほか Lancet 2002（手術前の禁煙で傷の合併症が減ったランダム化比較）
+    //       hair=Su・Chen Arch Dermatol 2007（喫煙と男性型脱毛の関連、横断研究）
+    var CARE = {
+        uv: { grade: 'A', title: '日焼け止めを毎日ぬる',
+            text: '日焼け止めを毎日ぬった人たちは、ぬりたいときだけの人たちより、4年半後の肌の光による老化の進み方がゆるやかだった、という比較試験があります。' },
+        sleep: { grade: 'C', title: '睡眠の時間をそろえる',
+            text: '寝不足の日の顔写真は、ほかの人から「疲れて見える」と評価されやすかった、という小さな実験があります。肌そのものへの長い影響は、まだ研究が進められている段階です。' },
+        smoke: { grade: 'B', title: 'たばこを控える',
+            text: 'たばこを吸う人ほど顔のしわが多い傾向が、観察研究で報告されています（関連であって、たばこだけが原因と言い切れるわけではありません）。' },
+        heal: { grade: 'A', title: '施術の前後はたばこを控える',
+            text: 'たばこは傷の治りを遅らせることが知られていて、手術の前に禁煙すると傷のトラブルが減った、という比較試験があります。' },
+        hair: { grade: 'B', title: '髪のことは、生活習慣だけで決めつけない',
+            text: 'たばこを吸う男性で薄毛が進みやすい関連が報告されています。ただしAGAは生活習慣を整えるだけで止めるのは難しいと考えられているので、気になったら早めに先生へ。' }
+    };
+    var CARE_GRADE = { A: 'くらべた試験あり', B: '関連の報告', C: '小さな研究' };
+    var MENU_CARE = {
+        'mesogun': ['uv', 'sleep', 'smoke'], 'dermapen': ['uv', 'sleep', 'smoke'], 'spot': ['uv', 'sleep'],
+        'hifu': ['uv', 'sleep', 'smoke'], 'botox-face': ['uv', 'sleep', 'smoke'], 'botox-jaw': ['sleep'],
+        'hyaluronic': ['heal', 'uv', 'sleep'], 'thread': ['heal', 'uv', 'sleep'], 'futae': ['heal', 'sleep'],
+        'lips': ['heal', 'sleep'], 'fat': ['heal', 'sleep'],
+        'finasteride': ['hair', 'sleep'], 'mesogun-scalp': ['hair', 'sleep'], 'hair-transplant': ['heal', 'hair']
+    };
+
+    function renderCare() {
+        var box = $('bs-care');
+        if (!box) return;
+        var keys = state.menu ? (MENU_CARE[state.menu.id] || []) : [];
+        box.hidden = !keys.length;
+        var list = $('bs-care-list');
+        list.innerHTML = '';
+        keys.forEach(function (k) {
+            var c = CARE[k];
+            var li = document.createElement('li');
+            li.className = 'bs-care__item';
+            var head = document.createElement('p');
+            head.className = 'bs-care__title';
+            var tag = document.createElement('span');
+            tag.className = 'bs-care__grade bs-care__grade--' + c.grade;
+            tag.textContent = CARE_GRADE[c.grade];
+            head.appendChild(document.createTextNode(c.title));
+            head.appendChild(tag);
+            var body = document.createElement('p');
+            body.className = 'bs-care__text';
+            body.textContent = c.text;
+            li.appendChild(head); li.appendChild(body);
+            list.appendChild(li);
+        });
+    }
 
     var TANU_PICK = 'まずは自分の写真を選ぶか、見本の顔で試してみて。写真はこの端末の中だけで加工するわ。';
     var TANU_START = '気になるところをクリックかタップしてみて。押しっぱなしにすると範囲が広がるし、なぞって選んでもいいわよ。そこで何をしたいか選ぶと、加工のイメージが見られるの。';
@@ -953,6 +1009,7 @@
             if (strengthRow0) strengthRow0.hidden = true;
             document.querySelectorAll('[data-bs-menu]').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
             renderConsult();
+            renderCare();
             return;
         }
         $('bs-menu-name').textContent = m.name;
@@ -976,6 +1033,7 @@
         var strengthRow = $('bs-strength-row');
         if (strengthRow) strengthRow.hidden = m.kind === 'card';
         renderConsult();
+        renderCare();
     }
 
     // ---------- 先生への相談（LINE）。見たイメージの内容を文字のメモにして渡す ----------
