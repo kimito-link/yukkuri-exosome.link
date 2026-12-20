@@ -149,3 +149,6 @@
 .bs-care__link { display: inline-block; margin-top: 4px; font-size: 0.8rem; font-weight: 700; color: var(--color-primary); }
 .bs-care__lead { margin: 0 0 10px; font-size: 0.82rem; line-height: 1.7; }
 .bs-care__mine { margin: 4px 0 0; font-size: 0.8rem; font-weight: 700; }
+.bs-connect { margin: 4px 0 12px; padding: 12px; border-radius: 14px; background: rgb(232 106 140 / 8%); border: 1px solid rgb(232 106 140 / 25%); }
+.bs-connect__pitch { margin: 8px 0 10px; font-size: 0.84rem; font-weight: 700; line-height: 1.7; }
+.bs-connect__btn { display: block; width: 100%; text-align: center; text-decoration: none; box-sizing: border-box; }

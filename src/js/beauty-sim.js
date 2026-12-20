@@ -197,6 +197,7 @@
     // 出典: sleep=Spiegel ほか Ann Intern Med 2004（寝不足でレプチン低下・グレリン上昇、介入研究）
     //             Axelsson ほか BMJ 2010（寝不足の顔写真は疲れて見えると評価された、小規模の実験）
     //       walk=Paluch ほか Lancet Public Health 2022（歩数と死亡の関連、15コホートのメタ解析）
+    //       つながり（HTML側）=Holt-Lunstad ほか PLoS Med 2010（社会的つながりと死亡、148研究のメタ解析）
     //       fast=オートファジーと空腹時間の研究は多くが酵母・動物（スキル第2〜3節）。長さは競わせない。
     var BASE_CARE = [
         { key: 'sleep', grade: 'A', title: '眠る',
