@@ -57,6 +57,8 @@
     var WAIT_POLL_MS = 200;
     var WAIT_TIMEOUT_MS = 20000;
     var COPIED_MS = 2000;
+    // ★kimito-followers.ts の KIMITO_FOLLOWERS_MAX_AGE_DAYS と同じ値（kimito-followers.test.ts が見張る）。
+    var FOLLOWERS_MAX_AGE_DAYS = 30;
 
     /** 本家 app.config.json の siblingServices の写し（★正本は本家）。 */
     var SIBLINGS = [
@@ -103,6 +105,7 @@
         pageLead: 'kimito.link の公開ページです。X のプロフィールに貼ると、あなたのリンクがひとつにまとまります。',
         noX: 'ページの住所は X のユーザー名から作られます。X をつなげると、すぐにページができます。',
         noXLink: 'kimito.link で X をつなげる',
+        followers: 'フォロワー',
         draft: 'いまは下書き。あなただけが見られます',
         publish: '公開に切り替える',
         publishNative: 'kimito.link の設定で公開に切り替えられます',
@@ -132,6 +135,12 @@
         '.kimito-passport__draft{font-size:.85rem;font-weight:700;margin:4px 0 0;color:var(--ink,#3a2f2a)}',
         '.kimito-passport__url{display:flex;align-items:center;gap:4px;min-height:44px;min-width:0;font-weight:700;',
         'font-size:.95rem;color:var(--ink,#3a2f2a);text-decoration:none}',
+        // ★本家の公開ページの札（components/public/ProfileValueStrip.tsx の SummaryChip）と同じ形: 丸い札・太字の数字・その右に呼び名。
+        '.kimito-passport__chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}',
+        '.kimito-passport__chip{display:inline-flex;align-items:baseline;gap:4px;border-radius:999px;padding:4px 12px;',
+        'font-size:.8rem;line-height:1.5;background:var(--surface,#fff);color:var(--ink-soft,#6b5d55);',
+        'border:1px solid var(--line,#eadfd4);box-shadow:0 1px 2px rgb(0 0 0 / 5%)}',
+        '.kimito-passport__chip strong{font-size:.95rem;font-weight:700;color:var(--ink,#3a2f2a);font-variant-numeric:tabular-nums}',
         '.kimito-passport__url span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
         'span.kimito-passport__main{background:transparent;color:var(--ink-soft,#6b5d55);font-size:.85rem;min-height:0;padding:0;cursor:default}',
         '.kimito-passport__main{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;',
@@ -226,6 +235,24 @@
         return out;
     }
 
+    /**
+     * 共通アカウントに残っている X のフォロワー数（kimito-followers.ts の readKimitoFollowers の写し）。
+     * 本家が毎日 publicMetadata.followersBaseline / followersBaselineDate（JST の日付）に保存している値を読む。
+     * ここから X は読まない。値が無い・日付が無い・先の日付・古すぎるときは null（未取得を 0 と見せない）。
+     */
+    function readFollowers(publicMetadata, now) {
+        if (!isRecord(publicMetadata)) return null;
+        var count = publicMetadata.followersBaseline;
+        var dateKey = publicMetadata.followersBaselineDate;
+        if (typeof count !== 'number' || !isFinite(count) || count < 0) return null;
+        if (typeof dateKey !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return null;
+        var at = Date.parse(dateKey + 'T00:00:00+09:00');
+        if (!isFinite(at)) return null;
+        var age = (now instanceof Date ? now.getTime() : Date.now()) - at;
+        if (age < 0 || age > FOLLOWERS_MAX_AGE_DAYS * 24 * 60 * 60 * 1000) return null;
+        return { count: Math.floor(count), dateKey: dateKey };
+    }
+
     /** 行き先は https の kimito.link か、その下のドメインだけ。 */
     function isKimitoUrl(url) {
         return /^https:\/\/([a-z0-9-]+\.)*kimito\.link\/[^\s"'<>?#]*$/.test(text(url));
@@ -269,7 +296,7 @@
     /**
      * 純関数: Clerk の状態から、何を描くかを決める。副作用なし。
      * @param {{isLoaded: boolean, user: object|null|undefined}} state
-     * @param {{self?: string, native?: boolean, part?: string, ua?: string}} [opts] self=このサービスの hubKey（並びから外す）／
+     * @param {{self?: string, native?: boolean, part?: string, ua?: string, now?: Date}} [opts] self=このサービスの hubKey（並びから外す）／
      *        native=アプリ内か／part="page" なら「あなたのページ」だけ描く（ホーム用）／ua=ストアの出し分けに使う
      */
     function resolveKimitoPassport(state, opts) {
@@ -296,7 +323,7 @@
         // 判定できないときはアプリ内とみなす（x.com へのリンクを出さない側に倒す）。
         return {
             action: 'render', native: opts.native !== false, pageOnly: opts.part === 'page',
-            page: resolvePage(user), siblings: siblings
+            page: resolvePage(user), followers: readFollowers(user.publicMetadata, opts.now), siblings: siblings
         };
     }
 
@@ -358,6 +385,17 @@
         arrow.setAttribute('aria-hidden', 'true');
         if (!d.native) url.appendChild(arrow);
         box.appendChild(url);
+
+        // X のフォロワー数（本家が共通アカウントに残した数だけ。無ければ札ごと出さない）。見た目は本家の公開ページの札と同じ。
+        if (d.followers) {
+            var chips = el(doc, 'p', 'kimito-passport__chips');
+            var chip = el(doc, 'span', 'kimito-passport__chip');
+            chip.setAttribute('data-kimito-followers', '');
+            chip.appendChild(el(doc, 'strong', 'kimito-passport__chipvalue', d.followers.count.toLocaleString('ja-JP')));
+            chip.appendChild(doc.createTextNode(TEXT.followers));
+            chips.appendChild(chip);
+            box.appendChild(chips);
+        }
 
         if (page.state === 'draft') {
             box.appendChild(link(doc, 'kimito-passport__main', page.href, d.native ? TEXT.publishNative : TEXT.publish, d.native));
@@ -527,6 +565,8 @@
         buildPublicProfileUrl: buildPublicProfileUrl,
         buildShareUrl: buildShareUrl,
         readHub: readHub,
+        readFollowers: readFollowers,
+        FOLLOWERS_MAX_AGE_DAYS: FOLLOWERS_MAX_AGE_DAYS,
         SIBLINGS: SIBLINGS,
         TEXT: TEXT
     };
