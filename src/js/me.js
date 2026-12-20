@@ -56,6 +56,10 @@
                 記録を保存するには kimito.link の共通アカウントでログインします。同じIDで、すれ違ひ通信など kimito.link のアプリにも入れます。
             </p>
 
+            <!-- 本家の「あなたのページ」（X のプロフィールに貼るリンクとフォロワー数）。
+                 本家 shared/kimito-hub/kimito-passport.js の写しが、ログイン中だけ描く。アプリの中では外へのリンクを作らない（部品が判定）。 -->
+            <div class="member-only" data-kimito-passport data-kimito-self="exosome" data-kimito-part="page"></div>
+
             <!-- ケア棚 -->
             <div class="me-list member-only">
                 <a href="../shelf/" class="me-list__item">

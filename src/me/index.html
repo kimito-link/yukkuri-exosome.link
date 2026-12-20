@@ -128,6 +128,8 @@
         .toggle--on .toggle__knob {
             transform: translateX(20px);
         }
+        /* 本家の「あなたのページ」（js/kimito-passport.js が描く）。描かれたときだけ、下のカードとの間をあける。 */
+        [data-kimito-passport]:not(:empty) { margin-bottom: 16px; }
         .me-danger {
             text-align: center;
             color: #c62828;
@@ -152,6 +154,7 @@
     <script defer src="../js/onboarding.js"></script>
     <script defer src="../js/sync.js"></script>
     <script defer src="../js/me.js"></script>
+    <script defer src="../js/kimito-passport.js"></script>
     <script>document.addEventListener('DOMContentLoaded', function () { injectAppShell('me', 1); });</script>
 </body>
 </html>
