@@ -193,9 +193,101 @@
         return names + 'がんばりたい！仲間募集中\n' + tags.slice(0, 2).join(' ');
     }
 
+
+    // ---------- タイムラインのイメージ ----------
+    // 1件目は本人がシェアする文そのもの。2件目からは3人の見本（実在の人の投稿ではないと明記する）。
+    var C = '../images/characters/';
+    var SAMPLE_POSTS = [
+        { who: 'こん太', handle: '@konta_mihon', img: C + 'konta/kitsune-yukkuri-smile-mouth-open-360.webp',
+          text: '今日はエレベーターより階段にしたぞ！ #ダイエット垢さんと繋がりたい', cardLabel: '今日あるいた', cardNum: '8,432', cardUnit: '歩' },
+        { who: 'りんく', handle: '@link_mihon', img: C + 'link/link-yukkuri-half-eyes-mouth-closed-360.webp',
+          text: '寝る前はスマホを置く作戦、続いてるのだ #早寝早起き', cardLabel: '今月、7時間眠れた日', cardNum: '12', cardUnit: '日' },
+        { who: 'たぬ姉', handle: '@tanunee_mihon', img: C + 'tanunee/tanuki-yukkuri-smile-mouth-open-360.webp',
+          text: '記録をつけてるだけで続くのよね #美容垢さんと繋がりたい', cardLabel: 'ファスティング', cardNum: '記録14', cardUnit: '日目' }
+    ];
+
+    function el(tag, cls, text) {
+        var e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (text != null) e.textContent = text;
+        return e;
+    }
+
+    function post(o) {
+        var art = el('article', 'st-post' + (o.mine ? ' st-post--mine' : ''));
+        var av = o.img ? el('img', 'st-post__av') : el('span', 'st-post__av st-post__av--me', 'あなた');
+        if (o.img) { av.src = o.img; av.alt = ''; av.width = 40; av.height = 40; }
+        var main = el('div', 'st-post__main');
+        var head = el('p', 'st-post__head');
+        head.appendChild(el('strong', null, o.who));
+        head.appendChild(el('span', 'st-post__handle', ' ' + o.handle));
+        if (!o.mine) head.appendChild(el('span', 'st-post__tag', '見本'));
+        main.appendChild(head);
+        main.appendChild(el('p', 'st-post__text', o.text));
+        var card = el('div', 'st-post__card');
+        if (o.cardNum) {
+            card.appendChild(el('span', 'st-post__card-label', o.cardLabel));
+            var num = el('span', 'st-post__card-num', o.cardNum);
+            num.appendChild(el('small', null, o.cardUnit));
+            card.appendChild(num);
+            card.appendChild(el('span', 'st-post__card-foot', '同じ習慣の仲間とすれちがい ・ kimito.link'));
+        } else {
+            card.classList.add('st-post__card--link');
+            card.appendChild(el('span', 'st-post__card-label', 'exosome.kimito.link'));
+            card.appendChild(el('span', 'st-post__card-title', '何をがんばりたい？ 1分チェック'));
+        }
+        main.appendChild(card);
+        art.appendChild(av); art.appendChild(main);
+        return art;
+    }
+
+    function renderTimeline(text) {
+        var box = $('st-tl');
+        if (!box) return;
+        box.innerHTML = '';
+        box.appendChild(post({ mine: true, who: 'あなた', handle: '@you', text: text }));
+        var tags = chosenGoals().map(function (g) { return g.tag; });
+        SAMPLE_POSTS.filter(function (p) { return tags.some(function (t) { return p.text.indexOf(t) !== -1; }); })
+            .concat(SAMPLE_POSTS).filter(function (p, i, a) { return a.indexOf(p) === i; })
+            .slice(0, 3).forEach(function (p) { box.appendChild(post(p)); });
+    }
+
+
+    // ---------- ランキングのイメージ（見本） ----------
+    // 睡眠は「7時間眠れた日数」で競う（長さ勝負にしない）。ファスティングは競わせないので出さない。
+    var RANKS = {
+        move: { label: '今月の歩数ランキング（見本）', unit: '歩', rows: [['こん太', 'konta/kitsune-yukkuri-smile-mouth-open-360.webp', '182,410'], ['りんく', 'link/link-yukkuri-smile-mouth-open-360.webp', '165,300'], ['たぬ姉', 'tanunee/tanuki-yukkuri-smile-mouth-open-360.webp', '141,020']] },
+        sleep: { label: '今月、7時間眠れた日ランキング（見本）', unit: '日', rows: [['たぬ姉', 'tanunee/tanuki-yukkuri-smile-mouth-open-360.webp', '18'], ['りんく', 'link/link-yukkuri-half-eyes-mouth-closed-360.webp', '15'], ['こん太', 'konta/kitsune-yukkuri-smile-mouth-open-360.webp', '11']] }
+    };
+
+    function renderRanking() {
+        var box = $('st-rank');
+        if (!box) return;
+        var key = state.goals.indexOf('sleep') !== -1 && state.goals.indexOf('move') === -1 ? 'sleep' : 'move';
+        var r = RANKS[key];
+        $('st-rank-label').textContent = r.label;
+        box.innerHTML = '';
+        r.rows.forEach(function (row, i) {
+            var li = el('li', 'st-rank__row');
+            li.appendChild(el('span', 'st-rank__no', String(i + 1)));
+            var img = el('img', 'st-rank__av'); img.src = C + row[1]; img.alt = ''; img.width = 32; img.height = 32;
+            li.appendChild(img);
+            li.appendChild(el('span', 'st-rank__name', row[0]));
+            var v = el('span', 'st-rank__val', row[2]); v.appendChild(el('small', null, r.unit));
+            li.appendChild(v);
+            box.appendChild(li);
+        });
+        var me = el('li', 'st-rank__row st-rank__row--me');
+        me.appendChild(el('span', 'st-rank__no', '?'));
+        me.appendChild(el('span', 'st-rank__av st-post__av--me', 'あなた'));
+        me.appendChild(el('span', 'st-rank__name', 'ここにあなたが入るのだ'));
+        box.appendChild(me);
+    }
+
     function renderShare() {
         var text = shareText();
-        $('st-share-preview').textContent = text;
+        renderTimeline(text);
+        renderRanking();
         $('st-share-x').href = 'https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(SHARE_URL);
         var rank = document.querySelector('.st-share [data-ref-link]');
         if (rank && typeof RefPartner !== 'undefined' && RefPartner.getKimitoUrlWithRef) rank.href = RefPartner.getKimitoUrlWithRef('https://kimito.link/dashboard/longevity/ranking/');
