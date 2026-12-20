@@ -169,17 +169,14 @@
 
     // ---------- 施術といっしょに、毎日のケア（ロンジェビティ） ----------
     // 書き方は .claude/skills/longevity（言えることは強く、言えないことは言わない）。
-    // 段: A=くらべた試験がある / B=関連の報告（因果ではない）/ C=小さな研究・研究中。効能語（若返る・効く 等）は使わない。
+    // 段: A=くらべた試験がある / B=関連の報告（因果ではない）/ C=研究中（動物・小規模が中心）。効能語（若返る・効く 等）は使わない。
     // 出典: uv=Hughes ほか Ann Intern Med 2013（日焼け止めの毎日使用のランダム化比較、4.5年）
-    //       sleep=Axelsson ほか BMJ 2010（寝不足の顔写真は疲れて見えると評価された、小規模の実験）
     //       smoke=喫煙と顔のしわの関連（Kadunce ほか Ann Intern Med 1991 など観察研究）
     //       heal=Møller ほか Lancet 2002（手術前の禁煙で傷の合併症が減ったランダム化比較）
     //       hair=Su・Chen Arch Dermatol 2007（喫煙と男性型脱毛の関連、横断研究）
     var CARE = {
         uv: { grade: 'A', title: '日焼け止めを毎日ぬる',
             text: '日焼け止めを毎日ぬった人たちは、ぬりたいときだけの人たちより、4年半後の肌の光による老化の進み方がゆるやかだった、という比較試験があります。' },
-        sleep: { grade: 'C', title: '睡眠の時間をそろえる',
-            text: '寝不足の日の顔写真は、ほかの人から「疲れて見える」と評価されやすかった、という小さな実験があります。肌そのものへの長い影響は、まだ研究が進められている段階です。' },
         smoke: { grade: 'B', title: 'たばこを控える',
             text: 'たばこを吸う人ほど顔のしわが多い傾向が、観察研究で報告されています（関連であって、たばこだけが原因と言い切れるわけではありません）。' },
         heal: { grade: 'A', title: '施術の前後はたばこを控える',
@@ -187,40 +184,96 @@
         hair: { grade: 'B', title: '髪のことは、生活習慣だけで決めつけない',
             text: 'たばこを吸う男性で薄毛が進みやすい関連が報告されています。ただしAGAは生活習慣を整えるだけで止めるのは難しいと考えられているので、気になったら早めに先生へ。' }
     };
-    var CARE_GRADE = { A: 'くらべた試験あり', B: '関連の報告', C: '小さな研究' };
+    var CARE_GRADE = { A: 'くらべた試験あり', B: '関連の報告', C: '研究中' };
     var MENU_CARE = {
-        'mesogun': ['uv', 'sleep', 'smoke'], 'dermapen': ['uv', 'sleep', 'smoke'], 'spot': ['uv', 'sleep'],
-        'hifu': ['uv', 'sleep', 'smoke'], 'botox-face': ['uv', 'sleep', 'smoke'], 'botox-jaw': ['sleep'],
-        'hyaluronic': ['heal', 'uv', 'sleep'], 'thread': ['heal', 'uv', 'sleep'], 'futae': ['heal', 'sleep'],
-        'lips': ['heal', 'sleep'], 'fat': ['heal', 'sleep'],
-        'finasteride': ['hair', 'sleep'], 'mesogun-scalp': ['hair', 'sleep'], 'hair-transplant': ['heal', 'hair']
+        'mesogun': ['uv', 'smoke'], 'dermapen': ['uv', 'smoke'], 'spot': ['uv'],
+        'hifu': ['uv', 'smoke'], 'botox-face': ['uv', 'smoke'],
+        'hyaluronic': ['heal', 'uv'], 'thread': ['heal', 'uv'], 'futae': ['heal'],
+        'lips': ['heal'], 'fat': ['heal'],
+        'finasteride': ['hair'], 'mesogun-scalp': ['hair'], 'hair-transplant': ['heal', 'hair']
     };
+
+    // 体の土台（どの施術でも出す）。kimito.link のランキングと同じ「睡眠・歩数・ファスティング」。
+    // 出典: sleep=Spiegel ほか Ann Intern Med 2004（寝不足でレプチン低下・グレリン上昇、介入研究）
+    //             Axelsson ほか BMJ 2010（寝不足の顔写真は疲れて見えると評価された、小規模の実験）
+    //       walk=Paluch ほか Lancet Public Health 2022（歩数と死亡の関連、15コホートのメタ解析）
+    //       fast=オートファジーと空腹時間の研究は多くが酵母・動物（スキル第2〜3節）。長さは競わせない。
+    var BASE_CARE = [
+        { key: 'sleep', grade: 'A', title: '眠る',
+            text: '寝不足が続くと、満腹のサイン（レプチン）が下がって空腹のサイン（グレリン）が上がり、翌日に食べ過ぎやすくなることが分かっています。寝不足の日の顔は、ほかの人から「疲れて見える」と評価されやすかったという小さな実験もあります。',
+            link: '../', linkText: 'このアプリで睡眠を記録する' },
+        { key: 'walk', grade: 'B', title: '歩く',
+            text: '1日の歩数が多い人ほど、亡くなるリスクが低い傾向が、たくさんの観察研究をまとめた分析で報告されています（60歳以上は6,000〜8,000歩、60歳未満は8,000〜10,000歩あたりで頭打ち）。関連であって、歩けば必ず、という話ではありません。',
+            link: 'https://kimito.link/dashboard/longevity/', linkText: 'kimito.link で歩数を記録する' },
+        { key: 'fast', grade: 'C', title: 'ファスティング（空腹の時間）',
+            text: '空腹の時間とオートファジー（細胞の中の古い部品を分解して再利用するしくみ）の話は、多くが酵母や動物の研究です。ヒトで何時間から起きるかは分かっていません。施術の前後や、持病・服薬があるときは先生に相談してからにしてね。',
+            link: 'https://kimito.link/dashboard/longevity/', linkText: 'kimito.link で記録した日を数える' }
+    ];
+
+    /** この端末に記録された直近7日の睡眠のうち、7時間以上の日数（記録がなければ null） */
+    function recentSleepDays() {
+        if (typeof YEStorage === 'undefined') return null;
+        var n = 0, any = false;
+        for (var i = 0; i < 7; i++) {
+            var d = new Date(); d.setDate(d.getDate() - i);
+            var key = 'sleep_' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+            var rec = YEStorage.get(key, null);
+            if (rec && rec.minutes) { any = true; if (rec.minutes >= 420) n++; }
+        }
+        return any ? n : null;
+    }
+
+    function careItem(c) {
+        var li = document.createElement('li');
+        li.className = 'bs-care__item';
+        var head = document.createElement('p');
+        head.className = 'bs-care__title';
+        var tag = document.createElement('span');
+        tag.className = 'bs-care__grade bs-care__grade--' + c.grade;
+        tag.textContent = CARE_GRADE[c.grade];
+        head.appendChild(document.createTextNode(c.title));
+        head.appendChild(tag);
+        var body = document.createElement('p');
+        body.className = 'bs-care__text';
+        body.textContent = c.text;
+        li.appendChild(head); li.appendChild(body);
+        if (c.key === 'sleep') {
+            var days = recentSleepDays();
+            if (days !== null) {
+                var mine = document.createElement('p');
+                mine.className = 'bs-care__mine';
+                mine.textContent = 'あなたの記録：この1週間で7時間以上眠れた日は ' + days + '日';
+                li.appendChild(mine);
+            }
+        }
+        if (c.link) {
+            var a = document.createElement('a');
+            a.className = 'bs-care__link';
+            a.href = c.link;
+            a.textContent = c.linkText;
+            if (/^https:/.test(c.link)) {
+                a.target = '_blank'; a.rel = 'noopener';
+                a.setAttribute('data-ref-link', '');
+                if (typeof RefPartner !== 'undefined' && RefPartner.getKimitoUrlWithRef) a.href = RefPartner.getKimitoUrlWithRef(c.link);
+            }
+            li.appendChild(a);
+        }
+        return li;
+    }
 
     function renderCare() {
         var box = $('bs-care');
         if (!box) return;
-        var keys = state.menu ? (MENU_CARE[state.menu.id] || []) : [];
-        box.hidden = !keys.length;
-        var list = $('bs-care-list');
-        list.innerHTML = '';
-        keys.forEach(function (k) {
-            var c = CARE[k];
-            var li = document.createElement('li');
-            li.className = 'bs-care__item';
-            var head = document.createElement('p');
-            head.className = 'bs-care__title';
-            var tag = document.createElement('span');
-            tag.className = 'bs-care__grade bs-care__grade--' + c.grade;
-            tag.textContent = CARE_GRADE[c.grade];
-            head.appendChild(document.createTextNode(c.title));
-            head.appendChild(tag);
-            var body = document.createElement('p');
-            body.className = 'bs-care__text';
-            body.textContent = c.text;
-            li.appendChild(head); li.appendChild(body);
-            list.appendChild(li);
-        });
+        box.hidden = !state.menu;
+        if (!state.menu) return;
+        var extra = $('bs-care-extra');
+        extra.innerHTML = '';
+        (MENU_CARE[state.menu.id] || []).forEach(function (k) { extra.appendChild(careItem(CARE[k])); });
+        $('bs-care-extra-box').hidden = !extra.children.length;
+        var base = $('bs-care-list');
+        if (!base.children.length) BASE_CARE.forEach(function (c) { base.appendChild(careItem(c)); });
     }
+
 
     var TANU_PICK = 'まずは自分の写真を選ぶか、見本の顔で試してみて。写真はこの端末の中だけで加工するわ。';
     var TANU_START = '気になるところをクリックかタップしてみて。押しっぱなしにすると範囲が広がるし、なぞって選んでもいいわよ。そこで何をしたいか選ぶと、加工のイメージが見られるの。';

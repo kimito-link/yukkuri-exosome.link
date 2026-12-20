@@ -147,3 +147,5 @@
 .bs-care__grade--B { color: rgb(150 110 50); }
 .bs-care__grade--C { color: rgb(120 110 105); }
 .bs-care__link { display: inline-block; margin-top: 4px; font-size: 0.8rem; font-weight: 700; color: var(--color-primary); }
+.bs-care__lead { margin: 0 0 10px; font-size: 0.82rem; line-height: 1.7; }
+.bs-care__mine { margin: 4px 0 0; font-size: 0.8rem; font-weight: 700; }
