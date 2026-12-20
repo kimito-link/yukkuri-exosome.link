@@ -502,11 +502,20 @@ const TodayScreen = {
         `;
     },
 
-    /** ログインのお願いは、試したあとに1行だけ（上のヘッダーにもログインがある） */
+    /**
+     * ログインのお願いは、試したあとに1行だけ（上のヘッダーにもログインがある）。
+     * ログインなしで記録できる3日間（common.js yeGuestTrial）の残りに合わせて言い方を変える。
+     */
     guestHtml() {
+        const t = yeGuestTrial();
+        const lead = t.ended
+            ? 'ログインすると、記録をそのまま引き継いで続けられます'
+            : t.started
+                ? `ログインなしで記録できるのはあと${t.daysLeft}日。記録は端末の中だけ`
+                : '3日間はログインなしで記録できます。記録は端末の中だけ';
         return `
             <p class="t-guest guest-only">
-                <span class="t-guest__lead">記録を残すときにログイン</span>
+                <span class="t-guest__lead">${lead}</span>
                 <button type="button" class="t-guest__login" id="today-guest-login">ログイン</button>
             </p>
         `;
@@ -677,7 +686,10 @@ const TodayScreen = {
     toggleCare(id) {
         // ゲストは書けない。ログインを開くだけにする
         // （saveTodayData まで進むと、保存されていないのに「+10 EP」と出てしまう）。
-        if (yeIsGuest()) {
+        if (!yeCanRecord({ start: true })) {
+            // 3日間が終わったゲスト: 押したものはタブの中に預け、ログインして戻ったら replayPendingCare がつける。
+            if (typeof yePendingWrites !== 'undefined') yePendingWrites.holdAction('today-care', id);
+            if (typeof yeTrialEndedNotice === 'function') yeTrialEndedNotice();
             if (typeof YEAuth !== 'undefined' && YEAuth.openSignIn) YEAuth.openSignIn().catch(() => {});
             return;
         }
@@ -691,6 +703,26 @@ const TodayScreen = {
         this.paintBodyMap(st);
         const care = document.getElementById('today-care');
         if (care) care.innerHTML = this.careChipsHtml(st);
+    },
+
+    /**
+     * ログイン前に押した「からだに合図」を、ログイン後にふだんの保存処理でつける。
+     * ★つけるだけ。すでについている項目は触らない（toggle で外してしまわない）。
+     */
+    replayPendingCare() {
+        if (yeIsGuest() || typeof yePendingWrites === 'undefined') return;
+        const ids = yePendingWrites.takeActions('today-care').filter(id => typeof id === 'string');
+        if (!ids.length) return;
+        checkedItems = new Set(loadTodayData());
+        const add = ids.filter(id => !checkedItems.has(id));
+        if (!add.length) return;
+        add.forEach(id => checkedItems.add(id));
+        saveTodayData();
+        const st = this.refresh();
+        this.paintBodyMap(st);
+        const care = document.getElementById('today-care');
+        if (care) care.innerHTML = this.careChipsHtml(st);
+        yePendingWrites.notice();
     },
 
     openSection(id, scroll) {
@@ -710,7 +742,7 @@ const TodayScreen = {
         injectAppShell('today', 0);
 
         // 累計の利用日数（Garden のバッジが読む）。以前のホームと同じ数え方。
-        if (!yeIsGuest()) {
+        if (yeCanRecord()) {
             const today = getTodayKey();
             if (YEStorage.get('app_last_active', null) === today && YEStorage.get('app_total_days_counted', null) !== today) {
                 YEStorage.set('app_total_days', YEStorage.get('app_total_days', 0) + 1);
@@ -894,5 +926,8 @@ const TodayScreen = {
 };
 
 if (typeof document !== 'undefined') {
-    document.addEventListener('DOMContentLoaded', () => TodayScreen.render());
+    document.addEventListener('DOMContentLoaded', () => {
+        TodayScreen.render();
+        TodayScreen.replayPendingCare();
+    });
 }

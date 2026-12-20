@@ -161,7 +161,8 @@ const ShelfScreen = {
     render() {
         const root = document.getElementById('shelf-screen');
         if (!root) return;
-        if (typeof yeIsGuest === 'function' && yeIsGuest()) {
+        // ログインなしで記録できる3日間が残っているゲストは、棚をそのまま使える（端末の中だけ）。
+        if (typeof yeRecordOpen === 'function' ? !yeRecordOpen() : (typeof yeIsGuest === 'function' && yeIsGuest())) {
             root.innerHTML = `
                 <div class="shelf-guest">
                     <p>続けていること・気になることを並べる、あなただけの棚です。棚に置くにはログインしてね。</p>
