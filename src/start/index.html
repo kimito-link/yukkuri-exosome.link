@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <script>(function(){var h=false;var re=/(?:^|;\s*)__client_uat[^=]*=([^;]*)/g;var m;while((m=re.exec(document.cookie))){if(m[1]&&m[1]!=='0'){h=true;break}}document.documentElement.setAttribute('data-auth',h?'member':'guest');})();</script>
+    <!-- ye:favicon:start -->
+    <link rel="icon" type="image/x-icon" href="../icons/favicon.ico">
+    <link rel="icon" type="image/png" sizes="16x16" href="../icons/favicon-16.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="48x48" href="../icons/favicon-48.png">
+    <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+    <link rel="manifest" href="../manifest.webmanifest">
+    <meta name="theme-color" content="#FFFAF3">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="ゆっくりエクソ">
+    <meta property="og:image" content="https://exosome.kimito.link/icons/og-image.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://exosome.kimito.link/icons/og-image.jpg">
+    <!-- ye:favicon:end -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>何をがんばりたい？ 1分チェック（試作） | ゆっくりエクソソーム</title>
+    <meta name="robots" content="noindex">
+    <meta name="description" content="美容・運動・睡眠・ファスティング。がんばりたいことを選んで1分のチェック。同じ目標の仲間とつながる入口を見つけます。診断ではありません。">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap"></noscript>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/app.css">
+    <link rel="stylesheet" href="../css/start.css">
+</head>
+<body>
+    <main class="app-screen" id="start">
+        <header class="today-greeting">
+            <div class="today-greeting__date">1分チェック ・ 試作</div>
+            <h1 class="today-greeting__hello" style="font-size: 1.2rem;">何をがんばりたい？</h1>
+        </header>
+
+        <div class="st-guide">
+            <img src="../images/characters/link/link-yukkuri-blink-mouth-open-360.webp" width="56" height="56" alt="りんく">
+            <p class="st-guide__bubble" id="st-guide">がんばりたいことを選ぶと、1分のチェックで「まずはこれ」と、同じ目標の仲間とつながる入口がわかるのだ。</p>
+        </div>
+
+        <!-- 1. 目標をえらぶ -->
+        <section class="st-card" data-st-step="goal">
+            <h2 class="st-card__title">1. がんばりたいことを選ぶ（いくつでも）</h2>
+            <div class="st-goals" id="st-goals" role="group" aria-label="がんばりたいこと"></div>
+            <button type="button" class="st-btn st-btn--primary" id="st-to-check" disabled>1分チェックへ</button>
+        </section>
+
+        <!-- 2. 1分チェック -->
+        <section class="st-card" data-st-step="check" hidden>
+            <h2 class="st-card__title">2. 今の習慣を教えて</h2>
+            <p class="st-hint">答えはこの画面の中だけで使って、どこにも送らないし保存もしないのだ。</p>
+            <div id="st-questions"></div>
+            <div class="st-row">
+                <button type="button" class="st-btn" id="st-back">もどる</button>
+                <button type="button" class="st-btn st-btn--primary" id="st-to-result" disabled>結果を見る</button>
+            </div>
+        </section>
+
+        <!-- 3. 結果 -->
+        <section class="st-card" data-st-step="result" hidden>
+            <h2 class="st-card__title">3. あなたの「まずはこれ」</h2>
+            <div id="st-results"></div>
+            <p class="st-note">健康診断や医療の判定ではありません。持病や服薬があるとき、生活を大きく変えるときは、先生に相談してね。</p>
+        </section>
+
+        <!-- 4. 仲間とつながる -->
+        <section class="st-card st-share" data-st-step="result" hidden>
+            <h2 class="st-card__title">4. 同じ目標の仲間とつながる</h2>
+            <p class="st-share__lead" id="st-share-lead"></p>
+            <p class="st-share__preview" id="st-share-preview"></p>
+            <a class="st-btn st-btn--x" id="st-share-x" href="https://x.com/intent/post" target="_blank" rel="noopener">Xでシェアして仲間をさがす</a>
+            <a class="st-btn st-btn--primary" href="https://kimito.link/dashboard/longevity/ranking/" target="_blank" rel="noopener" data-ref-link>kimito.link のランキングに参加する</a>
+            <p class="st-hint">ランキングに出るのは、歩数・7時間眠れた日・ファスティングを記録した日数だけ。体重や肌の記録は出ないのだ。参加は自由。</p>
+            <button type="button" class="st-btn st-btn--ghost" id="st-restart">はじめからやり直す</button>
+        </section>
+    </main>
+
+    <script defer src="../js/common.js"></script>
+    <script defer src="../js/refpartner.js"></script>
+    <script defer src="../js/auth.js"></script>
+    <script defer src="../js/auth-mode.js"></script>
+    <script defer src="../js/app.js"></script>
+    <script defer src="../js/start.js"></script>
+    <script>document.addEventListener('DOMContentLoaded', function () { injectAppShell('today', 1); });</script>
+</body>
+</html>

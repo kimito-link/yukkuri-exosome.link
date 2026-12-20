@@ -1,0 +1,67 @@
+/* 何をがんばりたい？ 1分チェック（試作） */
+.st-guide { display: flex; gap: 10px; align-items: flex-start; margin: 4px 16px 12px; }
+.st-guide img { flex: 0 0 auto; width: 56px; height: 56px; object-fit: contain; }
+.st-guide__bubble {
+    margin: 0; padding: 10px 14px; background: #fff; border-radius: 4px 16px 16px 16px;
+    box-shadow: 0 2px 10px rgb(46 38 34 / 8%); font-size: 0.88rem; line-height: 1.7;
+}
+.st-card {
+    margin: 0 16px 14px; padding: 14px; background: var(--color-bg-card, #fff);
+    border-radius: 16px; box-shadow: 0 2px 12px rgb(46 38 34 / 6%); scroll-margin-top: 124px;
+}
+.st-card__title { margin: 0 0 10px; font-size: 1rem; }
+.st-hint { margin: 0 0 10px; font-size: 0.78rem; color: var(--color-text-muted); line-height: 1.6; }
+.st-note { margin: 12px 0 0; font-size: 0.74rem; color: var(--color-text-muted); line-height: 1.6; }
+
+.st-goals { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.st-goal {
+    display: flex; flex-direction: column; gap: 4px; align-items: flex-start; text-align: left;
+    padding: 14px 12px; border-radius: 14px; border: 1.5px solid var(--color-border, rgb(0 0 0 / 12%));
+    background: #fff; font: inherit; color: var(--color-text); cursor: pointer; touch-action: manipulation;
+}
+.st-goal__name { font-weight: 700; font-size: 0.92rem; }
+.st-goal__lead { font-size: 0.74rem; color: var(--color-text-muted); }
+.st-goal[aria-pressed="true"] { border-color: var(--color-primary); background: rgb(232 106 140 / 10%); }
+
+.st-btn {
+    display: block; width: 100%; box-sizing: border-box; margin: 0 0 10px; padding: 12px 16px;
+    border: 1.5px solid var(--color-primary); border-radius: 999px; background: #fff;
+    color: var(--color-text); font: inherit; font-weight: 700; font-size: 0.92rem; text-align: center;
+    text-decoration: none; cursor: pointer; touch-action: manipulation;
+}
+.st-btn--primary { background: var(--color-primary); color: #fff; }
+.st-btn--x { background: #111; border-color: #111; color: #fff; }
+.st-btn--ghost { border-color: transparent; color: var(--color-text-muted); font-weight: 500; }
+.st-btn:disabled { opacity: 0.45; cursor: default; }
+.st-row { display: flex; gap: 10px; }
+.st-row .st-btn { flex: 1; }
+
+.st-q__goal { margin: 14px 0 6px; font-size: 0.86rem; color: var(--color-primary); }
+.st-q { margin: 0 0 12px; padding: 0; border: 0; }
+.st-q legend { padding: 0; margin-bottom: 6px; font-size: 0.88rem; font-weight: 700; }
+.st-q__choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.st-choice {
+    padding: 10px 6px; border-radius: 12px; border: 1.5px solid var(--color-border, rgb(0 0 0 / 12%));
+    background: #fff; font: inherit; font-size: 0.78rem; line-height: 1.4; color: var(--color-text);
+    cursor: pointer; touch-action: manipulation;
+}
+.st-choice[aria-pressed="true"] { border-color: var(--color-primary); background: var(--color-primary); color: #fff; font-weight: 700; }
+
+.st-result { padding: 12px 0; border-top: 1px solid var(--color-border, rgb(0 0 0 / 8%)); }
+.st-result:first-child { border-top: 0; padding-top: 0; }
+.st-result__name { margin: 0 0 4px; font-size: 0.95rem; display: flex; align-items: center; gap: 8px; }
+.st-result__badge { font-size: 0.7rem; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--color-primary); color: var(--color-primary); }
+.st-result__tip { margin: 0 0 6px; font-size: 0.84rem; line-height: 1.7; }
+.st-result__warn { margin: 0 0 6px; padding: 8px 10px; border-radius: 10px; background: #fff4e5; font-size: 0.8rem; line-height: 1.6; }
+.st-result__link { font-size: 0.84rem; font-weight: 700; color: var(--color-primary); }
+
+.st-share__lead { margin: 0 0 8px; font-size: 0.84rem; line-height: 1.7; }
+.st-share__preview {
+    margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: rgb(0 0 0 / 4%);
+    font-size: 0.82rem; line-height: 1.6; white-space: pre-line;
+}
+
+@media (min-width: 720px) {
+    .st-card, .st-guide { max-width: 640px; margin-left: auto; margin-right: auto; }
+    .st-goals { grid-template-columns: repeat(4, 1fr); }
+}
