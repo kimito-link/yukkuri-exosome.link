@@ -185,6 +185,8 @@
           actions: [['二重にする', ['futae']], ['目もとのシワを目立たなく', ['botox-face']]] },
         { id: 'crow', name: '目じり', shape: [0.74, -0.19, 0.1, 0.1], mirror: true,
           actions: [['シワを目立たなく', ['botox-face']]] },
+        { id: 'nose', name: '鼻', shape: [0, 0.16, 0.15, 0.2],
+          actions: [['毛穴を目立たなく', ['dermapen', 'mesogun']], ['しみ・色むらをならす', ['spot']]] },
         { id: 'cheek', name: 'ほお', shape: [0.47, 0.15, 0.2, 0.16], mirror: true,
           actions: [['肌をなめらかに', ['mesogun', 'dermapen']], ['しみ・色むらをならす', ['spot']], ['引き上げる', ['hifu', 'thread']]] },
         { id: 'nasolabial', name: 'ほうれい線', shape: [0.28, 0.38, 0.1, 0.14], mirror: true,
@@ -200,6 +202,19 @@
     ];
     var WHOLE_FACE = { id: 'whole', name: '顔全体',
         actions: [['肌をなめらかに', ['mesogun', 'dermapen']], ['しみ・色むらをならす', ['spot']], ['引き上げる', ['hifu', 'thread']]] };
+
+    // 写真の上に並べる部位のボタン（押すとその場所を囲んで「なにをする？」を出す）
+    var PART_BUTTONS = [
+        ['hair', '髪の毛'], ['forehead', '額'], ['glabella', '眉間'], ['eyes', '目もと'], ['nose', '鼻'],
+        ['cheek', 'ほお'], ['nasolabial', 'ほうれい線'], ['mouth', '口もと'], ['jaw', 'エラ'],
+        ['faceline', 'フェイスライン'], ['chin', 'あご下'], ['whole', '顔全体']
+    ];
+
+    function regionById(id) {
+        if (id === 'whole') return WHOLE_FACE;
+        for (var i = 0; i < REGIONS.length; i++) if (REGIONS[i].id === id) return REGIONS[i];
+        return null;
+    }
 
     function menuById(id) {
         for (var i = 0; i < MENUS.length; i++) if (MENUS[i].id === id) return MENUS[i];
@@ -808,7 +823,42 @@
         g.clearRect(0, 0, c.width, c.height);
         if (live) { state.sel = live; state.showMark = true; }
         // えらんだ後は印を消して、加工の結果が見えるようにする
-        if (state.showMark) paintSelection(g, 'rgb(232 106 140 / 30%)');
+        if (state.showMark && state.sel) {
+            // えらんだ場所にフォーカス: まわりを暗くして、えらんだ場所だけ明るく残す
+            g.fillStyle = 'rgb(20 14 12 / 42%)';
+            g.fillRect(0, 0, c.width, c.height);
+            g.globalCompositeOperation = 'destination-out';
+            paintSelection(g, '#000');
+            g.globalCompositeOperation = 'source-over';
+            paintSelection(g, 'rgb(232 106 140 / 16%)');
+        }
+        renderPartButtons();
+    }
+
+    function renderPartButtons() {
+        var cur = state.sel && state.sel.type === 'region' && state.region ? state.region.id : null;
+        document.querySelectorAll('[data-bs-part]').forEach(function (b) {
+            b.setAttribute('aria-pressed', b.getAttribute('data-bs-part') === cur ? 'true' : 'false');
+        });
+    }
+
+    // 部位のボタンから選ぶ（写真をタップしたのと同じ流れ。左右がある部位は両側を囲む）
+    function selectPart(id) {
+        var r = regionById(id);
+        if (!r || !state.oval) return;
+        if (state.mode !== 'mark') setMode('mark');
+        state.region = r;
+        state.sel = { type: 'region', region: r, u: 1 };
+        state.showMark = true;
+        drawMarkOverlay();
+        var stage = $('bs-stage');
+        var sr = stage.getBoundingClientRect();
+        var o = state.oval;
+        var cu = r.shape ? (r.mirror ? Math.abs(r.shape[0]) : r.shape[0]) : 0;
+        var cv = r.shape ? r.shape[1] + r.shape[3] : 0.3;
+        var x = sr.left + (o.cx + cu * o.rx) / state.w * sr.width;
+        var y = sr.top + (o.cy + cv * o.ry) / state.h * sr.height;
+        showPopup(x, y);
     }
 
     function showPopup(clientX, clientY) {
@@ -853,6 +903,7 @@
 
     // 「おでこ：シワを目立たなく」と、そのやり方の候補（料金のわかるメニュー優先）
     function renderChoice() {
+        renderPartButtons();
         var box = $('bs-choice');
         if (!box) return;
         if (!state.region || !state.action || !state.menu) { box.hidden = true; return; }
@@ -1072,6 +1123,19 @@
         document.querySelectorAll('[data-bs-mode]').forEach(function (b) {
             b.addEventListener('click', function () { setMode(b.getAttribute('data-bs-mode')); });
         });
+        var parts = $('bs-parts');
+        if (parts) {
+            PART_BUTTONS.forEach(function (pb) {
+                var b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'bs-part';
+                b.setAttribute('data-bs-part', pb[0]);
+                b.setAttribute('aria-pressed', 'false');
+                b.textContent = pb[1];
+                b.addEventListener('click', function () { selectPart(pb[0]); });
+                parts.appendChild(b);
+            });
+        }
         $('bs-mirror').addEventListener('change', function (e) {
             state.mirror = e.target.checked;
             drawMarkOverlay();
@@ -1082,18 +1146,19 @@
         });
     }
 
-    // 見本の顔（AIで作った実在しない人）。oval は枠の初期位置 [cx, cy, rx, ry]（画像の幅・高さに対する割合）
+    // 見本の顔（AIで作った実在しない人）。oval は枠の位置 [cx, cy, rx, ry]（画像の幅・高さに対する割合）。
+    // 値は同梱の顔検出（autoAlign と同じ計算）で出したもの
     var SAMPLES = [
-        { sex: '女性', age: '20代', src: '../images/beauty-sim/sample-woman-20.jpg', oval: [0.525, 0.504, 0.345, 0.296] },
-        { sex: '女性', age: '30代', src: '../images/beauty-sim/sample-woman-30.jpg', oval: [0.503, 0.499, 0.333, 0.306] },
-        { sex: '女性', age: '40代', src: '../images/beauty-sim/sample-woman.jpg', oval: [0.51, 0.47, 0.33, 0.33] },
-        { sex: '女性', age: '50代', src: '../images/beauty-sim/sample-woman-50.jpg', oval: [0.495, 0.488, 0.313, 0.29] },
-        { sex: '女性', age: '60代', src: '../images/beauty-sim/sample-woman-60.jpg', oval: [0.503, 0.457, 0.317, 0.309] },
-        { sex: '男性', age: '20代', src: '../images/beauty-sim/sample-man-20.jpg', oval: [0.505, 0.514, 0.338, 0.296] },
-        { sex: '男性', age: '30代', src: '../images/beauty-sim/sample-man-30.jpg', oval: [0.503, 0.52, 0.333, 0.299] },
-        { sex: '男性', age: '40代', src: '../images/beauty-sim/sample-man.jpg', oval: [0.5, 0.51, 0.34, 0.33] },
-        { sex: '男性', age: '50代', src: '../images/beauty-sim/sample-man-50.jpg', oval: [0.525, 0.505, 0.321, 0.303] },
-        { sex: '男性', age: '60代', src: '../images/beauty-sim/sample-man-60.jpg', oval: [0.517, 0.494, 0.342, 0.309] }
+        { sex: '女性', age: '20代', src: '../images/beauty-sim/sample-woman-20.jpg', oval: [0.528, 0.513, 0.345, 0.291] },
+        { sex: '女性', age: '30代', src: '../images/beauty-sim/sample-woman-30.jpg', oval: [0.51, 0.51, 0.33, 0.289] },
+        { sex: '女性', age: '40代', src: '../images/beauty-sim/sample-woman.jpg', oval: [0.48, 0.48, 0.354, 0.307] },
+        { sex: '女性', age: '50代', src: '../images/beauty-sim/sample-woman-50.jpg', oval: [0.499, 0.494, 0.319, 0.279] },
+        { sex: '女性', age: '60代', src: '../images/beauty-sim/sample-woman-60.jpg', oval: [0.5, 0.47, 0.329, 0.293] },
+        { sex: '男性', age: '20代', src: '../images/beauty-sim/sample-man-20.jpg', oval: [0.508, 0.527, 0.317, 0.284] },
+        { sex: '男性', age: '30代', src: '../images/beauty-sim/sample-man-30.jpg', oval: [0.512, 0.524, 0.338, 0.296] },
+        { sex: '男性', age: '40代', src: '../images/beauty-sim/sample-man.jpg', oval: [0.501, 0.517, 0.364, 0.33] },
+        { sex: '男性', age: '50代', src: '../images/beauty-sim/sample-man-50.jpg', oval: [0.529, 0.512, 0.343, 0.305] },
+        { sex: '男性', age: '60代', src: '../images/beauty-sim/sample-man-60.jpg', oval: [0.518, 0.501, 0.353, 0.306] }
     ];
 
     function renderSamples() {

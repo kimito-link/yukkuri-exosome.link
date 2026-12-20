@@ -71,11 +71,13 @@
         <!-- 3. 部位をえらんで、くらべる -->
         <section class="bs-card" data-bs-step="view" hidden>
             <h2 class="app-section-title">気になるところをえらぶ</h2>
-            <p class="bs-hint">クリック・タップでその部位、押しっぱなしで範囲が広がる、なぞるとその範囲だけ。</p>
+            <p class="bs-hint">部位のボタンを押すか、写真をクリック・タップ。押しっぱなしで範囲が広がり、なぞるとその範囲だけ。</p>
             <div class="bs-modes" id="bs-modes" hidden>
                 <button type="button" data-bs-mode="mark" aria-pressed="true">部位をえらぶ</button>
                 <button type="button" data-bs-mode="compare" aria-pressed="false">左右で比べる</button>
             </div>
+            <div class="bs-view-main">
+                <div class="bs-parts" id="bs-parts" role="group" aria-label="部位をえらぶ"></div>
             <div class="bs-stage" id="bs-stage" data-mode="mark" aria-label="写真。部位をえらぶか、左右にスライドして比べられます">
                 <canvas id="bs-before" class="bs-canvas" width="1" height="1"></canvas>
                 <canvas id="bs-after" class="bs-canvas bs-canvas--after" width="1" height="1"></canvas>
@@ -87,6 +89,7 @@
                     <div class="bs-pop__actions" id="bs-pop-actions"></div>
                     <label class="bs-pop__mirror" id="bs-mirror-row"><input type="checkbox" id="bs-mirror" checked> 左右両方に</label>
                 </div>
+            </div>
             </div>
             <div class="bs-choice" id="bs-choice" hidden>
                 <p class="bs-choice__title" id="bs-choice-title"></p>
