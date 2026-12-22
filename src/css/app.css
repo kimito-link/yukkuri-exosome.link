@@ -88,6 +88,11 @@ body.app-mode {
     min-height: 40px;
 }
 
+/* 名前は1行（Clerk の appearance でも指定。読み込み順で負けたときの保険） */
+.app-brand__account .cl-userButtonOuterIdentifier {
+    white-space: nowrap;
+}
+
 /* ---- 本家マイページ（kimito.link/dashboard/）への導線。js/kimito-dashboard-link.js が
         ログイン中だけ <a> を描く。コンテナは member-only（style.css）で未ログイン時は非表示 ---- */
 .app-brand__dashboard-link {
@@ -101,7 +106,7 @@ body.app-mode {
     display: inline-flex;
     align-items: center;
     min-height: 40px;
-    padding: 0 10px;
+    padding: 0 12px;
     border-radius: 999px;
     border: 1px solid #ebe0d0;
     background: #fff;
@@ -151,12 +156,34 @@ body.app-mode {
     font-weight: 700;
 }
 
+/* スマホ幅ではタイトルの字間を詰め、右のボタン2つと並んでも名前が多く見えるようにする */
+@media (max-width: 480px) {
+    .app-brand {
+        gap: 6px;
+    }
+    .app-brand__combo {
+        gap: 6px;
+    }
+    .app-brand__combo-name {
+        font-size: 0.95rem;
+        letter-spacing: 0;
+    }
+}
+
 @media (max-width: 380px) {
     .app-brand__combo-logo {
         height: 28px;
     }
     .app-brand__combo-name {
         font-size: 0.9rem;
+    }
+}
+
+/* さらに狭い幅（iPhone SE 第1世代など）はロゴだけにして、ボタンと重ならないようにする */
+@media (max-width: 350px) {
+    .app-brand__combo-no,
+    .app-brand__combo-name {
+        display: none;
     }
 }
 

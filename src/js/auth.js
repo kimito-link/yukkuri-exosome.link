@@ -387,20 +387,29 @@
                 appearance: {
                     elements: {
                         // クリック領域を広げて共通ヘッダーの誤タップを防ぐ（surechigai と同じ発想）。
+                        // ★名前は1行で出す。日本語は1文字ごとに折り返せるので、iPhone の幅では
+                        //   「こん/太」と2行に割れていた（2026-12-22 りんく「文字バランス悪」）。
+                        //   長い名前は6文字ほどで「…」にし、アバターは左に寄せて余白を左右でそろえる。
                         userButtonTrigger: {
                             minHeight: '40px',
-                            padding: '2px 6px 2px 10px',
+                            padding: '4px 12px 4px 4px',
                             borderRadius: '999px',
                             border: '1px solid #ebe0d0',
                             background: '#fff'
                         },
-                        userButtonBox: { flexDirection: 'row-reverse' },
+                        userButtonBox: { flexDirection: 'row-reverse', gap: '6px' },
                         userButtonOuterIdentifier: {
                             fontSize: '.74rem',
                             fontWeight: '700',
-                            color: '#2e2622'
+                            lineHeight: '1.2',
+                            color: '#2e2622',
+                            paddingLeft: '0',
+                            whiteSpace: 'nowrap',
+                            maxWidth: '6em',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis'
                         },
-                        avatarBox: { width: '30px', height: '30px' }
+                        userButtonAvatarBox: { width: '30px', height: '30px' }
                     }
                 }
             });
