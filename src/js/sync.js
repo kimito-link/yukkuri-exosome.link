@@ -252,11 +252,16 @@
      * ★本人が選んだ操作の結果なので、ほかの同期と違って成否を返す（画面で正直に伝える）。
      */
     function pushShelf(shelf) {
-        if (typeof YEAuth === 'undefined' || !YEAuth.isSignedIn()) return Promise.resolve({ ok: false });
+        // ★失敗の理由を返す（2026-12-22 実損）。未ログインでも「電波のよいところで」と出ていて、
+        //   Wi-Fi につながっている人を迷わせた。未ログインは reason: 'signed-out' で返し、画面がログインへ案内する。
+        if (typeof YEAuth === 'undefined' || !YEAuth.isSignedIn()) return Promise.resolve({ ok: false, reason: 'signed-out' });
         return authedFetch('POST', { shelf: { habits: shelf.habits || [], best: shelf.best || null } }).then(function (res) {
-            return { ok: !!(res && res.ok) };
-        }).catch(function () {
-            return { ok: false };
+            if (res === null) return { ok: false, reason: 'signed-out' }; // Clerk のセッションが無い（軽いフラグだけ残っていた）
+            return { ok: !!(res && res.ok), reason: res && res.ok ? undefined : 'failed' };
+        }).catch(function (e) {
+            var m = e && e.message ? e.message : '';
+            if (/ 401$/.test(m)) return { ok: false, reason: 'signed-out' };
+            return { ok: false, reason: 'failed' };
         });
     }
 

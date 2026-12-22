@@ -81,3 +81,16 @@ test('ランキングで見せるのは初期 OFF。送るのは shelfPublicHabi
   const sync = fs.readFileSync(path.join(root, 'src/js/sync.js'), 'utf8');
   assert.match(sync, /\{ shelf: \{ habits: shelf\.habits \|\| \[\], best: shelf\.best \|\| null \} \}/);
 });
+
+test('未ログインで「仲間に見せる」を押しても電波のせいにせず、ログインへ案内する（2026-12-22 実損）', () => {
+  const out = S.shelfShareFailMsg('signed-out', true);
+  assert.match(out, /ログイン/);
+  assert.doesNotMatch(out, /電波/);
+  // ほかの失敗も電波とは限らないので「電波」と言い切らない
+  for (const turnOn of [true, false]) assert.doesNotMatch(S.shelfShareFailMsg('failed', turnOn), /電波/);
+  const src = fs.readFileSync(path.join(root, 'src/js/shelf.js'), 'utf8');
+  // 送る前にログインを確かめる
+  assert.match(src, /if \(!this\.signedIn\(\)\)/);
+  const sync = fs.readFileSync(path.join(root, 'src/js/sync.js'), 'utf8');
+  assert.match(sync, /reason: 'signed-out'/);
+});
