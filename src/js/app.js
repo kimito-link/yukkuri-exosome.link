@@ -337,6 +337,39 @@ const TAB_ICONS = {
  * @param {string} activeTab - 'today'|'care'|'quiz'|'garden'|'me'
  * @param {number} depth - パス階層
  */
+/**
+ * 帯のフォロワー数の札を描く。数の読み方（30日より古い・日付なしは出さない）は本家の写し
+ * js/kimito-passport.js の readFollowers をそのまま使う（ここで決まりを作り直さない）。
+ * 読めなくても札が出ないだけで、ほかは止まらない。
+ */
+function showBrandFollowers(base) {
+    const el = document.getElementById('app-brand-followers');
+    if (!el) return;
+    const draw = () => {
+        try {
+            const user = window.Clerk && window.Clerk.user;
+            const api = window.KimitoPassport;
+            const f = user && api && api.readFollowers ? api.readFollowers(user.publicMetadata) : null;
+            if (!f) { el.hidden = true; el.textContent = ''; return; }
+            const num = document.createElement('strong');
+            num.textContent = Number(f.count).toLocaleString('ja-JP');
+            el.textContent = '';
+            el.appendChild(num);
+            el.appendChild(document.createTextNode('フォロワー'));
+            el.hidden = false;
+        } catch (e) { el.hidden = true; }
+    };
+    if (window.KimitoPassport) { draw(); return; }
+    let tag = document.querySelector('script[src*="kimito-passport.js"]');
+    if (!tag) {
+        tag = document.createElement('script');
+        tag.src = `${base}js/kimito-passport.js`;
+        tag.async = true;
+        document.head.appendChild(tag);
+    }
+    tag.addEventListener('load', draw);
+}
+
 function injectAppShell(activeTab = 'today', depth = 0) {
     const base = getBasePath(depth);
 
@@ -372,6 +405,9 @@ function injectAppShell(activeTab = 'today', depth = 0) {
         <span class="member-only app-brand__dashboard-link" data-kimito-dashboard-link
               data-kimito-dashboard-label="マイページ"
               data-kimito-dashboard-class="app-brand__dashboard-link-anchor"></span>
+        <!-- X のフォロワー数。本家が共通アカウントに残した値を読むだけ（X は読まない）。姉妹サービスの帯と同じ小さい丸い札。
+             スマホの幅では帯に入りきらないので出さない（css/app.css。マイページの「あなたのページ」には出る）。 -->
+        <span class="member-only app-brand__followers" id="app-brand-followers" hidden></span>
         <div class="app-brand__account" id="app-brand-account"></div>
     `;
     document.body.insertBefore(brandEl, document.body.firstChild);
@@ -402,6 +438,7 @@ function injectAppShell(activeTab = 'today', depth = 0) {
         const mount = document.getElementById('app-brand-account');
         YEAuth.mountUserButton(mount).then((ok) => {
             if (ok && mount) mount.classList.add('app-brand__account--mounted');
+            if (ok) showBrandFollowers(base);
         }).catch(() => {});
     }
 
