@@ -114,6 +114,8 @@ html[data-auth="guest"] body.app-home .app-status { display: none; }
     box-shadow: none;
 }
 .t-fv__cta--sub .t-fv__cta-sub { color: var(--color-text-muted); opacity: 1; }
+/* ログイン中の「何をがんばりたい？」（start/）。上の余白はあいさつとの間、下は入口タイルとの間 */
+.t-goal { margin: 0 0 10px; }
 
 /* こんなふうに見られます（施術イメージの使い方を3コマで。結果の写真は出さない） */
 .t-demo {

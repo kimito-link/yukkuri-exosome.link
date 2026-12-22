@@ -472,8 +472,9 @@ const TodayScreen = {
 
     /**
      * ログインしていない人の最初の画面。
-     * ・何が得られるかを1文で（5問で、次にやってみるセルフケアが1つ見つかる）
-     * ・ログインなしでそのまま押せるボタンを2つ（1分チェック／施術イメージ）
+     * ・何が得られるかを1文で（がんばりたいことを選ぶと、まずやることが見つかる）
+     * ・ログインなしでそのまま押せるボタンを2つ（何をがんばりたい？ start/ ／施術イメージ）
+     *   5問の check/ は下の入口（startHtml）に置く。2026-12-22 りんくOK
      * ・りんくは小さく添えるだけ。EPバー・日付・あいさつは、ログインした人だけに出す。
      * ・料金・LINE・外部購入の言葉はここに置かない（アプリ版でもそのまま出る場所のため）
      */
@@ -486,12 +487,12 @@ const TodayScreen = {
                         <div class="t-fv__char">${characterPicture(getImagePath('rink', 'smileOpen', 0), { alt: ch.name, width: 76, extra: 'fetchpriority="high"' })}</div>
                         <div class="t-fv__copy">
                             <h1 class="t-fv__title">登録なしで、<br>1分から試せます</h1>
-                            <p class="t-fv__lead">5問に答えると、次にやってみるセルフケアが1つ見つかるよ。</p>
+                            <p class="t-fv__lead">がんばりたいことを選ぶと、まずやることが見つかるよ。</p>
                         </div>
                     </div>
-                    <a class="t-fv__cta" href="check/">
-                        <span class="t-fv__cta-main">1分チェックをはじめる</span>
-                        <span class="t-fv__cta-sub">5問・ログイン不要</span>
+                    <a class="t-fv__cta" href="start/">
+                        <span class="t-fv__cta-main">何をがんばりたい？ 1分チェック</span>
+                        <span class="t-fv__cta-sub">美容・運動・睡眠・ファスティング・ログイン不要</span>
                     </a>
                     <a class="t-fv__cta t-fv__cta--sub" href="beauty-sim/">
                         <span class="t-fv__cta-main">自分の写真で施術イメージを見る</span>
@@ -543,19 +544,28 @@ const TodayScreen = {
     /**
      * 1分チェック・ケア棚・料金表・施術イメージの入口。寄り道の下に埋もれて見つからなかったので、上に出す。
      * ・ログイン中: 1分チェック／ケア棚／プレミアム／施術イメージ（2×2）
-     * ・未ログイン: 1分チェックと施術イメージは上の大きいボタンにあるので、ここは残りの入口
+     * ・未ログイン: 何をがんばりたい？と施術イメージは上の大きいボタンにあるので、ここは5問チェックと残りの入口
+     * ・ログイン中は上に「何をがんばりたい？」（start/）の横長ボタンを1つ
      * ・アプリ: 料金の入口（プレミアム）は出さず、入門に差し替える
      */
     startHtml() {
         const app = yeIsAppShell();
-        const check  = { href: 'check/', icon: 'check', title: '1分チェック', desc: '5問で次の1つ' };
+        const check  = { href: 'check/', icon: 'check', title: '5問セルフケア', desc: '次にやることを1つ' };
         const shelf  = { href: 'shelf/', icon: 'shelf', title: 'わたしのケア棚', desc: '続けてる習慣' };
         const price  = { href: 'price/', icon: 'ticket', title: 'プレミアム', desc: '無料とのちがい' };
         const basics = { href: 'basics/what-is-exosome/', icon: 'book', title: 'エクソソームって何？', desc: '3分で読める入門' };
         const beauty = { href: 'beauty-sim/', icon: 'camera', title: '施術イメージ', desc: '写真は端末の中だけ' };
+        const glossary = { href: 'glossary/', icon: 'book', title: '用語集', desc: 'ことばをやさしく' };
         const second = app ? basics : price;
-        const items = yeIsGuest() ? [shelf, second] : [check, shelf, second, beauty];
-        return `
+        const guestFourth = app ? glossary : basics;
+        const items = yeIsGuest() ? [check, shelf, second, guestFourth] : [check, shelf, second, beauty];
+        // 何をがんばりたい？（start/）: 未ログインは上の大きいボタンにあるので、ログイン中だけここに出す
+        const goal = yeIsGuest() ? '' : `
+            <a class="t-fv__cta t-goal" href="start/">
+                <span class="t-fv__cta-main">何をがんばりたい？ 1分チェック</span>
+                <span class="t-fv__cta-sub">美容・運動・睡眠・ファスティングの仲間とつづける</span>
+            </a>`;
+        return `${goal}
             <nav class="t-start" aria-label="ここから試せること">
                 ${items.map(t => `
                     <a class="t-start__item" href="${t.href}">

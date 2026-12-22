@@ -23,7 +23,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
 
 test('未ログインの最初の画面: 1分チェックと施術イメージを、ログインなしで押せる大きいボタンにしている', () => {
   const hero = body(today, 'guestHeroHtml() {', 'guestHtml() {');
-  assert.match(hero, /href="check\/"/);
+  assert.match(hero, /href="start\/"/);
   assert.match(hero, /href="beauty-sim\/"/);
   assert.match(hero, /<h1 class="t-fv__title">/);
   assert.match(hero, /ログイン不要/);
