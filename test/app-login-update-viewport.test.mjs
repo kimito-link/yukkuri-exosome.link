@@ -45,7 +45,9 @@ test('webBuild は app-update.js と app-release.json で一致し、ストア�
   const m = js.match(/var YE_WEB_BUILD = '([^']+)'/);
   assert.ok(m, 'YE_WEB_BUILD が無い');
   assert.equal(m[1], rel.webBuild);
-  assert.equal(rel.shell.ios, '0.2.0');
+  // 殻（ストアのアプリ）の更新案内は app-store-update.js と app-update.json の担当。ストアの公開で出す。
+  assert.equal(rel.shell, undefined);
+  assert.match(js, /app-store-update\.js/);
   const pkg = JSON.parse(read('package.json'));
   const cfg = JSON.parse(read('app.config.json'));
   assert.equal(pkg.version, '0.2.1');

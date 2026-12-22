@@ -7,12 +7,11 @@
  *   ストアの審査は不要。本番の Web を出したあと、いま入っている iOS / Android アプリにも届く
  *   （どちらも https://exosome.kimito.link を表示しているため）。
  *
- * ストアのアプリ本体（スプラッシュや WebView のピンチ禁止など）:
- *   シェルが自分のバージョンを教えてきたときだけ比べる。
- *   iOS は次のバイナリが WKUserScript で sessionStorage に入れる。
- *   Android は次の TWA が起動 URL に ye_shell / ye_shell_ver を付ける。
- *   いま公開中の 0.2.0（iOS）はバージョンを送らないので、ストア更新の案内は出せない。
- *   その案内を出すこと自体に、次のストア申請が要る。
+ * ストアのアプリ本体（殻）:
+ *   js/app-store-update.js に任せる（りんくの全アプリ共通ルール 2026-12-22。kimito.link・Voice と同じ部品）。
+ *   ストアで実際に公開された版があるときだけ「新しい版のアプリがあります」と一言を出す（審査中は出さない）。
+ *   殻の版は、iOS は WKUserScript が sessionStorage に、Android の TWA は起動 URL の ye_shell_ver で教える。
+ *   版を教えない古い殻（iOS 0.2.0・Android 0.2.1 まで）は app-update.json の legacyMaxVersion 以下とみなす。
  */
 (function () {
     'use strict';
@@ -142,18 +141,6 @@
             .then(function (res) { return res.ok ? res.json() : null; })
             .then(function (data) {
                 if (!data) return;
-                var hint = shellHint();
-                var shellLatest = data.shell && hint.platform ? data.shell[hint.platform] : '';
-                if (hint.version && shellLatest && compareVersions(hint.version, shellLatest) < 0) {
-                    var storeName = hint.platform === 'android' ? 'Google Play' : 'App Store';
-                    var href = (data.storeUrl && data.storeUrl[hint.platform]) || '';
-                    showBanner({
-                        key: 'shell:' + shellLatest,
-                        message: storeName + ' に新しいバージョンがあります',
-                        href: href
-                    });
-                    return;
-                }
                 if (data.webBuild && data.webBuild !== YE_WEB_BUILD) {
                     showBanner({
                         key: 'web:' + data.webBuild,
@@ -164,9 +151,49 @@
             .catch(function () {});
     }
 
+    /** アプリの中か・どの OS か。版を教えない古い殻も拾う（iOS は Capacitor、Android の TWA は参照元）。 */
+    function shellPlatform(hint) {
+        if (hint.platform === 'ios' || hint.platform === 'android') return hint.platform;
+        try {
+            var c = window.Capacitor;
+            if (c && typeof c.isNativePlatform === 'function' && c.isNativePlatform() && c.getPlatform() === 'ios') return 'ios';
+        } catch (e) {}
+        if (String(document.referrer || '').indexOf('android-app://com.kimito.link.yukkuriexosome') === 0) {
+            try { sessionStorage.setItem('ye_shell', 'android'); } catch (e) {}
+            return 'android';
+        }
+        return '';
+    }
+
+    function checkStoreUpdate() {
+        var hint = shellHint();
+        var platform = shellPlatform(hint);
+        if (!platform || !ROOT) return;
+        var s = document.createElement('script');
+        s.src = ROOT + 'js/app-store-update.js';
+        s.defer = true;
+        s.onload = function () {
+            if (!window.KimitoAppUpdate) return;
+            window.KimitoAppUpdate.start({
+                app: 'exosome',
+                platform: platform,
+                currentVersion: hint.version || null,
+                iosAppId: '6775201794',
+                androidPackage: 'com.kimito.link.yukkuriexosome',
+                androidStoreUrl: 'market://details?id=com.kimito.link.yukkuriexosome',
+                configUrl: ROOT + 'app-update.json',
+                storeVersionUrl: 'https://kimito.link/api/app-version/store/?app=exosome',
+                colors: { text: '#2e2622', accent: '#2e2622' },
+                avoidSelector: '.app-tabs'
+            });
+        };
+        document.head.appendChild(s);
+    }
+
     captureShellHint();
     watchServiceWorker();
     checkRelease();
+    try { checkStoreUpdate(); } catch (e) {}
     document.addEventListener('visibilitychange', function () {
         if (document.visibilityState === 'visible') checkRelease();
     });
