@@ -165,20 +165,63 @@
     /**
      * 設定が読めなかった場合の保険。Clerk の要素クラスを CSS で隠し、
      * それでも押された Google ボタンは画面遷移の前に止める。
+     *
+     * ★2026-12-22 実損: iOS アプリで accounts.google.com が真っ白のまま止まった（2回目）。
+     *   ログイン画面の「Googleで続ける」は隠れていたが、Clerk の「アカウントの管理」→
+     *   「接続済みアカウント」→「アカウントを接続」の Google は別部品（cl-menuItem＋
+     *   cl-providerIcon__google）で、隠す対象から漏れていた。Google のアイコンを持つ
+     *   ボタン・メニュー項目はまとめて止める（既に接続済みの行はボタンではないので消えない）。
      */
+    var IOS_GOOGLE_BUTTON_SELECTOR = '.cl-socialButtonsBlockButton__google,.cl-socialButtonsIconButton__google';
+    var IOS_GOOGLE_ICON_SELECTOR = '.cl-providerIcon__google,.cl-providerInitialIcon__google';
+
+    function isGoogleAuthControl(target) {
+        if (!target || !target.closest) return false;
+        if (target.closest(IOS_GOOGLE_BUTTON_SELECTOR)) return true;
+        var ctl = target.closest('button,[role="menuitem"]');
+        return !!(ctl && ctl.querySelector && ctl.querySelector(IOS_GOOGLE_ICON_SELECTOR));
+    }
+
     function hideGoogleInIosShell() {
         if (document.getElementById('ye-ios-hide-google')) return;
         var st = document.createElement('style');
         st.id = 'ye-ios-hide-google';
-        st.textContent = '.cl-socialButtonsBlockButton__google,.cl-socialButtonsIconButton__google{display:none!important}';
+        st.textContent = IOS_GOOGLE_BUTTON_SELECTOR + ',button:has(.cl-providerIcon__google),[role="menuitem"]:has(.cl-providerIcon__google){display:none!important}';
         (document.head || document.documentElement).appendChild(st);
         document.addEventListener('click', function (ev) {
-            var t = ev.target;
-            var btn = t && t.closest ? t.closest('.cl-socialButtonsBlockButton__google,.cl-socialButtonsIconButton__google') : null;
-            if (!btn) return;
+            if (!isGoogleAuthControl(ev.target)) return;
             ev.preventDefault();
             ev.stopPropagation();
             alert('アプリ内では Google ログインは使えません。X（旧 Twitter）か Apple でログインしてください。');
+        }, true);
+    }
+
+    /**
+     * iOS アプリで、未ログインのまま kimito.link のログインが要るページへ行かせない。
+     *
+     * ★kimito.link は allowNavigation に入っているのでアプリの中で開く。未ログインだと
+     *   本家のログイン画面（Google ボタンあり・この auth.js の隠しが効かない）が出て、
+     *   Google を押すと外部 Safari の accounts.google.com が真っ白になる。
+     *   1分チェック（/start/）の「ランキングに参加」などがこの入口になりうる。
+     *   未ログインなら先にこのアプリのログイン（Google なし）を開く。cookie は .kimito.link で
+     *   共有されるので、ログイン後に押せば本家でもそのまま入れている。
+     */
+    function isKimitoLoginPage(href) {
+        var u;
+        try { u = new URL(href, location.href); } catch (e) { return false; }
+        if (u.hostname !== 'kimito.link' && u.hostname !== 'www.kimito.link') return false;
+        return /^\/(dashboard|sign-in|sign-up)(\/|$)/.test(u.pathname);
+    }
+
+    function guardKimitoLoginLinksInIosShell() {
+        document.addEventListener('click', function (ev) {
+            var a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
+            if (!a || !isKimitoLoginPage(a.href)) return;
+            var member = document.documentElement.getAttribute('data-auth') === 'member';
+            if (member || isSignedIn()) return;
+            ev.preventDefault();
+            ev.stopPropagation();
+            openSignIn().catch(function () {});
         }, true);
     }
 
@@ -416,6 +459,8 @@
             return true;
         }).catch(function () { return false; });
     }
+
+    if (isIosShell()) guardKimitoLoginLinksInIosShell();
 
     window.YEAuth = {
         isSignedIn: isSignedIn,

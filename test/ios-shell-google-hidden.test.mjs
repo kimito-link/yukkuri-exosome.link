@@ -65,9 +65,67 @@ test('loadUiOptions が iOS シェルで Google を外す処理と CSS の保険
   const body = extract('loadUiOptions');
   assert.match(body, /isIosShell\(\)\s*\?\s*withoutGoogleForIosShell\(opts\)/);
   assert.match(body, /hideGoogleInIosShell\(\)/);
-  assert.match(extract('hideGoogleInIosShell'), /cl-socialButtonsBlockButton__google/);
+  assert.match(extract('hideGoogleInIosShell'), /IOS_GOOGLE_BUTTON_SELECTOR/);
+  assert.match(auth, /var IOS_GOOGLE_BUTTON_SELECTOR = '[^']*cl-socialButtonsBlockButton__google/);
 });
 
 test('accounts.google.com は allowNavigation に入れない（入れても WebView では拒否される）', () => {
   assert.doesNotMatch(cap, /'[^']*google\.com'/);
+});
+
+// ★2026-12-22 実損（2回目）: ログイン画面以外の Google（アカウントの管理→アカウントを接続）と、
+//   未ログインで開く kimito.link 本家のログイン画面から、真っ白な accounts.google.com に出ていた。
+function loadGuards(href) {
+  const ctx = { URL, location: { href: href || 'https://exosome.kimito.link/start/' } };
+  vm.createContext(ctx);
+  const consts = auth.match(/var IOS_GOOGLE_BUTTON_SELECTOR = '[^']*';\s*var IOS_GOOGLE_ICON_SELECTOR = '[^']*';/);
+  assert.ok(consts, 'IOS_GOOGLE_*_SELECTOR がありません');
+  vm.runInContext(consts[0] + extract('isGoogleAuthControl') + extract('isKimitoLoginPage'), ctx);
+  return ctx;
+}
+
+// closest / querySelector だけを持つ小さな要素の代わり
+function el({ closest = {}, inner = [] } = {}) {
+  const self = {
+    closest: (sel) => {
+      for (const k of Object.keys(closest)) if (sel.includes(k)) return closest[k] === 'self' ? self : closest[k];
+      return null;
+    },
+    querySelector: (sel) => (inner.some((c) => sel.includes(c)) ? {} : null)
+  };
+  return self;
+}
+
+test('Google のアイコンを持つボタン・メニュー項目（アカウントを接続）も止める', () => {
+  const ctx = loadGuards();
+  const menuItem = el({ inner: ['cl-providerIcon__google'] });
+  assert.equal(ctx.isGoogleAuthControl(el({ closest: { 'button,[role="menuitem"]': menuItem } })), true);
+  assert.equal(ctx.isGoogleAuthControl(el({ closest: { 'cl-socialButtonsBlockButton__google': 'self' } })), true);
+  const xItem = el({ inner: ['cl-providerIcon__x'] });
+  assert.equal(ctx.isGoogleAuthControl(el({ closest: { 'button,[role="menuitem"]': xItem } })), false);
+  assert.equal(ctx.isGoogleAuthControl(el()), false);
+  assert.equal(ctx.isGoogleAuthControl(null), false);
+  assert.match(extract('hideGoogleInIosShell'), /isGoogleAuthControl\(ev\.target\)/);
+  assert.match(extract('hideGoogleInIosShell'), /:has\(\.cl-providerIcon__google\)/);
+});
+
+test('未ログインで kimito.link のログインが要るページへ行くリンクを見分ける', () => {
+  const ctx = loadGuards();
+  assert.equal(ctx.isKimitoLoginPage('https://kimito.link/dashboard/longevity/ranking/'), true);
+  assert.equal(ctx.isKimitoLoginPage('https://kimito.link/dashboard/longevity/ranking/?ref_partner=abc'), true);
+  assert.equal(ctx.isKimitoLoginPage('https://kimito.link/dashboard'), true);
+  assert.equal(ctx.isKimitoLoginPage('https://kimito.link/sign-in/'), true);
+  assert.equal(ctx.isKimitoLoginPage('https://kimito.link/'), false);
+  assert.equal(ctx.isKimitoLoginPage('https://kimito.link/partner/#clinic'), false);
+  assert.equal(ctx.isKimitoLoginPage('https://kimito.link/dashboards-faq/'), false);
+  assert.equal(ctx.isKimitoLoginPage('https://exosome.kimito.link/dashboard/'), false);
+  assert.equal(ctx.isKimitoLoginPage('/me/'), false);
+});
+
+test('iOS シェルのときだけリンクの関所を付け、未ログインならこのアプリのログインを開く', () => {
+  assert.match(auth, /if \(isIosShell\(\)\) guardKimitoLoginLinksInIosShell\(\);/);
+  const body = extract('guardKimitoLoginLinksInIosShell');
+  assert.match(body, /isKimitoLoginPage\(a\.href\)/);
+  assert.match(body, /isSignedIn\(\)/);
+  assert.match(body, /openSignIn\(\)/);
 });
