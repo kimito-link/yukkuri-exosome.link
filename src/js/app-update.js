@@ -1,57 +1,94 @@
 /**
- * 画面の更新案内。
+ * 画面の更新案内（アプリ共通ルール「新しい版が出たら更新を促す」2026-12-22）。
  *
- * Web（このサイトの新しいデプロイ）:
- *   このファイルに焼き込んだ webBuild と、no-store で取り直した /app-release.json を比べる。
- *   HTML や JS が WebView に残っていても、JSON だけ新しければ「新しいバージョンがあります」を出す。
- *   ストアの審査は不要。本番の Web を出したあと、いま入っている iOS / Android アプリにも届く
- *   （どちらも https://exosome.kimito.link を表示しているため）。
+ * 1) ストアのアプリ本体が古いとき（iOS / Android）:
+ *    「App Store（Google Play）に新しい版があります」＋何が良くなったかの一言＋ボタン1つ。
+ *    - 最新の版・一言・必須の下限は /app-release.json（shell / note / required）。
+ *    - iOS は /api/store-version（App Store の公開中の版を Apple の lookup から読む）が
+ *      その版に届いているときだけ出す＝審査中の版では出さない。
+ *    - Android は起動時に Play のアプリ内更新 API で確かめた結果（ye_play=available|none）を
+ *      TWA が起動 URL に付けてくる。none のときは出さない。ボタンはアプリ内更新を開き、
+ *      使えない端末・古い版では Google Play のページを開く。
+ *    - 版を送ってこない古いアプリ（iOS 0.2.1 まで・Android 0.2.0 まで）は
+ *      app-release.json の unreported の版とみなす。
+ *    - 「あとで」で閉じた版は、その版のあいだは二度と出さない（localStorage）。
+ *    - required より古いときだけ、閉じられない「更新が必要です」を出す。
  *
- * ストアのアプリ本体（スプラッシュや WebView のピンチ禁止など）:
- *   シェルが自分のバージョンを教えてきたときだけ比べる。
- *   iOS は次のバイナリが WKUserScript で sessionStorage に入れる。
- *   Android は次の TWA が起動 URL に ye_shell / ye_shell_ver を付ける。
- *   いま公開中の 0.2.0（iOS）はバージョンを送らないので、ストア更新の案内は出せない。
- *   その案内を出すこと自体に、次のストア申請が要る。
+ * 2) Web（このサイトの新しいデプロイ）:
+ *    このファイルに焼き込んだ webBuild と /app-release.json の webBuild を比べ、
+ *    違えば「新しいバージョンがあります」→ 再読み込み。ストアの審査は要らない。
+ *
+ * どの確認も、失敗したら何も出さずに終わる（アプリはふつうに使える）。
  */
 (function () {
     'use strict';
 
-    var YE_WEB_BUILD = '20261025.1';
+    var YE_WEB_BUILD = '20261222.1';
+    var ANDROID_PACKAGE = 'com.kimito.link.yukkuriexosome';
     var SELF = (document.currentScript && document.currentScript.src) || '';
     var ROOT = SELF.replace(/js\/app-update\.js(\?.*)?$/, '');
 
+    function ss(op, k, v) {
+        try {
+            if (op === 'get') return sessionStorage.getItem(k) || '';
+            sessionStorage.setItem(k, v);
+        } catch (e) {}
+        return '';
+    }
+
+    function ls(op, k, v) {
+        try {
+            if (op === 'get') return localStorage.getItem(k) || '';
+            localStorage.setItem(k, v);
+        } catch (e) {}
+        return '';
+    }
+
+    /** 起動 URL に乗ってきたシェルの情報を sessionStorage に移し、URL からは消す。 */
     function captureShellHint() {
         var params;
         try { params = new URLSearchParams(location.search); }
         catch (e) { return; }
         var platform = params.get('ye_shell');
         var ver = params.get('ye_shell_ver');
+        var play = params.get('ye_play');
         if (platform && ver) {
-            try {
-                sessionStorage.setItem('ye_shell', platform);
-                sessionStorage.setItem('ye_shell_ver', ver);
-            } catch (e) {}
+            ss('set', 'ye_shell', platform);
+            ss('set', 'ye_shell_ver', ver);
         }
-        if (!params.has('ye_shell') && !params.has('ye_shell_ver') && !params.has('ye_fresh')) return;
-        params.delete('ye_shell');
-        params.delete('ye_shell_ver');
-        params.delete('ye_fresh');
+        if (play === 'available' || play === 'none') ss('set', 'ye_play', play);
+        // 版を送らない古い Android アプリ（TWA）は、最初のページの referrer で分かる。
+        try {
+            if (!ss('get', 'ye_shell') && String(document.referrer).indexOf('android-app://' + ANDROID_PACKAGE) === 0) {
+                ss('set', 'ye_shell', 'android');
+            }
+        } catch (e) {}
+        var keys = ['ye_shell', 'ye_shell_ver', 'ye_fresh', 'ye_play'];
+        var had = false;
+        for (var i = 0; i < keys.length; i++) {
+            if (params.has(keys[i])) { had = true; params.delete(keys[i]); }
+        }
+        if (!had) return;
         var next = params.toString();
         try {
-            history.replaceState(null, '', location.pathname + (next ? '?' + next : '') + location.hash);
+            history.replaceState(history.state, '', location.pathname + (next ? '?' + next : '') + location.hash);
         } catch (e) {}
     }
 
-    function shellHint() {
-        try {
-            return {
-                platform: sessionStorage.getItem('ye_shell') || '',
-                version: sessionStorage.getItem('ye_shell_ver') || ''
-            };
-        } catch (e) {
-            return { platform: '', version: '' };
+    /** いま動いているストアのアプリ。ブラウザなら platform は ''。 */
+    function shellInfo() {
+        var platform = ss('get', 'ye_shell');
+        var version = ss('get', 'ye_shell_ver');
+        if (!platform) {
+            try {
+                var cap = window.Capacitor;
+                if (cap && cap.isNativePlatform && cap.isNativePlatform() && cap.getPlatform && cap.getPlatform() === 'ios') {
+                    platform = 'ios';
+                }
+            } catch (e) {}
         }
+        if (platform !== 'ios' && platform !== 'android') platform = '';
+        return { platform: platform, version: version, play: ss('get', 'ye_play') };
     }
 
     /** "1.2.3" を比較。a < b なら -1。 */
@@ -70,27 +107,82 @@
         return 0;
     }
 
+    function pick(obj, key) {
+        return obj && typeof obj === 'object' && typeof obj[key] === 'string' ? obj[key] : '';
+    }
+
+    /**
+     * ストアのアプリの案内を出すか決める（画面に触らない。テストから呼ぶ）。
+     * shell: { platform, version, play }  release: app-release.json  liveIos: App Store の公開中の版（不明なら ''）
+     * 返り値: null（出さない）か { mode: 'notice'|'required', platform, latest, note, href }
+     */
+    function decideStoreNotice(shell, release, liveIos) {
+        if (!shell || !shell.platform || !release) return null;
+        var p = shell.platform;
+        var latest = pick(release.shell, p);
+        if (!latest) return null;
+        var current = shell.version || pick(release.unreported, p);
+        if (!current) return null;
+        var required = pick(release.required, p);
+        var mustUpdate = !!required && compareVersions(current, required) < 0;
+        if (!mustUpdate && compareVersions(current, latest) >= 0) return null;
+        // 審査中の版で出さない（iOS は App Store で公開中の版がそこまで届いているか見る）
+        var need = mustUpdate ? required : latest;
+        if (p === 'ios' && (!liveIos || compareVersions(liveIos, need) < 0)) return null;
+        if (p === 'android' && shell.play === 'none' && !mustUpdate) return null;
+        var storeUrl = pick(release.storeUrl, p);
+        var href = storeUrl;
+        if (p === 'android' && shell.version) {
+            // 版を送ってくる TWA にはアプリ内更新の入口（yukkuriexosome://update）がある。
+            // 入口の無い版・端末では Chrome が browser_fallback_url（Play のページ）を開く。
+            href = 'intent://update#Intent;scheme=yukkuriexosome;package=' + ANDROID_PACKAGE +
+                ';S.browser_fallback_url=' + encodeURIComponent(storeUrl) + ';end';
+        }
+        if (!href) return null;
+        return {
+            mode: mustUpdate ? 'required' : 'notice',
+            platform: p,
+            latest: latest,
+            note: pick(release.note, p),
+            href: href
+        };
+    }
+
+    function dismissedKey(key) { return 'ye-update-dismissed:' + key; }
+
     function showBanner(opts) {
         if (document.getElementById('ye-update-banner')) return;
         var key = opts.key || 'web';
-        try {
-            if (sessionStorage.getItem('ye-update-dismissed') === key) return;
-        } catch (e) {}
+        if (!opts.required && ls('get', dismissedKey(key))) return;
         var bar = document.createElement('div');
         bar.id = 'ye-update-banner';
-        bar.className = 'ye-update';
-        bar.setAttribute('role', 'status');
+        bar.className = opts.required ? 'ye-update ye-update--required' : 'ye-update';
+        bar.setAttribute('role', opts.required ? 'alertdialog' : 'status');
+        if (opts.required) bar.setAttribute('aria-modal', 'true');
+        var body = document.createElement('div');
+        body.className = 'ye-update__body';
         var text = document.createElement('p');
         text.className = 'ye-update__text';
         text.textContent = opts.message;
-        bar.appendChild(text);
+        body.appendChild(text);
+        if (opts.note) {
+            var note = document.createElement('p');
+            note.className = 'ye-update__note';
+            note.textContent = opts.note;
+            body.appendChild(note);
+        }
+        bar.appendChild(body);
+        var actions = document.createElement('div');
+        actions.className = 'ye-update__actions';
         if (opts.href) {
             var link = document.createElement('a');
             link.className = 'ye-update__go';
             link.href = opts.href;
             link.rel = 'noopener';
-            link.textContent = 'ストアを開く';
-            bar.appendChild(link);
+            // iOS の WKWebView は apps.apple.com を中で開いてしまうので、新しい窓にして App Store アプリへ渡す
+            if (opts.newWindow) link.target = '_blank';
+            link.textContent = '更新する';
+            actions.appendChild(link);
         } else {
             var go = document.createElement('button');
             go.type = 'button';
@@ -103,17 +195,20 @@
                 url.searchParams.set('ye_fresh', String(Date.now()));
                 location.replace(url.pathname + url.search + url.hash);
             });
-            bar.appendChild(go);
+            actions.appendChild(go);
         }
-        var later = document.createElement('button');
-        later.type = 'button';
-        later.className = 'ye-update__later';
-        later.textContent = 'あとで';
-        later.addEventListener('click', function () {
-            try { sessionStorage.setItem('ye-update-dismissed', key); } catch (e) {}
-            bar.remove();
-        });
-        bar.appendChild(later);
+        if (!opts.required) {
+            var later = document.createElement('button');
+            later.type = 'button';
+            later.className = 'ye-update__later';
+            later.textContent = 'あとで';
+            later.addEventListener('click', function () {
+                ls('set', dismissedKey(key), '1');
+                bar.remove();
+            });
+            actions.appendChild(later);
+        }
+        bar.appendChild(actions);
         document.body.appendChild(bar);
     }
 
@@ -126,42 +221,49 @@
                 if (!worker) return;
                 worker.addEventListener('statechange', function () {
                     if (worker.state === 'installed' && navigator.serviceWorker.controller) {
-                        showBanner({
-                            key: 'sw',
-                            message: '新しいバージョンがあります'
-                        });
+                        showBanner({ key: 'sw:' + YE_WEB_BUILD, message: '新しいバージョンがあります' });
                     }
                 });
             });
         }).catch(function () {});
     }
 
+    function fetchJson(path) {
+        return fetch(ROOT + path, { cache: 'no-store', credentials: 'same-origin' })
+            .then(function (res) { return res.ok ? res.json() : null; })
+            .catch(function () { return null; });
+    }
+
+    function showStoreNotice(d) {
+        var storeName = d.platform === 'android' ? 'Google Play' : 'App Store';
+        showBanner({
+            key: 'shell:' + d.platform + ':' + d.latest,
+            required: d.mode === 'required',
+            message: d.mode === 'required'
+                ? 'この版のアプリは使えなくなりました。' + storeName + ' で更新してください'
+                : storeName + ' に新しい版（' + d.latest + '）があります',
+            note: d.note,
+            href: d.href,
+            newWindow: d.platform === 'ios'
+        });
+    }
+
     function checkRelease() {
         if (!ROOT) return;
-        fetch(ROOT + 'app-release.json', { cache: 'no-store', credentials: 'same-origin' })
-            .then(function (res) { return res.ok ? res.json() : null; })
-            .then(function (data) {
-                if (!data) return;
-                var hint = shellHint();
-                var shellLatest = data.shell && hint.platform ? data.shell[hint.platform] : '';
-                if (hint.version && shellLatest && compareVersions(hint.version, shellLatest) < 0) {
-                    var storeName = hint.platform === 'android' ? 'Google Play' : 'App Store';
-                    var href = (data.storeUrl && data.storeUrl[hint.platform]) || '';
-                    showBanner({
-                        key: 'shell:' + shellLatest,
-                        message: storeName + ' に新しいバージョンがあります',
-                        href: href
-                    });
-                    return;
-                }
+        fetchJson('app-release.json').then(function (data) {
+            if (!data) return;
+            var shell = shellInfo();
+            var store = shell.platform
+                ? (shell.platform === 'ios' ? fetchJson('api/store-version') : Promise.resolve(null))
+                : Promise.resolve(null);
+            return store.then(function (live) {
+                var d = decideStoreNotice(shell, data, pick(live, 'ios'));
+                if (d) { showStoreNotice(d); return; }
                 if (data.webBuild && data.webBuild !== YE_WEB_BUILD) {
-                    showBanner({
-                        key: 'web:' + data.webBuild,
-                        message: '新しいバージョンがあります'
-                    });
+                    showBanner({ key: 'web:' + data.webBuild, message: '新しいバージョンがあります' });
                 }
-            })
-            .catch(function () {});
+            });
+        }).catch(function () {});
     }
 
     captureShellHint();
@@ -173,6 +275,7 @@
 
     window.YEAppUpdate = {
         webBuild: YE_WEB_BUILD,
-        compareVersions: compareVersions
+        compareVersions: compareVersions,
+        decideStoreNotice: decideStoreNotice
     };
 })();

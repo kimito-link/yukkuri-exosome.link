@@ -1110,9 +1110,53 @@ body.app-mode .ye-update {
     bottom: calc(var(--app-tab-h, 64px) + env(safe-area-inset-bottom, 0px) + 12px);
 }
 
-.ye-update__text {
+.ye-update__body {
     flex: 1;
     min-width: 0;
+}
+
+.ye-update__text {
+    margin: 0;
+    font-weight: 700;
+}
+
+.ye-update__note {
+    margin: 2px 0 0;
+    opacity: 0.85;
+}
+
+.ye-update__actions {
+    display: flex;
+    flex-shrink: 0;
+    gap: 6px;
+}
+
+/* 更新が必須のとき（古い版では動かない・安全でないときだけ）。閉じるボタンは無い */
+.ye-update--required {
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-width: none;
+    margin: 0;
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    border-radius: 0;
+    font-size: 0.95rem;
+    background: rgb(46 38 34 / 0.96);
+    /* はじめての案内（onboarding.css の 1000）より上に出す */
+    z-index: 1100;
+}
+
+body.app-mode .ye-update--required {
+    bottom: 0;
+}
+
+.ye-update--required .ye-update__body {
+    flex: 0 0 auto;
+    max-width: 420px;
 }
 
 .ye-update__go,

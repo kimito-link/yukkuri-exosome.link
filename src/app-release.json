@@ -1,11 +1,23 @@
 {
-  "webBuild": "20261025.1",
+  "webBuild": "20261222.1",
   "shell": {
-    "ios": "0.2.0",
-    "android": "0.2.1"
+    "ios": "0.2.1",
+    "android": "0.2.0"
+  },
+  "note": {
+    "ios": "",
+    "android": ""
+  },
+  "required": {
+    "ios": "",
+    "android": ""
+  },
+  "unreported": {
+    "ios": "0.2.1",
+    "android": "0.2.0"
   },
   "storeUrl": {
-    "ios": "https://apps.apple.com/app/id6775201794",
+    "ios": "https://apps.apple.com/jp/app/id6775201794",
     "android": "https://play.google.com/store/apps/details?id=com.kimito.link.yukkuriexosome"
   }
 }

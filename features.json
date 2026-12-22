@@ -79,6 +79,16 @@
         { "file": ".github/workflows/deploy-pages.yml", "contains": "wrangler@4 pages deploy dist" },
         { "file": "package.json", "contains": "\"build:pages\"" }
       ]
+    },
+    {
+      "name": "新しい版が出たら更新を案内する（iOS・Android・Web）",
+      "anchors": [
+        { "file": "src/js/app-update.js", "contains": "function decideStoreNotice" },
+        { "file": "src/js/common.js", "contains": "bootYeAppUpdate" },
+        { "file": "functions/api/store-version.js", "contains": "itunes.apple.com/lookup" },
+        { "file": "android-twa/app/src/main/java/com/kimito/link/yukkuriexosome/UpdateActivity.java", "contains": "AppUpdateType.IMMEDIATE" }
+      ],
+      "smoke": [{ "path": "/app-release.json", "contains": "\"webBuild\"" }]
     }
   ]
 }
