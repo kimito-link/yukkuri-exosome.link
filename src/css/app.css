@@ -110,7 +110,8 @@ body.app-mode {
     font-weight: 700;
     color: #0f172a;
 }
-@media (min-width: 640px) {
+/* 範囲の書き方を読めない古い端末（iOS 16.3 以前）では、この決まりごと読み飛ばされて札が出ないだけ（崩れない）。 */
+@media (width >= 640px) {
     .app-brand__followers:not([hidden]) { display: inline-flex; }
 }
 
