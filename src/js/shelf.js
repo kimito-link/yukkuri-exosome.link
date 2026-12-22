@@ -118,10 +118,22 @@ function shelfPublicHabits(shelf) {
     return { habits: doing, best: doing.includes(s.best) ? s.best : null };
 }
 
+/**
+ * 「仲間に見せる」が送れなかったときの文言。
+ * ★未ログインを電波のせいにしない（2026-12-22 実損: Wi-Fi なのに「電波のよいところで」と出た）。
+ *   signed-out はログインへ案内する。それ以外の失敗も電波とは限らないので「少したってから」にする。
+ */
+function shelfShareFailMsg(reason, turnOn) {
+    if (reason === 'signed-out') return '仲間に見せるには、ログインしてね。';
+    return turnOn
+        ? '送れませんでした。少したってから、もう一度押してください。'
+        : '消せませんでした。少したってから、もう一度押してください（まだ見せたままです）。';
+}
+
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
         SHELF_KEY, SHELF_SHARE_KEY, SHELF_PRESETS, SHELF_LABEL_MAX, shelfEmpty, shelfNormalize, shelfAddPreset, shelfAddCustom,
-        shelfMakeDoing, shelfToggleBest, shelfRemove, shelfPublicHabits
+        shelfMakeDoing, shelfToggleBest, shelfRemove, shelfPublicHabits, shelfShareFailMsg
     };
 }
 
@@ -236,28 +248,42 @@ const ShelfScreen = {
                 ${on ? `<p class="shelf-share__now">いま見せているもの: ${pub.habits.length ? icons : 'なし（6つの習慣を「続けてる」に置くと出ます）'}</p>
                     <a class="shelf-share__link" href="https://kimito.link/dashboard/longevity/ranking/" target="_blank" rel="noopener">kimito.link で仲間の棚を見る ↗</a>` : ''}
                 ${this.shareMsg ? `<p class="shelf-share__msg" role="status">${this.esc(this.shareMsg)}</p>` : ''}
+                ${this.shareNeedsLogin ? '<button type="button" class="btn btn--primary shelf-share__login" id="shelf-share-login">ログインする</button>' : ''}
             </div>
             <p class="shelf-note">${on ? '棚はこの端末に保存されます。見せる分だけを kimito.link に送っています。' : '棚はこの端末の中だけに保存され、外には送りません。'}</p>
         `;
     },
 
-    /** 見せる分を送る。送れなければ false。 */
+    shareNeedsLogin: false,
+
+    signedIn() { return typeof YEAuth !== 'undefined' && YEAuth.isSignedIn(); },
+
+    /** 見せる分を送る。{ ok, reason }（reason: 'signed-out' | 'failed'）。 */
     pushShare(shelf) {
-        if (typeof YESync === 'undefined' || !YESync.pushShelf) return Promise.resolve(false);
-        return YESync.pushShelf(shelf).then(r => !!(r && r.ok));
+        if (typeof YESync === 'undefined' || !YESync.pushShelf) return Promise.resolve({ ok: false, reason: 'failed' });
+        return YESync.pushShelf(shelf).then(r => (r && r.ok) ? { ok: true } : { ok: false, reason: (r && r.reason) || 'failed' });
     },
 
     toggleShare() {
         const turnOn = !this.sharing();
+        // ゲストの3日間は棚を使えるが、見せる先は kimito.link のアカウントなので送れない。送る前にログインへ案内する。
+        if (!this.signedIn()) {
+            this.shareMsg = shelfShareFailMsg('signed-out', turnOn);
+            this.shareNeedsLogin = true;
+            this.render();
+            return;
+        }
         const payload = turnOn ? shelfPublicHabits(this.load()) : { habits: [], best: null };
         this.shareMsg = '送っています…';
+        this.shareNeedsLogin = false;
         this.render();
-        this.pushShare(payload).then(ok => {
-            if (ok) {
+        this.pushShare(payload).then(r => {
+            if (r.ok) {
                 YEStorage.set(SHELF_SHARE_KEY, turnOn);
                 this.shareMsg = turnOn ? 'ランキングで見せるようにしました。' : '見せるのをやめて、kimito.link から消しました。';
             } else {
-                this.shareMsg = turnOn ? '送れませんでした。電波のよいところで、もう一度押してください。' : '消せませんでした。電波のよいところで、もう一度押してください（まだ見せたままです）。';
+                this.shareMsg = shelfShareFailMsg(r.reason, turnOn);
+                this.shareNeedsLogin = r.reason === 'signed-out';
             }
             this.render();
         });
@@ -283,12 +309,13 @@ const ShelfScreen = {
         const next = fn(this.load(), new Date());
         if (this.save(next) === false) return;
         this.shareMsg = '';
+        this.shareNeedsLogin = false;
         this.render();
         // 見せている人は、見せる分が変わったときだけ送り直す（失敗しても棚は端末にある。次の変更で送る）
         const after = shelfPublicHabits(next);
         if (this.sharing() && JSON.stringify(before) !== JSON.stringify(after)) {
-            this.pushShare(after).then(ok => {
-                if (!ok) { this.shareMsg = 'kimito.link に送れませんでした。次に棚を変えたときに送ります。'; this.render(); }
+            this.pushShare(after).then(r => {
+                if (!r.ok) { this.shareMsg = 'kimito.link に送れませんでした。次に棚を変えたときに送ります。'; this.render(); }
             });
         }
     },
@@ -304,6 +331,10 @@ const ShelfScreen = {
         root.querySelectorAll('[data-remove]').forEach(b => b.addEventListener('click', () => this.update(s => shelfRemove(s, b.dataset.remove))));
         const share = document.getElementById('shelf-share');
         if (share) share.addEventListener('click', () => this.toggleShare());
+        const shareLogin = document.getElementById('shelf-share-login');
+        if (shareLogin) shareLogin.addEventListener('click', () => {
+            if (typeof YEAuth !== 'undefined' && YEAuth.openSignIn) YEAuth.openSignIn().catch(() => {});
+        });
         const form = document.getElementById('shelf-form');
         form.addEventListener('submit', (e) => {
             e.preventDefault();
