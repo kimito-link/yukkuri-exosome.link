@@ -74,7 +74,7 @@
     font-size: 0.82rem; line-height: 1.6; white-space: pre-line;
 }
 
-@media (min-width: 720px) {
+@media (min-width: 720px) { /* slop-ok: iOS 15 対象で Safari 16.4 未満は範囲の書き方を読めないため */
     .st-goal__char { width: 80px; height: 80px; }
     .st-card, .st-guide { max-width: 640px; margin-left: auto; margin-right: auto; }
     .st-goals { grid-template-columns: repeat(4, 1fr); }
