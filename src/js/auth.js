@@ -405,6 +405,17 @@
     }
 
     /**
+     * ログイン中の人の Clerk のユーザーID（記録の持ち主の印に使う。sync.js）。
+     * 未ログイン・読み込み失敗時は null。
+     * @returns {Promise<string|null>}
+     */
+    function getUserId() {
+        return loadClerk().then(function (Clerk) {
+            return (Clerk && Clerk.user && Clerk.user.id) ? String(Clerk.user.id) : null;
+        }).catch(function () { return null; });
+    }
+
+    /**
      * Clerk 公式の UserButton を要素にマウントする（アカウント表示＋メニュー）。
      * ★車輪の再発明をしない。すれ違ひ通信・kimito.link と同じ Clerk 標準の UserButton を使う。
      *   アバターを押すと「アカウントの管理 / サインアウト / アカウントの追加」が Clerk 純正で出る。
@@ -469,6 +480,7 @@
         signOut: signOut,
         getSyncToken: getSyncToken,
         getUser: getUser,
+        getUserId: getUserId,
         mountUserButton: mountUserButton,
         _loadClerk: loadClerk // フェーズ0.5の疎通検証で直接呼べるように公開
     };

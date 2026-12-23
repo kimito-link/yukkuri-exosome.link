@@ -104,10 +104,15 @@
         // 裏で実セッションを確かめる。切れていればトースト＋guestへ（リダイレクトしない）。
         YEAuth.ensureSession().then(function (ok) {
             if (ok) {
-                if (window.YESync && YESync.sync) YESync.sync().catch(function () {});
-                // kimito.link のダッシュボードに出す利用サマリ（パスポート）を送る。
+                // ★同期で記録の持ち主を今の人に合わせてから、利用サマリ（パスポート）を送る（2026-12-23）。
+                //   並べて走らせると、前の人の記録の日数が今の人のダッシュボードに出る。
                 // ★待たない・失敗しても画面に出さない。本業（記録）を巻き添えにしない。
-                if (window.YESync && YESync.pushHubSummary) YESync.pushHubSummary().catch(function () {});
+                var syncDone = (window.YESync && YESync.sync) ? YESync.sync() : Promise.resolve(null);
+                syncDone.catch(function () { return null; }).then(function (result) {
+                    // 前の人の記録を預かりへ移した・自分の記録を戻したときは、画面を今の人の記録で描き直す。
+                    if (result && result.switched) { location.reload(); return; }
+                    if (window.YESync && YESync.pushHubSummary) YESync.pushHubSummary().catch(function () {});
+                });
             } else {
                 setMode('guest');
                 showSessionExpiredToast();
