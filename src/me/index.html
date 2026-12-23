@@ -52,6 +52,68 @@
             font-weight: 700;
             margin-bottom: 4px;
         }
+        .me-profile__person {
+            display: block;
+            color: inherit;
+            text-decoration: none;
+            margin-bottom: 8px;
+        }
+        .me-profile__person--link {
+            border-radius: 16px;
+            padding: 4px 0;
+        }
+        .me-profile__person--link:hover,
+        .me-profile__person--link:focus-visible {
+            background: rgb(255 255 255 / 0.7);
+        }
+        .me-profile__img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+        .me-profile__meta {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 2px 10px;
+            font-size: 0.85rem;
+            color: var(--color-text-muted);
+        }
+        .me-profile__followers {
+            font-variant-numeric: tabular-nums;
+        }
+        .me-profile__bio {
+            margin: 6px 0 0;
+            font-size: 0.85rem;
+            color: var(--color-text-muted);
+            overflow-wrap: anywhere;
+        }
+        .me-profile__pitch {
+            margin-top: 10px;
+            padding: 10px 12px;
+            border: 1px solid var(--color-border, rgb(0 0 0 / 0.12));
+            border-radius: 8px;
+            text-align: left;
+        }
+        .me-profile__pitch-head {
+            margin: 0 0 4px;
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+        .me-profile__pitch-list {
+            margin: 0;
+            padding-left: 1.2em;
+            font-size: 0.85rem;
+            line-height: 1.6;
+        }
+        .me-profile__create {
+            display: inline-block;
+            margin-top: 6px;
+            font-size: 0.85rem;
+            color: var(--color-text);
+            text-decoration: underline;
+        }
         .me-profile__title {
             display: inline-block;
             padding: 4px 12px;
@@ -161,8 +223,9 @@
     <script defer src="../js/app.js"></script>
     <script defer src="../js/onboarding.js"></script>
     <script defer src="../js/sync.js"></script>
-    <script defer src="../js/me.js"></script>
+    <script defer src="../js/person-link.js"></script>
     <script defer src="../js/kimito-passport.js"></script>
+    <script defer src="../js/me.js"></script>
     <script>document.addEventListener('DOMContentLoaded', function () { injectAppShell('me', 1); });</script>
 </body>
 </html>

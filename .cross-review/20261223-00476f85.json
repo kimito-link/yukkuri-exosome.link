@@ -1,0 +1,74 @@
+{
+  "reviewedSha": "00476f85a3cee5bccad4c0e76cd3b579b315b0e8",
+  "base": "32929189b6c65e9c72ad8b6d76bd1a4211dd2864",
+  "at": "2026-12-23T10:39:11+00:00",
+  "fixedBy": "claude",
+  "what": "マイページの自分の札に X のアイコン・名前・@ID・フォロワー数を出し、札を押すと自分の X が開くようにした。部品 src/js/person-link.js（キット templates/person-chip の素の JS 版）、auth.js の getUser に xUsername と followers（publicMetadata.followersBaseline を KimitoPassport.readFollowers で読むだけ）を足した。見張り scripts/check-person-display.mjs を写した",
+  "why": "りんく 2026-12-23「人を出すところは全部、アイコン・アカウント名・@ID・フォロワー数をセットで出す。押すと、その人のアカウントに直接飛べるようにする」",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    "scripts/check-person-display.mjs",
+    "scripts/lib/person-display-check.mjs",
+    "src/js/auth.js",
+    "src/js/me.js",
+    "src/js/person-link.js",
+    "src/me/index.html",
+    "test/person-link.test.mjs"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "model": "gemini-4-neon-high",
+      "seconds": 282,
+      "log": "C:\\Users\\info\\AppData\\Local\\llm-proxy\\runs\\20261223-193031-review-neon.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "test/person-link.test.mjs",
+          "line": 54,
+          "reason": "`new URL('..', import.meta.url).pathname` をそのまま `personDisplayReport` に渡しているため、Windows では先頭スラッシュ付きの `/C:/...` になり、全 OS でも空白や日本語を含むパスがパーセントエンコードされたまま残る。`collectSources` 内の `fs.readdirSync` が `ENOENT` で失敗して空結果を返し `status` が `skip` になってテストが落ちるため、他のテスト（`test/no-ai-slop.test.mjs:11` 等）と同様に `fileURLToPath(new URL('..', import.meta.url))` を使う必要がある。",
+          "handled": "直した: fileURLToPath(new URL('..', import.meta.url)) に替えた（他の試験と同じ）。日本語や空白を含むパス・Windows でもリポを読める"
+        },
+        {
+          "severity": "中",
+          "file": "src/me/index.html",
+          "line": 197,
+          "reason": "`<script defer src=\"../js/kimito-passport.js\">` が `../js/me.js`（196行目）より後ろに置かれている。`me.js` は実行直後に `YEAuth.getUser()`（`src/js/me.js:251`）を呼び、`auth.js` はその中で `window.KimitoPassport.readFollowers(u.publicMetadata)`（`src/js/auth.js:415-416`）を参照するため、`window.Clerk` が既に存在してマイクロタスクで即解決するケースなど `kimito-passport.js` 実行前に解決すると `window.KimitoPassport` が未定義のまま `followers` が黙って `null` になる。`person-link.js` と同様に `kimito-passport.js` も `me.js` より前に読み込むべき。",
+          "handled": "直した: kimito-passport.js を me.js より前に読むようにし、試験に読み込み順の確認を足した（getUser が先に解決しても readFollowers がある）"
+        },
+        {
+          "severity": "中",
+          "file": "scripts/lib/person-display-check.mjs",
+          "line": 130,
+          "reason": "`collectSources` がルートディレクトリ自体の `fs.readdirSync(dir)` の失敗も `catch { return; }` で握りつぶすため、存在しないパスや不正なパスを渡しても空の `{ sources: [], tests: [] }` が返り、`checkPersonDisplay` が `skip`（終了コード 0）を返して検査通過扱いになる。ルートディレクトリの読み取り失敗は明示的にエラーにすべき。",
+          "handled": "見送り: scripts/lib/person-display-check.mjs はキット web-ios-android templates/scripts の写しで、各リポは中身を変えない決まり（README「2つを同じ並びで写す」）。キット側で直すべき指摘としてりんくに報告する。このリポの試験は status が ok であることを求めているので、読めずに skip になれば試験が赤になる"
+        },
+        {
+          "severity": "低",
+          "file": "scripts/lib/person-display-check.mjs",
+          "line": 39,
+          "reason": "`SRC_EXT`（118行目）では `.cjs`・`.kt`・`.java`・`.swift` を収集しているのに `UI_PATH_RE`（39行目）はそれらを含まないため、83行目と72行目のフィルタで弾かれてネイティブ側ファイルや `.cjs` 内の X プロフィール URL 直書きが一切検査されない（逆に `UI_PATH_RE` にある `.astro`・`.htm` は `SRC_EXT` から漏れている）。",
+          "handled": "見送り: 上と同じくキットの写し。このリポは .js/.html だけでネイティブのソースや .cjs の画面は無いので、今の判定で漏れは無い"
+        }
+      ]
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 5,
+      "log": "C:\\Users\\info\\AppData\\Local\\llm-proxy\\runs\\20261223-193031-review-codex.log",
+      "status": "unavailable",
+      "reason": "rc=1 Your workspace is out of credits. Add credits to continue."
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 518,
+      "log": "C:\\Users\\info\\AppData\\Local\\llm-proxy\\runs\\20261223-193031-review-grok.log",
+      "status": "unavailable",
+      "reason": "答えが決まった形 ([重さ] ファイル:行 — 理由 / 指摘なし) で返らなかった（生の回答では neon の1つ目と同じ指摘を[低]で挙げ、ログイン・支払い・アプリ内の開き方に壊れる箇所は無いと書いていた）"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
