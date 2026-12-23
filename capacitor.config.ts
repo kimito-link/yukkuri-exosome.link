@@ -65,7 +65,14 @@ const config: CapacitorConfig = {
       'exosome.kimito.link',
       '*.exosome.kimito.link',
       'kimito.link',
-      '*.kimito.link',        // ← clerk.kimito.link（Clerk Frontend API）を含む
+      // ★2026-12-23 全アプリ点検: '*.kimito.link' をやめ、ログインに要る行き先だけにした。
+      //   Capacitor はホスト名が合えば WebView 内で開くので、ワイルドカードだと姉妹サービス
+      //   （surechigai./doin./voice.kimito.link）の Web 版がこのアプリの中に出て、
+      //   エクソソームのタブも戻る手段も無い画面に閉じ込められていた。一覧に無い行き先は
+      //   iOS は Safari、Android はそのアプリかブラウザで開く。
+      'www.kimito.link',
+      'clerk.kimito.link',    // Clerk Frontend API
+      'accounts.kimito.link', // Clerk のアカウント画面
       'x.com',
       '*.x.com',
       'twitter.com',
