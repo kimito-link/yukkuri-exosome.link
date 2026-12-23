@@ -1,0 +1,42 @@
+{
+  "reviewedSha": "e8477c4ac6560c13c8b0a6ae000c74a59cb80ecf",
+  "base": "32929189b6c65e9c72ad8b6d76bd1a4211dd2864",
+  "at": "2026-12-23T11:41:38+00:00",
+  "fixedBy": "claude",
+  "what": "マイページのアカウント欄の文を『はじめの3日間はログインなしで記録できる』に合わせた（today.js はコメントだけ）",
+  "why": "ゲストは3日間ログインなしで記録OK（PR #94）と文言が食い違っていた",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".cross-review/20261223-9c4b59e2.json",
+    "src/js/me.js",
+    "src/js/today.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "model": "gemini-4-neon-high",
+      "seconds": 306,
+      "log": "C:\\Users\\info\\AppData\\Local\\llm-proxy\\runs\\20261223-203045-review-neon.log",
+      "status": "ran",
+      "findings": []
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 332,
+      "log": "C:\\Users\\info\\AppData\\Local\\llm-proxy\\runs\\20261223-203045-review-codex.log",
+      "status": "unavailable",
+      "reason": "クレジット切れ（ログ: \"Your workspace is out of credits\"）。レビューは1行も走っていない。ツールは violated と付けたが、レビュー中に私（Claude）が元の作業フォルダで別ファイルを git checkout したため・同じリポの他の worktree が ref を動かしたためと見られる"
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 596,
+      "log": "C:\\Users\\info\\AppData\\Local\\llm-proxy\\runs\\20261223-203045-review-grok.log",
+      "status": "violated",
+      "reason": "読むだけの約束を破って写しか元のリポのファイル・ref を変えた。ただしログの結論は「指摘なし」。前後比較の差は、レビュー中に私（Claude）が元の作業フォルダで docs/RELEASE-LOGIN-CHECK.md を git checkout したこと・同じリポの他 worktree の ref 変化によると見られ、grok 自身の書き込みはログに無い。指摘は数えない扱いのまま"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)",
+  "handled": "指摘なし（neon が指摘0件）。直すもの・見送るものは無い"
+}
