@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import { personDisplayReport } from '../scripts/check-person-display.mjs';
 
 const require = createRequire(import.meta.url);
@@ -45,12 +46,13 @@ test('マイページの自分の札は部品で組み、@ID・フォロワー�
     assert.match(me, /if \(card\.followersLabel\)/, '数が分からないときは欄ごと出さない');
     const html = fs.readFileSync(new URL('../src/me/index.html', import.meta.url), 'utf8');
     assert.ok(html.indexOf('js/person-link.js') < html.indexOf('js/me.js'), 'person-link.js を me.js より先に読む');
+    assert.ok(html.indexOf('js/kimito-passport.js') < html.indexOf('js/me.js'), 'フォロワー数を読む kimito-passport.js も me.js より先に読む');
     const auth = fs.readFileSync(new URL('../src/js/auth.js', import.meta.url), 'utf8');
     assert.match(auth, /xUsername: xUsernameOf\(u\)/);
     assert.match(auth, /readFollowers\(u\.publicMetadata\)/, 'フォロワー数は本家が残した数だけ読む');
 });
 
 test('リポ全体: X のプロフィールの URL を部品の外で組んでいない（check-person-display）', () => {
-    const r = personDisplayReport(new URL('..', import.meta.url).pathname);
+    const r = personDisplayReport(fileURLToPath(new URL('..', import.meta.url)));
     assert.equal(r.status, 'ok', r.detail);
 });
