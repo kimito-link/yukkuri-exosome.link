@@ -393,6 +393,9 @@ function injectAppShell(activeTab = 'today', depth = 0) {
     //   描くのは js/kimito-dashboard-link.js（kit templates/web/auth-mode/ のバイト一致コピー）。
     //   ログイン中だけ <a> を描き、未ログインは空のまま。member-only は <head> の
     //   data-auth 確定スニペット＋ style.css の規約でペイント前から隠れる。
+    // ★アプリの中（yeIsAppShell）では置かない（2026-12-23）。kimito.link は allowNavigation に
+    //   あるのでアプリの中で本家が開き、iPhone には戻るボタンが無く帰れなかった。
+    //   アカウントの管理は右の UserButton とマイページの「アカウントの管理」がアプリ内で開く。
     const brandEl = document.createElement('header');
     brandEl.className = 'app-brand';
     brandEl.innerHTML = `
@@ -402,9 +405,9 @@ function injectAppShell(activeTab = 'today', depth = 0) {
             <span class="app-brand__combo-name">ゆっくりエクソソーム</span>
         </a>
         <button type="button" class="guest-only app-brand__login" id="app-brand-login">ログイン</button>
-        <span class="member-only app-brand__dashboard-link" data-kimito-dashboard-link
+        ${yeIsAppShell() ? '' : `<span class="member-only app-brand__dashboard-link" data-kimito-dashboard-link
               data-kimito-dashboard-label="マイページ"
-              data-kimito-dashboard-class="app-brand__dashboard-link-anchor"></span>
+              data-kimito-dashboard-class="app-brand__dashboard-link-anchor"></span>`}
         <!-- X のフォロワー数。本家が共通アカウントに残した値を読むだけ（X は読まない）。姉妹サービスの帯と同じ小さい丸い札。
              スマホの幅では帯に入りきらないので出さない（css/app.css。マイページの「あなたのページ」には出る）。 -->
         <span class="member-only app-brand__followers" id="app-brand-followers" hidden></span>

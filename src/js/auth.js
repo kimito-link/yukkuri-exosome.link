@@ -473,8 +473,23 @@
 
     if (isIosShell()) guardKimitoLoginLinksInIosShell();
 
+    /**
+     * アカウントの管理を Clerk 純正の画面でアプリの中に開く。
+     * ★2026-12-23: アプリでは kimito.link/dashboard/ へのリンクが Safari に出ていた。
+     * UserButton の「アカウントの管理」と同じ画面なので、外へ出ずに済む。
+     */
+    function openUserProfile() {
+        return loadClerk().then(function (Clerk) {
+            if (!Clerk || !Clerk.user || typeof Clerk.openUserProfile !== 'function') return false;
+            watchClerk(Clerk);
+            Clerk.openUserProfile();
+            return true;
+        });
+    }
+
     window.YEAuth = {
         isSignedIn: isSignedIn,
+        openUserProfile: openUserProfile,
         ensureSession: ensureSession,
         openSignIn: openSignIn,
         signOut: signOut,

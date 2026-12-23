@@ -21,6 +21,9 @@
         return 'エクソソーム入門者';
     })();
 
+    // アプリの中では kimito.link へのリンクが Safari に出るので、アカウントの管理は Clerk の画面をアプリ内で開く。
+    const inAppShell = typeof yeIsAppShell === 'function' && yeIsAppShell();
+
     const html = `
         <div class="app-screen">
             <header class="today-greeting">
@@ -46,11 +49,17 @@
                     <div class="me-list__label" id="account-label">ログインしていません</div>
                     <div class="me-list__arrow" id="account-arrow">ログイン</div>
                 </div>
+                ${inAppShell ? `
+                <button type="button" class="me-list__item me-list__item--button member-only" id="account-manage">
+                    <div class="me-list__icon">⚙️</div>
+                    <div class="me-list__label">アカウントの管理</div>
+                    <div class="me-list__arrow">›</div>
+                </button>` : `
                 <a href="https://kimito.link/dashboard/" target="_blank" rel="noopener" class="me-list__item member-only">
                     <div class="me-list__icon">⚙️</div>
                     <div class="me-list__label">kimito.link マイページでアカウント管理</div>
                     <div class="me-list__arrow">↗</div>
-                </a>
+                </a>`}
             </div>
             <p style="font-size:.72rem; color:var(--color-text-muted); margin:6px 2px 16px; line-height:1.6;">
                 記録を保存するには kimito.link の共通アカウントでログインします。同じIDで、すれ違ひ通信など kimito.link のアプリにも入れます。
@@ -239,6 +248,14 @@
                 if (user) showMember(user);
                 else showGuest();
             }).catch(() => showGuest());
+        }
+        const accountManage = document.getElementById('account-manage');
+        if (accountManage) {
+            accountManage.addEventListener('click', () => {
+                YEAuth.openUserProfile().then((opened) => {
+                    if (!opened) App.showToast('ログイン状態を確認できませんでした。もう一度お試しください', '⚠️');
+                }).catch(() => App.showToast('通信できませんでした。電波のよい所でもう一度お試しください', '⚠️'));
+            });
         }
         accountRow.addEventListener('click', () => {
             if (accountRow.dataset.signedIn === '1') {
