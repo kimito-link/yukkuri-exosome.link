@@ -142,3 +142,6 @@ if (!pbx.includes('YeBridgeViewController.swift')) {
 }
 
 console.log(`[patch-ios-webview] patched ${root}`);
+
+// 共有 URL でアプリの同じ画面を開くための Associated Domains も、CI が必ず通るこの手順で足す。
+await import('./patch-ios-entitlements.mjs');
