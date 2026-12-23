@@ -1,0 +1,19 @@
+{
+  "reviewedSha": "9c4b59e264ae6a707b2884c191e1f347fa5c8710",
+  "base": "32929189b6c65e9c72ad8b6d76bd1a4211dd2864",
+  "at": "2026-12-23T10:25:51+00:00",
+  "fixedBy": "claude",
+  "what": "マイページのアカウント欄の文を「はじめの3日間はログインなしで記録できる」に合わせた（today.js はコメントだけ）",
+  "why": "りんく 2026-12-20 決定（ゲストは3日間ログインなしで記録OK・PR #94）と文言が食い違っていた",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    "src/js/me.js",
+    "src/js/today.js"
+  ],
+  "reviewers": [
+    { "name": "neon", "status": "unavailable", "reason": "この環境に Antigravity (agy) が無い" },
+    { "name": "codex", "status": "unavailable", "reason": "この環境に Codex CLI が無い" },
+    { "name": "grok", "status": "unavailable", "reason": "この環境に Grok Build が無い" }
+  ],
+  "note": "文言1か所とコメント1か所の変更で、動き（判定・保存）は変えていない。別 AI のレビューはこの環境で動かせなかった"
+}
