@@ -287,7 +287,9 @@ test('必須の案内は、先に出ていたふつうの案内を置きかえ�
   const src = read('src/js/app-update.js');
   assert.match(src, /if \(!opts\.required \|\| \/ye-update--required\/\.test\(existing\.className\)\) return false;\s*existing\.remove\(\);/);
   const upd = read('android-twa/app/src/main/java/com/kimito/link/yukkuriexosome/UpdateActivity.java');
-  assert.match(upd, /if \(savedInstanceState != null\) return;/);
+  // 更新の画面を開いたあとの作り直しだけ待つ。確認の途中なら確かめ直す（2026-12-24 grok の指摘）
+  assert.match(upd, /savedInstanceState != null && savedInstanceState\.getBoolean\(STATE_FLOW_STARTED, false\)/);
+  assert.match(upd, /outState\.putBoolean\(STATE_FLOW_STARTED, flowStarted\)/);
   assert.match(upd, /RESULT_IN_APP_UPDATE_FAILED/);
   assert.match(read('android-twa/app/src/main/java/com/kimito/link/yukkuriexosome/LauncherActivity.java'), /removeCallbacks\(launchOnTimeout\)/);
   assert.match(read('.github/workflows/deploy-pages.yml'), /- "functions\/\*\*"/);

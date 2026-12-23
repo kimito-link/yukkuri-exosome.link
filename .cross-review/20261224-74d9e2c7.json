@@ -1,0 +1,49 @@
+{
+  "reviewedSha": "74d9e2c7db14b60ac2b272071340c05f31dbd9e3",
+  "base": "0a7ed5728790031f0c50a11150ba11366ec8e0b1",
+  "at": "2026-12-23T23:19:18+00:00",
+  "fixedBy": "claude",
+  "what": "アプリ内で新しい版の更新を案内する。app-update.js（ストアの古い版に案内・あとで・必須）、Pages Function functions/api/store-version.js（App Store の公開版を Apple lookup で読む）、Android TWA の LauncherActivity（起動前に Play のアプリ内更新 API を見る）と UpdateActivity（yukkuri-exosome://update → 即時更新、だめなら Play）。加えて別AIレビューの指摘の直し（必須の案内を Play 未配信の端末で出さない、UpdateActivity の作り直し・失敗、deploy-pages の functions/** 追加）",
+  "why": "アプリ共通ルール『新しい版が出たら更新を促す』（審査中の版で出さない・確認に失敗してもアプリはふつうに使える）を入れるため",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".cross-review/20261223-1ae7e740.json",
+    ".github/workflows/android-build-check.yml",
+    ".github/workflows/deploy-pages.yml",
+    "android-twa/app/build.gradle",
+    "android-twa/app/src/main/AndroidManifest.xml",
+    "android-twa/app/src/main/java/com/kimito/link/yukkuriexosome/LauncherActivity.java",
+    "android-twa/app/src/main/java/com/kimito/link/yukkuriexosome/UpdateActivity.java",
+    "features.json",
+    "functions/api/store-version.js",
+    "release-notes/README.md",
+    "src/app-release.json",
+    "src/css/style.css",
+    "src/js/app-update.js",
+    "test/app-login-update-viewport.test.mjs",
+    "test/app-update-notice.test.mjs"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 130h20m)"
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 604,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "android-twa/app/src/main/java/com/kimito/link/yukkuriexosome/UpdateActivity.java",
+          "line": 33,
+          "reason": "`savedInstanceState != null` で return するだけで `finish()` しない。`getAppUpdateInfo` の途中で作り直されると、破棄された側は 47行で何もせず、新しい側は更新を始め直さない。中身の無い半透明の Activity が残り、背面のログイン画面などを押せない。",
+          "handled": "直した: コードで確かめたとおり、確認の途中で作り直すと前の側は isDestroyed で何もせず空の画面が残る。Play の更新画面を開いたかを onSaveInstanceState に残し、開いたあとの作り直しだけ結果を待つ。確認の途中なら最初から確かめ直す"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

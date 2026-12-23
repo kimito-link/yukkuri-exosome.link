@@ -24,13 +24,20 @@ import com.google.android.play.core.install.model.UpdateAvailability;
 public class UpdateActivity extends Activity {
 
     private static final int REQUEST_UPDATE = 7301;
+    private static final String STATE_FLOW_STARTED = "ye_update_flow_started";
     private AppUpdateManager manager;
+    /** Play の更新画面を開いたか。開いたあとに作り直されたら、結果（onActivityResult）を待つだけにする。 */
+    private boolean flowStarted = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // 回転などで作り直されたときは、すでに始めた更新の結果（onActivityResult）を待つだけにする
-        if (savedInstanceState != null) return;
+        // 回転などで作り直されたとき: 更新の画面をもう開いていたら結果を待つだけ。
+        // 確認の途中で作り直されたときは、前の確認は捨てられているので最初から確かめ直す（空の画面を残さない）。
+        if (savedInstanceState != null && savedInstanceState.getBoolean(STATE_FLOW_STARTED, false)) {
+            flowStarted = true;
+            return;
+        }
         try {
             manager = AppUpdateManagerFactory.create(getApplicationContext());
             manager.getAppUpdateInfo()
@@ -59,10 +66,17 @@ public class UpdateActivity extends Activity {
                     this,
                     AppUpdateOptions.newBuilder(AppUpdateType.IMMEDIATE).build(),
                     REQUEST_UPDATE);
-            if (!started) openStoreAndFinish();
+            if (started) flowStarted = true;
+            else openStoreAndFinish();
         } catch (Exception e) {
             openStoreAndFinish();
         }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean(STATE_FLOW_STARTED, flowStarted);
     }
 
     @Override
