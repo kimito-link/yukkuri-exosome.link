@@ -388,7 +388,8 @@ function renderMePerson(user) {
         iconUrl: user.imageUrl,
         name: user.name,
         username: user.xUsername,
-        followers: user.followers
+        followers: user.followers,
+        bio: user.bio
     };
     // ★答えが来るまでは本人扱いにしない（「ページを作る」が出てから消えるのを避ける）。聞けなければそのまま。
     drawMePerson(PL.personCard(base), PL);
@@ -444,20 +445,42 @@ function drawMePerson(card, PL) {
     followers.textContent = card.followersLabel;
     meta.appendChild(followers);
     el.appendChild(meta);
+    if (card.bio) {
+        const bio = document.createElement('p');
+        bio.className = 'me-profile__bio';
+        bio.textContent = card.bio;
+        el.appendChild(bio);
+    }
 
     if (card.createPage && PL.detectShell() === 'web') {
+        // ページが無い本人にだけ、作るメリットと「kimito.link でページを作る」（押したら作る画面へ行くだけ）。
+        const pitch = document.createElement('div');
+        pitch.className = 'me-profile__pitch';
+        const head = document.createElement('p');
+        head.className = 'me-profile__pitch-head';
+        head.textContent = PL.KIMITO_PAGE_PITCH.heading;
+        pitch.appendChild(head);
+        const list = document.createElement('ul');
+        list.className = 'me-profile__pitch-list';
+        PL.KIMITO_PAGE_PITCH.points.forEach((t) => {
+            const li = document.createElement('li');
+            li.textContent = t;
+            list.appendChild(li);
+        });
+        pitch.appendChild(list);
         const create = document.createElement('a');
         create.className = 'me-profile__create';
-        create.href = 'https://kimito.link/dashboard/';
+        create.href = PL.KIMITO_CREATE_PAGE_HREF;
         create.target = '_blank';
         create.rel = 'noopener';
-        create.textContent = 'kimito.link でページを作る';
+        create.textContent = PL.KIMITO_CREATE_PAGE_LABEL;
+        pitch.appendChild(create);
         const wrap = document.createElement('div');
         wrap.id = 'me-person';
         wrap.className = 'me-profile__person';
         wrap.appendChild(el);
         el.removeAttribute('id');
-        wrap.appendChild(create);
+        wrap.appendChild(pitch);
         box.replaceWith(wrap);
         return;
     }
