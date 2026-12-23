@@ -373,10 +373,17 @@ if (YEStorage.get('notif_enabled', false)) {
 }
 
 /**
- * マイページの自分の札（アイコン・名前・@ID・フォロワー数）。札そのものを自分の X へのリンクにする。
- * ★X 連携が無い人は今までどおり（🧬 と名前だけ、リンクにしない）。フォロワー数が分からないときは数の欄を出さない。
+ * マイページの自分の札（アイコン・名前・@ID・フォロワー数）。
+ * ★りんく 2026-12-23「押すと、その人の kimito.link のプロフィールページを開く。X などへは、そのページから飛ぶ。
+ *   いきなり X へは飛ばさない」「公開ページがまだ無い人は、アプリの中のプロフィール画面を出す。本人にだけ
+ *   『kimito.link でページを作る』を見せる。本人の操作なしに、ページを作ったり公開したりしない」
+ *   「フォロワー数が無いときは『フォロワー未取得』と出す」。
+ *   → 公開ページがあれば札そのものをそのページへのリンクに。無い・下書きなら、このマイページがアプリの中の
+ *     プロフィール画面なので札は押せない形のまま、下に「kimito.link でページを作る」（本家の設定画面を開くだけ）。
  * ★innerHTML は使わず要素を組む（名前・アイコンの URL は本人の X の値なので文字として入れる）。
  */
+const ME_FOLLOWERS_UNKNOWN = 'フォロワー未取得';
+
 function renderMePerson(user) {
     const box = document.getElementById('me-person');
     const PL = window.YEPersonLink;
@@ -386,16 +393,19 @@ function renderMePerson(user) {
         name: user.name,
         username: user.xUsername,
         followers: user.followers
-    }, PL.detectShell());
-    if (!card.href) return;
+    });
+    const page = user.kimitoPage || null;
+    const pageUrl = page && page.state === 'public' && /^https:\/\/kimito\.link\//.test(page.url || '') ? page.url : null;
 
-    const link = document.createElement('a');
-    link.className = 'me-profile__person me-profile__person--link';
-    link.id = 'me-person';
-    link.href = card.href;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    if (card.ariaLabel) link.setAttribute('aria-label', card.ariaLabel);
+    const person = document.createElement(pageUrl ? 'a' : 'div');
+    person.className = 'me-profile__person' + (pageUrl ? ' me-profile__person--link' : '');
+    person.id = 'me-person';
+    if (pageUrl) {
+        person.href = pageUrl;
+        person.target = '_blank';
+        person.rel = 'noopener';
+        person.setAttribute('aria-label', (card.name || 'あなた') + 'の kimito.link のページを開く');
+    }
 
     const avatar = document.createElement('div');
     avatar.className = 'me-profile__avatar';
@@ -411,27 +421,41 @@ function renderMePerson(user) {
     } else {
         avatar.textContent = '🧬';
     }
-    link.appendChild(avatar);
+    person.appendChild(avatar);
 
     const name = document.createElement('div');
     name.className = 'me-profile__name';
     name.id = 'me-profile-name';
     name.textContent = card.name || 'あなた';
-    link.appendChild(name);
+    person.appendChild(name);
 
     const meta = document.createElement('div');
     meta.className = 'me-profile__meta';
-    const handle = document.createElement('span');
-    handle.textContent = card.handleLabel;
-    meta.appendChild(handle);
-    if (card.followersLabel) {
-        const followers = document.createElement('span');
-        followers.className = 'me-profile__followers';
-        followers.setAttribute('data-me-followers', '');
-        followers.textContent = card.followersLabel;
-        meta.appendChild(followers);
+    if (card.handleLabel) {
+        const handle = document.createElement('span');
+        handle.textContent = card.handleLabel;
+        meta.appendChild(handle);
     }
-    link.appendChild(meta);
+    const followers = document.createElement('span');
+    followers.className = 'me-profile__followers';
+    followers.setAttribute('data-me-followers', card.followersLabel ? 'known' : 'unknown');
+    followers.textContent = card.followersLabel || ME_FOLLOWERS_UNKNOWN;
+    meta.appendChild(followers);
+    person.appendChild(meta);
 
-    box.replaceWith(link);
+    box.replaceWith(person);
+
+    // 公開ページがまだ無い本人にだけ。押すと本家の設定画面（下書き）かマイページ（X 連携なし）を開くだけで、ここでは作らない。
+    const old = document.getElementById('me-make-page');
+    if (old) old.remove();
+    if (!pageUrl && page && /^https:\/\/kimito\.link\//.test(page.href || '')) {
+        const make = document.createElement('a');
+        make.id = 'me-make-page';
+        make.className = 'me-profile__make';
+        make.href = page.href;
+        make.target = '_blank';
+        make.rel = 'noopener';
+        make.textContent = 'kimito.link でページを作る';
+        person.after(make);
+    }
 }

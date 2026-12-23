@@ -111,6 +111,8 @@
 .st-rank__no { width: 1.4em; text-align: center; font-weight: 700; color: var(--color-primary); }
 .st-rank__av { width: 32px; height: 32px; border-radius: 50%; object-fit: contain; background: #f4efe9; display: flex; align-items: center; justify-content: center; font-size: 0.56rem; }
 .st-rank__name { flex: 1; font-size: 0.86rem; font-weight: 700; }
+.st-rank__person { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
+.st-rank__handle { display: block; font-size: 0.7rem; font-weight: 500; color: var(--color-text-muted); }
 .st-rank__val { font-size: 0.95rem; font-weight: 700; color: #0b4a85; }
 .st-rank__val small { font-size: 0.72rem; margin-left: 2px; }
 .st-rank__row--me { background: rgb(232 106 140 / 8%); }

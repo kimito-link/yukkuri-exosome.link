@@ -386,7 +386,7 @@
      * ★すれ違ひ通信と同じく「誰として入っているか」を常時見せるために使う。
      *   Clerk を読み込んで user から表示名・ユーザー名・アイコンを取る。
      *   未ログイン・読み込み失敗時は null（呼び出し側で出さない）。
-     * @returns {Promise<{name:string, username:string|null, imageUrl:string|null, xUsername:string|null, followers:number|null}|null>}
+     * @returns {Promise<{name:string, username:string|null, imageUrl:string|null, xUsername:string|null, followers:number|null, kimitoPage:{state:string, url:string|null, href:string|null}|null}|null>}
      */
     /** X 連携のユーザー名（@ 無し）。無ければ null。kimito-passport.js の xUsername と同じ読み方。 */
     function xUsernameOf(user) {
@@ -409,19 +409,25 @@
             var u = Clerk && Clerk.user;
             if (!u) return null;
             // ★X の @ID は X 連携のユーザー名（本家の公開ページと同じ読み方）。フォロワー数は本家が毎日
-            //   publicMetadata に残した数だけ（kimito-passport.js の readFollowers）。無い・古いなら null（数を作らない）。
+            //   publicMetadata に残した数だけ。kimito.link のページ（公開・下書き・無し）も本家と同じ読み方
+            //   （kimito-passport.js の resolve）。読めなければ null（数やページを作らない）。
             var followers = null;
+            var page = null;
             try {
                 var KP = typeof window !== 'undefined' ? window.KimitoPassport : null;
-                var f = KP && typeof KP.readFollowers === 'function' ? KP.readFollowers(u.publicMetadata) : null;
-                if (f && typeof f.count === 'number') followers = f.count;
-            } catch (e) { followers = null; }
+                var d = KP && typeof KP.resolve === 'function' ? KP.resolve({ isLoaded: true, user: u }, { part: 'page' }) : null;
+                if (d && d.action === 'render') {
+                    if (d.followers && typeof d.followers.count === 'number') followers = d.followers.count;
+                    if (d.page) page = { state: d.page.state, url: d.page.url || null, href: d.page.href || null };
+                }
+            } catch (e) { followers = null; page = null; }
             return {
                 name: u.fullName || u.username || u.firstName || 'あなた',
                 username: u.username || null,
                 imageUrl: u.imageUrl || u.profileImageUrl || null,
                 xUsername: xUsernameOf(u),
-                followers: followers
+                followers: followers,
+                kimitoPage: page
             };
         }).catch(function () { return null; });
     }
