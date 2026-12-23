@@ -8,10 +8,9 @@ import { dirname, join } from 'node:path';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
 
-test('アプリ先頭に Safari のスマートアプリバナー（apple-itunes-app）が無い', () => {
+test('Safari のスマートアプリバナー（apple-itunes-app）に app-id と app-argument がある', () => {
   const html = read('src/index.html');
-  assert.equal(/<meta\s+name="apple-itunes-app"/.test(html), false);
-  assert.equal(html.includes('app-id=6775201794'), false);
+  assert.match(html, /<meta\s+name="apple-itunes-app"\s+content="app-id=6775201794, app-argument=https:\/\/[^"]+"/);
 });
 
 test('タブバーの高さは 64px にセーフエリアを足す（内側の padding で潰さない）', () => {

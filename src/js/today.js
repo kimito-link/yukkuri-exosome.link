@@ -623,8 +623,8 @@ const TodayScreen = {
         if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) return '';
         // ホーム画面に置いたウェブアプリ・TWA で開いている人にも出さない（もう入っている）。
         if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return '';
-        const APPLE = 'https://apps.apple.com/jp/app/id6775201794';
-        const PLAY = 'https://play.google.com/store/apps/details?id=com.kimito.link.yukkuriexosome';
+        const APPLE = 'https://apps.apple.com/jp/app/id6775201794?ct=yukkuri_exosome_web_top&mt=8';
+        const PLAY = 'https://play.google.com/store/apps/details?id=com.kimito.link.yukkuriexosome&referrer=utm_source%3Dyukkuri_exosome_web%26utm_medium%3Dtop%26utm_campaign%3Dweb_install';
         const ua = (navigator.userAgent || '');
         const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
         const isAndroid = /Android/.test(ua);
