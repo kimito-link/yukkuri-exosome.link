@@ -386,8 +386,20 @@
      * ★すれ違ひ通信と同じく「誰として入っているか」を常時見せるために使う。
      *   Clerk を読み込んで user から表示名・ユーザー名・アイコンを取る。
      *   未ログイン・読み込み失敗時は null（呼び出し側で出さない）。
-     * @returns {Promise<{name:string, username:string|null, imageUrl:string|null}|null>}
+     * @returns {Promise<{name:string, username:string|null, imageUrl:string|null, xUsername:string|null, followers:number|null}|null>}
      */
+    /** X 連携のユーザー名（@ 無し）。無ければ null。kimito-passport.js の xUsername と同じ読み方。 */
+    function xUsernameOf(user) {
+        var accounts = (user && user.externalAccounts) || [];
+        for (var i = 0; i < accounts.length; i++) {
+            var a = accounts[i] || {};
+            var provider = String(a.provider || '');
+            var name = typeof a.username === 'string' ? a.username.trim().replace(/^@+/, '') : '';
+            if ((provider === 'x' || provider === 'twitter' || provider === 'oauth_x' || provider === 'oauth_twitter') && name) return name;
+        }
+        return null;
+    }
+
     function getUser() {
         // ★ローカルフラグ（isSignedIn）ではなく Clerk の実セッションで判定する。
         //   フラグはモーダルでログインしたタブにしか立たず、別タブ・別端末・ticket
@@ -396,10 +408,20 @@
         return loadClerk().then(function (Clerk) {
             var u = Clerk && Clerk.user;
             if (!u) return null;
+            // ★X の @ID は X 連携のユーザー名（本家の公開ページと同じ読み方）。フォロワー数は本家が毎日
+            //   publicMetadata に残した数だけ（kimito-passport.js の readFollowers）。無い・古いなら null（数を作らない）。
+            var followers = null;
+            try {
+                var KP = typeof window !== 'undefined' ? window.KimitoPassport : null;
+                var f = KP && typeof KP.readFollowers === 'function' ? KP.readFollowers(u.publicMetadata) : null;
+                if (f && typeof f.count === 'number') followers = f.count;
+            } catch (e) { followers = null; }
             return {
                 name: u.fullName || u.username || u.firstName || 'あなた',
                 username: u.username || null,
-                imageUrl: u.imageUrl || u.profileImageUrl || null
+                imageUrl: u.imageUrl || u.profileImageUrl || null,
+                xUsername: xUsernameOf(u),
+                followers: followers
             };
         }).catch(function () { return null; });
     }

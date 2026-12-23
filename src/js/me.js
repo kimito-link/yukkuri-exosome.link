@@ -32,9 +32,13 @@
             </header>
 
             <!-- プロフィール -->
+            <!-- 自分の札。ログイン中で X 連携があれば、アイコン・名前・@ID・フォロワー数を出し、押すと自分の X が開く
+                 （りんく 2026-12-23「人を出すところは全部…セットで」。組み方は js/person-link.js だけ）。 -->
             <div class="me-profile">
-                <div class="me-profile__avatar">🧬</div>
-                <div class="me-profile__name" id="me-profile-name">あなた</div>
+                <div class="me-profile__person" id="me-person">
+                    <div class="me-profile__avatar" id="me-profile-avatar">🧬</div>
+                    <div class="me-profile__name" id="me-profile-name">あなた</div>
+                </div>
                 <div class="me-profile__title">${titleByLevel}</div>
             </div>
 
@@ -238,6 +242,7 @@
             accountArrow.textContent = 'ログアウト';
             accountRow.dataset.signedIn = '1';
             if (profileName && user && user.name) profileName.textContent = user.name;
+            renderMePerson(user);
         }
         if (!member) showGuest();
         else {
@@ -365,4 +370,68 @@ function clearScheduledNotification() {
 // ページ読み込み時、通知がONなら次回スケジュール
 if (YEStorage.get('notif_enabled', false)) {
     scheduleNotification();
+}
+
+/**
+ * マイページの自分の札（アイコン・名前・@ID・フォロワー数）。札そのものを自分の X へのリンクにする。
+ * ★X 連携が無い人は今までどおり（🧬 と名前だけ、リンクにしない）。フォロワー数が分からないときは数の欄を出さない。
+ * ★innerHTML は使わず要素を組む（名前・アイコンの URL は本人の X の値なので文字として入れる）。
+ */
+function renderMePerson(user) {
+    const box = document.getElementById('me-person');
+    const PL = window.YEPersonLink;
+    if (!box || !PL || !user) return;
+    const card = PL.personCard({
+        iconUrl: user.imageUrl,
+        name: user.name,
+        username: user.xUsername,
+        followers: user.followers
+    }, PL.detectShell());
+    if (!card.href) return;
+
+    const link = document.createElement('a');
+    link.className = 'me-profile__person me-profile__person--link';
+    link.id = 'me-person';
+    link.href = card.href;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    if (card.ariaLabel) link.setAttribute('aria-label', card.ariaLabel);
+
+    const avatar = document.createElement('div');
+    avatar.className = 'me-profile__avatar';
+    if (card.iconUrl) {
+        const img = document.createElement('img');
+        img.src = card.iconUrl;
+        img.alt = '';
+        img.width = 100;
+        img.height = 100;
+        img.className = 'me-profile__img';
+        img.addEventListener('error', () => { img.remove(); avatar.textContent = '🧬'; });
+        avatar.appendChild(img);
+    } else {
+        avatar.textContent = '🧬';
+    }
+    link.appendChild(avatar);
+
+    const name = document.createElement('div');
+    name.className = 'me-profile__name';
+    name.id = 'me-profile-name';
+    name.textContent = card.name || 'あなた';
+    link.appendChild(name);
+
+    const meta = document.createElement('div');
+    meta.className = 'me-profile__meta';
+    const handle = document.createElement('span');
+    handle.textContent = card.handleLabel;
+    meta.appendChild(handle);
+    if (card.followersLabel) {
+        const followers = document.createElement('span');
+        followers.className = 'me-profile__followers';
+        followers.setAttribute('data-me-followers', '');
+        followers.textContent = card.followersLabel;
+        meta.appendChild(followers);
+    }
+    link.appendChild(meta);
+
+    box.replaceWith(link);
 }
