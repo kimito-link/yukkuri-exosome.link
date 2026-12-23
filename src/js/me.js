@@ -388,23 +388,23 @@ function renderMePerson(user) {
         iconUrl: user.imageUrl,
         name: user.name,
         username: user.xUsername,
-        followers: user.followers,
-        isSelf: true
+        followers: user.followers
     };
+    // ★答えが来るまでは本人扱いにしない（「ページを作る」が出てから消えるのを避ける）。聞けなければそのまま。
     drawMePerson(PL.personCard(base), PL);
     PL.fetchKimitoPages([user.xUsername]).then((pages) => {
         const has = pages.get(String(user.xUsername).toLowerCase());
-        if (typeof has === 'boolean') drawMePerson(PL.personCard({ ...base, hasKimitoPage: has }), PL);
+        if (typeof has === 'boolean') drawMePerson(PL.personCard({ ...base, hasKimitoPage: has, isSelf: true }), PL);
     });
 }
 
 function drawMePerson(card, PL) {
     const box = document.getElementById('me-person');
     if (!box) return;
-    const el = document.createElement(card.pressable ? 'a' : 'div');
-    el.className = 'me-profile__person' + (card.pressable ? ' me-profile__person--link' : '');
+    const el = document.createElement(card.clickable ? 'a' : 'div');
+    el.className = 'me-profile__person' + (card.clickable ? ' me-profile__person--link' : '');
     el.id = 'me-person';
-    if (card.pressable) {
+    if (card.clickable) {
         el.href = card.href;
         el.target = '_blank';
         el.rel = 'noopener';
@@ -445,13 +445,13 @@ function drawMePerson(card, PL) {
     meta.appendChild(followers);
     el.appendChild(meta);
 
-    if (card.showCreatePage && PL.detectShell() === 'web') {
+    if (card.createPage && PL.detectShell() === 'web') {
         const create = document.createElement('a');
         create.className = 'me-profile__create';
-        create.href = card.createPageHref;
+        create.href = 'https://kimito.link/dashboard/';
         create.target = '_blank';
         create.rel = 'noopener';
-        create.textContent = PL.KIMITO_CREATE_PAGE_LABEL;
+        create.textContent = 'kimito.link でページを作る';
         const wrap = document.createElement('div');
         wrap.id = 'me-person';
         wrap.className = 'me-profile__person';

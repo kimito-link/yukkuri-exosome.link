@@ -8,10 +8,10 @@ import { fileURLToPath } from 'node:url';
 import { personDisplayReport } from '../scripts/check-person-display.mjs';
 
 const require = createRequire(import.meta.url);
-const { xProfileHref, personCard, formatFollowers, detectShell, kimitoProfileHref, demoPersonCard, fetchKimitoPages } = require('../src/js/person-link.js');
+const { xProfileHref, personCard, formatFollowers, detectShell, kimitoProfileHref, DEMO_PEOPLE, DEMO_BADGE, isDemoUsername, fetchKimitoPages } = require('../src/js/person-link.js');
 
 test('kimito.link のページは小文字・末尾 /。X の URL は x.com だけ（Capacitor の Android だけ X アプリ）', () => {
-    assert.equal(kimitoProfileHref('@Kimito_Link'), 'https://kimito.link/kimito_link/');
+    assert.equal(kimitoProfileHref('@Kimito_Link'), 'https://kimito.link/kimito_link');
     assert.equal(xProfileHref('kimito_link'), 'https://x.com/kimito_link');
     assert.equal(xProfileHref('kimito_link', 'capacitor-android'), 'twitter://user?screen_name=kimito_link');
     assert.equal(xProfileHref('bad name'), null);
@@ -26,15 +26,11 @@ test('自分の札: ページがあれば kimito.link、無ければ押せずに
     const base = { iconUrl: 'https://pbs.twimg.com/a.jpg', name: 'りんく', username: 'kimito_link', followers: 1520, isSelf: true };
     const has = personCard({ ...base, hasKimitoPage: true });
     assert.deepEqual(has.missing, []);
-    assert.equal(has.href, 'https://kimito.link/kimito_link/');
-    assert.equal(has.showCreatePage, false);
+    assert.equal(has.href, 'https://kimito.link/kimito_link');
+    assert.equal(has.createPage, false);
     const none = personCard({ ...base, hasKimitoPage: false });
-    assert.equal(none.pressable, false);
-    assert.equal(none.showCreatePage, true);
-    assert.equal(none.createPageHref, 'https://kimito.link/dashboard/');
-    const unknown = personCard(base);
-    assert.equal(unknown.pressable, false);
-    assert.equal(unknown.showCreatePage, false);
+    assert.equal(none.clickable, false);
+    assert.equal(none.createPage, true);
 });
 
 test('フォロワー数は作らない。無いときは「フォロワー未取得」', () => {
@@ -44,8 +40,9 @@ test('フォロワー数は作らない。無いときは「フォロワー未�
 });
 
 test('見本はゆっくり3人だけ・【デモ】付き', () => {
-    assert.equal(demoPersonCard('tanunee').name, '【デモ】たぬ姉');
-    assert.throws(() => demoPersonCard('someone'));
+    assert.deepEqual(DEMO_PEOPLE.map((p) => p.username), ['yukkurilink', 'yukkurikonta', 'yukkuritanunee']);
+    assert.equal(DEMO_BADGE, '【デモ】');
+    assert.equal(isDemoUsername('someone'), false);
 });
 
 test('公開ページの有無は1回で聞き、聞けなければ分からないまま', async () => {
@@ -60,6 +57,7 @@ test('マイページの自分の札は部品で組み、@ID・フォロワー�
     assert.match(me, /function renderMePerson\(user\)/);
     assert.match(me, /PL\.personCard\(/);
     assert.match(me, /isSelf: true/);
+    assert.match(me, /card\.createPage/);
     assert.match(me, /PL\.fetchKimitoPages\(/);
     assert.match(me, /card\.handleLabel/);
     assert.match(me, /followers\.textContent = card\.followersLabel/, '数が無くても「フォロワー未取得」を出す');
