@@ -254,8 +254,8 @@
      * ★Capacitor ネイティブアプリの中では出さない（自分自身のDLを勧めない）。
      */
     (function () {
-        var APPLE = 'https://apps.apple.com/jp/app/id6775201794';
-        var PLAY  = 'https://play.google.com/store/apps/details?id=com.kimito.link.yukkuriexosome';
+        var APPLE = 'https://apps.apple.com/jp/app/id6775201794?ct=yukkuri_exosome_web_PLACE&mt=8';
+        var PLAY  = 'https://play.google.com/store/apps/details?id=com.kimito.link.yukkuriexosome&referrer=utm_source%3Dyukkuri_exosome_web%26utm_medium%3DPLACE%26utm_campaign%3Dweb_install';
         var isNative = typeof window !== 'undefined' && window.Capacitor
             && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform();
 
@@ -263,22 +263,26 @@
         var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
         var isAndroid = /Android/.test(ua);
 
-        var appleBadge = '<a href="' + APPLE + '" target="_blank" rel="noopener" class="store-badge" aria-label="App Storeで入手">'
+        function badgesFor(place) {
+        var appleBadge = '<a href="' + APPLE.replace('PLACE', place) + '" target="_blank" rel="noopener" class="store-badge" aria-label="App Storeで入手">'
             + '<img src="../images/store-badges/apple-appstore-ja.svg" alt="App Storeで入手"></a>';
-        var playBadge = '<a href="' + PLAY + '" target="_blank" rel="noopener" class="store-badge" aria-label="Google Playで手に入れよう">'
+        var playBadge = '<a href="' + PLAY.replace('PLACE', place) + '" target="_blank" rel="noopener" class="store-badge" aria-label="Google Playで手に入れよう">'
             + '<img src="../images/store-badges/google-play-ja-248.webp" alt="Google Playで手に入れよう" width="124" height="48"></a>';
 
         var badges;
         if (isIOS) badges = appleBadge;
         else if (isAndroid) badges = playBadge;
         else badges = appleBadge + playBadge;
+        return badges;
+        }
 
-        ['lp-cta-top', 'lp-cta-bottom'].forEach(function (id) {
+        [['lp-cta-top', 'lp_top'], ['lp-cta-bottom', 'lp_bottom']].forEach(function (pair) {
+            var id = pair[0];
             var el = document.getElementById(id);
             if (!el) return;
             el.innerHTML = isNative
                 ? ''
-                : '<div class="app-download__badges">' + badges + '</div>';
+                : '<div class="app-download__badges">' + badgesFor(pair[1]) + '</div>';
         });
     })();
     });
