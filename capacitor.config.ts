@@ -61,16 +61,19 @@ const config: CapacitorConfig = {
     //   ★Google(accounts.google.com) は足さない。Google 側が埋め込み WebView からの
     //     OAuth を disallowed_useragent でブロックするため、足しても成立しない。
     //   検査: node scripts/check-auth-domains-allowed.mjs
+    // ★2026-12-24 別 AI レビュー（grok）の指摘で kimito.link と www.kimito.link も外した。
+    //   ログインはこの画面のモーダル＋clerk.kimito.link で終わり、本家のページへは移らない
+    //   （src/js/auth.js の openSignIn）。本家への fetch（/api/hub/summary 等）は移動ではないので
+    //   この一覧に関係しない。残しておくと、ログイン済みの人が「kimito.link のマイページ」等を押したとき
+    //   本家がこのアプリの中に開き、エクソソームへ戻れなかった（src/js/auth.js の 303-304 行の注記と同じ症状）。
+    // ★2026-12-23 全アプリ点検: '*.kimito.link' をやめ、ログインに要る行き先だけにした。
+    //   Capacitor はホスト名が合えば WebView 内で開くので、ワイルドカードだと姉妹サービス
+    //   （surechigai./doin./voice.kimito.link）の Web 版がこのアプリの中に出て、
+    //   エクソソームのタブも戻る手段も無い画面に閉じ込められていた。一覧に無い行き先は
+    //   iOS は Safari、Android はそのアプリかブラウザで開く。
     allowNavigation: [
       'exosome.kimito.link',
       '*.exosome.kimito.link',
-      'kimito.link',
-      // ★2026-12-23 全アプリ点検: '*.kimito.link' をやめ、ログインに要る行き先だけにした。
-      //   Capacitor はホスト名が合えば WebView 内で開くので、ワイルドカードだと姉妹サービス
-      //   （surechigai./doin./voice.kimito.link）の Web 版がこのアプリの中に出て、
-      //   エクソソームのタブも戻る手段も無い画面に閉じ込められていた。一覧に無い行き先は
-      //   iOS は Safari、Android はそのアプリかブラウザで開く。
-      'www.kimito.link',
       'clerk.kimito.link',    // Clerk Frontend API
       'accounts.kimito.link', // Clerk のアカウント画面
       'x.com',
