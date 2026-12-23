@@ -16,6 +16,7 @@ on:
     branches: [main]
     paths:
       - "src/**"
+      - "functions/**"
       - "_redirects"
       - "_headers"
       - "pages-404.html"

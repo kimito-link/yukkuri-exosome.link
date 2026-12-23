@@ -34,6 +34,8 @@ public class LauncherActivity
     /** Play のアプリ内更新 API の答え。"available" / "none" / null（分からない）。 */
     private String playUpdate = null;
     private boolean twaLaunched = false;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable launchOnTimeout = this::launchOnce;
 
     @Override
     protected boolean shouldLaunchImmediately() {
@@ -63,8 +65,7 @@ public class LauncherActivity
      * 失敗・時間切れでもふつうに開く。
      */
     private void checkPlayUpdateThenLaunch() {
-        final Handler handler = new Handler(Looper.getMainLooper());
-        handler.postDelayed(this::launchOnce, PLAY_CHECK_TIMEOUT_MS);
+        handler.postDelayed(launchOnTimeout, PLAY_CHECK_TIMEOUT_MS);
         try {
             AppUpdateManagerFactory.create(getApplicationContext())
                     .getAppUpdateInfo()
@@ -85,9 +86,16 @@ public class LauncherActivity
     }
 
     private void launchOnce() {
+        handler.removeCallbacks(launchOnTimeout);
         if (twaLaunched || isFinishing() || isDestroyed()) return;
         twaLaunched = true;
         launchTwa();
+    }
+
+    @Override
+    protected void onDestroy() {
+        handler.removeCallbacks(launchOnTimeout);
+        super.onDestroy();
     }
 
     @Override

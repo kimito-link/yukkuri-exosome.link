@@ -57,6 +57,8 @@
             ss('set', 'ye_shell_ver', ver);
         }
         if (play === 'available' || play === 'none') ss('set', 'ye_play', play);
+        // 起動し直して Play の答えが付かなかった（時間切れ・失敗）ときは、前の答えを持ち越さない
+        else if (platform) ss('set', 'ye_play', '');
         // 版を送らない古い Android アプリ（TWA）は、最初のページの referrer で分かる。
         try {
             if (!ss('get', 'ye_shell') && String(document.referrer).indexOf('android-app://' + ANDROID_PACKAGE) === 0) {
@@ -129,7 +131,8 @@
         // 審査中の版で出さない（iOS は App Store で公開中の版がそこまで届いているか見る）
         var need = mustUpdate ? required : latest;
         if (p === 'ios' && (!liveIos || compareVersions(liveIos, need) < 0)) return null;
-        if (p === 'android' && shell.play === 'none' && !mustUpdate) return null;
+        // Play が「この端末にはまだ届いていない」と言うときは、必須でも出さない（押しても更新できず閉じ込めてしまう）
+        if (p === 'android' && shell.play === 'none') return null;
         var storeUrl = pick(release.storeUrl, p);
         var href = storeUrl;
         if (p === 'android' && shell.version) {
@@ -150,10 +153,16 @@
 
     function dismissedKey(key) { return 'ye-update-dismissed:' + key; }
 
+    /** 出したら true。「あとで」済み・すでに出ているときは false。 */
     function showBanner(opts) {
-        if (document.getElementById('ye-update-banner')) return;
+        var existing = document.getElementById('ye-update-banner');
+        if (existing) {
+            // 必須の案内は、先に出ていたふつうの案内（Web の更新など）を置きかえる
+            if (!opts.required || /ye-update--required/.test(existing.className)) return false;
+            existing.remove();
+        }
         var key = opts.key || 'web';
-        if (!opts.required && ls('get', dismissedKey(key))) return;
+        if (!opts.required && ls('get', dismissedKey(key))) return false;
         var bar = document.createElement('div');
         bar.id = 'ye-update-banner';
         bar.className = opts.required ? 'ye-update ye-update--required' : 'ye-update';
@@ -210,6 +219,7 @@
         }
         bar.appendChild(actions);
         document.body.appendChild(bar);
+        return true;
     }
 
     function watchServiceWorker() {
@@ -236,7 +246,7 @@
 
     function showStoreNotice(d) {
         var storeName = d.platform === 'android' ? 'Google Play' : 'App Store';
-        showBanner({
+        return showBanner({
             key: 'shell:' + d.platform + ':' + d.latest,
             required: d.mode === 'required',
             message: d.mode === 'required'
@@ -258,7 +268,8 @@
                 : Promise.resolve(null);
             return store.then(function (live) {
                 var d = decideStoreNotice(shell, data, pick(live, 'ios'));
-                if (d) { showStoreNotice(d); return; }
+                // ストアの案内を出したら Web の案内は重ねない。「あとで」済みなら Web の案内は出してよい
+                if (d && showStoreNotice(d)) return;
                 if (data.webBuild && data.webBuild !== YE_WEB_BUILD) {
                     showBanner({ key: 'web:' + data.webBuild, message: '新しいバージョンがあります' });
                 }

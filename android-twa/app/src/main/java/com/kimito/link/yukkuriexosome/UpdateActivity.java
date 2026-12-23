@@ -10,6 +10,7 @@ import com.google.android.play.core.appupdate.AppUpdateInfo;
 import com.google.android.play.core.appupdate.AppUpdateManager;
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory;
 import com.google.android.play.core.appupdate.AppUpdateOptions;
+import com.google.android.play.core.install.model.ActivityResult;
 import com.google.android.play.core.install.model.AppUpdateType;
 import com.google.android.play.core.install.model.UpdateAvailability;
 
@@ -28,18 +29,22 @@ public class UpdateActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // 回転などで作り直されたときは、すでに始めた更新の結果（onActivityResult）を待つだけにする
+        if (savedInstanceState != null) return;
         try {
             manager = AppUpdateManagerFactory.create(getApplicationContext());
             manager.getAppUpdateInfo()
                     .addOnSuccessListener(this::startUpdate)
-                    .addOnFailureListener(e -> openStoreAndFinish());
+                    .addOnFailureListener(e -> {
+                        if (!isFinishing() && !isDestroyed()) openStoreAndFinish();
+                    });
         } catch (RuntimeException e) {
             openStoreAndFinish();
         }
     }
 
     private void startUpdate(AppUpdateInfo info) {
-        if (isFinishing()) return;
+        if (isFinishing() || isDestroyed()) return;
         int a = info.updateAvailability();
         boolean ready = (a == UpdateAvailability.UPDATE_AVAILABLE
                 || a == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS)
@@ -63,7 +68,13 @@ public class UpdateActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQUEST_UPDATE) finish();
+        if (requestCode != REQUEST_UPDATE) return;
+        // アプリ内更新が失敗したときは Play のページへ逃がす。自分でやめた（キャンセル）ときはそのまま閉じる
+        if (resultCode == ActivityResult.RESULT_IN_APP_UPDATE_FAILED) {
+            openStoreAndFinish();
+            return;
+        }
+        finish();
     }
 
     private void openStoreAndFinish() {

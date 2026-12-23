@@ -253,3 +253,42 @@ test('App Store の公開版を読む Pages Function と Android のアプリ内
   assert.match(launcher, /"ye_play"/);
   assert.match(read('scripts/patch-ios-webview.mjs'), /ye_shell_ver/);
 });
+
+// 別の AI のレビュー（2026-12-23 neon・grok）の指摘で足した分
+test('Android: Play が「まだ届いていない」なら、必須でも閉じ込める全画面を出さない', async () => {
+  const r = await run({
+    search: '?ye_shell=android&ye_shell_ver=0.2.5&ye_play=none',
+    responses: { 'app-release.json': release({ required: { ios: '', android: '0.3.0' } }) },
+  });
+  assert.equal(r.banner, null);
+});
+
+test('Android: 起動し直して Play の答えが付かなければ、前の「none」を持ち越さない', async () => {
+  const r = await run({
+    search: '?ye_shell=android&ye_shell_ver=0.2.5',
+    session: { ye_shell: 'android', ye_shell_ver: '0.2.5', ye_play: 'none' },
+    responses: { 'app-release.json': release() },
+  });
+  assert.equal(r.win.sessionStorage.getItem('ye_play'), '');
+  assert.ok(r.banner, 'Play の答えが分からないときは app-release.json（Play 公開後に上げる）に従う');
+});
+
+test('ストアの案内を「あとで」済みなら、Web の更新案内は出してよい', async () => {
+  const r = await run({
+    session: { ye_shell: 'ios', ye_shell_ver: '0.2.5' },
+    local: { 'ye-update-dismissed:shell:ios:0.3.0': '1' },
+    responses: { 'app-release.json': release({ webBuild: '20990101.1' }), 'api/store-version': { ios: '0.3.0' } },
+  });
+  assert.ok(r.banner);
+  assert.ok(r.texts.includes('新しいバージョンがあります'));
+});
+
+test('必須の案内は、先に出ていたふつうの案内を置きかえる', () => {
+  const src = read('src/js/app-update.js');
+  assert.match(src, /if \(!opts\.required \|\| \/ye-update--required\/\.test\(existing\.className\)\) return false;\s*existing\.remove\(\);/);
+  const upd = read('android-twa/app/src/main/java/com/kimito/link/yukkuriexosome/UpdateActivity.java');
+  assert.match(upd, /if \(savedInstanceState != null\) return;/);
+  assert.match(upd, /RESULT_IN_APP_UPDATE_FAILED/);
+  assert.match(read('android-twa/app/src/main/java/com/kimito/link/yukkuriexosome/LauncherActivity.java'), /removeCallbacks\(launchOnTimeout\)/);
+  assert.match(read('.github/workflows/deploy-pages.yml'), /- "functions\/\*\*"/);
+});

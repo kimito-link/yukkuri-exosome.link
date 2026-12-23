@@ -1,0 +1,122 @@
+{
+  "reviewedSha": "1ae7e740216266f912c0d5c93403e0c7f3c5523c",
+  "base": "0a7ed5728790031f0c50a11150ba11366ec8e0b1",
+  "at": "2026-12-23T11:42:38+00:00",
+  "fixedBy": "claude",
+  "what": "アプリ内で新しい版の更新を案内する。app-update.js（ストアの古い版に案内・あとで・必須）、Pages Function functions/api/store-version.js（App Store の公開版を Apple lookup で読む）、Android TWA の LauncherActivity（起動前に Play のアプリ内更新 API を見る）と UpdateActivity（yukkuri-exosome://update → 即時更新、だめなら Play）",
+  "why": "アプリ共通ルール『新しい版が出たら更新を促す』（審査中の版で出さない・確認に失敗してもアプリはふつうに使える）を入れるため",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".github/workflows/android-build-check.yml",
+    "android-twa/app/build.gradle",
+    "android-twa/app/src/main/AndroidManifest.xml",
+    "android-twa/app/src/main/java/com/kimito/link/yukkuriexosome/LauncherActivity.java",
+    "android-twa/app/src/main/java/com/kimito/link/yukkuriexosome/UpdateActivity.java",
+    "features.json",
+    "functions/api/store-version.js",
+    "release-notes/README.md",
+    "src/app-release.json",
+    "src/css/style.css",
+    "src/js/app-update.js",
+    "test/app-login-update-viewport.test.mjs",
+    "test/app-update-notice.test.mjs"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "model": "gemini-4-neon-high",
+      "seconds": 1299,
+      "status": "violated",
+      "reason": "読むだけの約束を破って写しか元のリポのファイル・ref を変えた（判定は前後で元のリポの全 ref を比べる。レビュー中に別のセッションの fetch で refs/remotes が増えていたので誤判定の見込みが高い）。指摘はログから写し、コードで確かめて対応した",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/js/app-update.js",
+          "line": 131,
+          "reason": "mustUpdate のとき shell.play==='none' の判定が素通りし、Play 未配信の端末に閉じられない必須の案内が出る",
+          "handled": "直した: Android で ye_play=none のときは必須でも出さない（テスト追加）"
+        },
+        {
+          "severity": "中",
+          "file": "src/js/app-update.js",
+          "line": 154,
+          "reason": "既存の #ye-update-banner があると後から来た必須の案内が握りつぶされる",
+          "handled": "直した: 必須の案内はふつうの案内を置きかえる"
+        },
+        {
+          "severity": "中",
+          "file": "src/js/app-update.js",
+          "line": 59,
+          "reason": "Play 確認が時間切れ・失敗で ye_play が付かなくても、前の sessionStorage の ye_play を消さない",
+          "handled": "直した: ye_shell 付きで起動し直して ye_play が無ければ前の答えを消す。答えが分からないときに案内を出すのは設計どおり（shell.android は Play 製品版の公開後に上げる決まり）"
+        },
+        {
+          "severity": "中",
+          "file": "android-twa/app/src/main/java/com/kimito/link/yukkuriexosome/UpdateActivity.java",
+          "line": 29,
+          "reason": "作り直しで更新の確認と開始が二重に走る。失敗リスナーが閉じた後でも Play を開く",
+          "handled": "直した: savedInstanceState があれば結果を待つだけ。失敗リスナーで isFinishing/isDestroyed を見る"
+        },
+        {
+          "severity": "中",
+          "file": ".github/workflows/deploy-pages.yml",
+          "line": 17,
+          "reason": "on.push.paths に functions/** が無く、Function だけの変更で本番に出ない",
+          "handled": "直した: functions/** を足した"
+        },
+        {
+          "severity": "低",
+          "file": "android-twa/app/src/main/java/com/kimito/link/yukkuriexosome/LauncherActivity.java",
+          "line": 66,
+          "reason": "1200ms の遅延処理が launchOnce 後・onDestroy で解除されない",
+          "handled": "直した: launchOnce と onDestroy で removeCallbacks"
+        },
+        {
+          "severity": "低",
+          "file": "android-twa/app/src/main/java/com/kimito/link/yukkuriexosome/UpdateActivity.java",
+          "line": 66,
+          "reason": "onActivityResult が resultCode を見ず、更新失敗のとき Play へ逃がさない",
+          "handled": "直した: RESULT_IN_APP_UPDATE_FAILED なら Play のページを開く"
+        },
+        {
+          "severity": "低",
+          "file": "src/js/app-update.js",
+          "line": 261,
+          "reason": "ストアの案内を「あとで」済みでも Web の更新案内まで出なくなる",
+          "handled": "直した: showBanner が出したかを返し、出さなかったときは Web の案内へ進む（テスト追加）"
+        }
+      ]
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 1131,
+      "status": "violated",
+      "reason": "同じ判定で除外。実際はクレジット切れ（Your workspace is out of credits）でレビューしていない"
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1725,
+      "status": "violated",
+      "reason": "同じ判定で除外（誤判定の見込みが高い）。指摘はログから写し、コードで確かめて対応した",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/js/app-update.js",
+          "line": 132,
+          "reason": "play==='none' でも mustUpdate なら全画面で塞ぐ",
+          "handled": "直した: neon の同じ指摘と同じ直し"
+        },
+        {
+          "severity": "中",
+          "file": "android-twa/app/src/main/java/com/kimito/link/yukkuriexosome/LauncherActivity.java",
+          "line": 89,
+          "reason": "時間切れが先だと後から来た playUpdate=none が乗らず案内が出る",
+          "handled": "見送り: 答えが分からないときは app-release.json に従う設計（Android の shell は Play 製品版の公開後に上げる）。起動を待たせすぎないため 1200ms で打ち切るのは変えない"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
