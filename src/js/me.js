@@ -32,8 +32,8 @@
             </header>
 
             <!-- プロフィール -->
-            <!-- 自分の札。ログイン中で X 連携があれば、アイコン・名前・@ID・フォロワー数を出し、押すと自分の X が開く
-                 （りんく 2026-12-23「人を出すところは全部…セットで」。組み方は js/person-link.js だけ）。 -->
+            <!-- 自分の札。ログイン中で X 連携があれば、アイコン・名前・@ID・フォロワー数を出し、押すと自分の kimito.link のページが開く
+                 （りんく 2026-12-23 20:07 JST「人の表示」。組み方は js/person-link.js だけ）。 -->
             <div class="me-profile">
                 <div class="me-profile__person" id="me-person">
                     <div class="me-profile__avatar" id="me-profile-avatar">🧬</div>
@@ -373,29 +373,43 @@ if (YEStorage.get('notif_enabled', false)) {
 }
 
 /**
- * マイページの自分の札（アイコン・名前・@ID・フォロワー数）。札そのものを自分の X へのリンクにする。
- * ★X 連携が無い人は今までどおり（🧬 と名前だけ、リンクにしない）。フォロワー数が分からないときは数の欄を出さない。
- * ★innerHTML は使わず要素を組む（名前・アイコンの URL は本人の X の値なので文字として入れる）。
+ * マイページの自分の札（アイコン・名前・@ID・フォロワー数）。
+ * ★りんく 2026-12-23 20:07 JST の改定（kimito.link シリーズ共通「人の表示」）: 押すと自分の kimito.link のページを開く。
+ *   X へはそのページから（いきなり X へ飛ばさない）。ページが無いと分かったら、本人にだけ「kimito.link でページを作る」。
+ *   フォロワー数が無いときは「フォロワー未取得」。組み方は js/person-link.js だけ。
+ * ★ページがあるかはまだ分からないうちは押せない札で出し（ここが自分のプロフィール画面なので）、答えが来たら描き直す。
+ * ★「ページを作る」はアプリの中では出さない（行き先のマイページに料金の案内があるため。Voice と同じ扱い）。
+ * ★X 連携が無い人は今までどおり（🧬 と名前だけ）。innerHTML は使わず要素を組む。
  */
 function renderMePerson(user) {
-    const box = document.getElementById('me-person');
     const PL = window.YEPersonLink;
-    if (!box || !PL || !user) return;
-    const card = PL.personCard({
+    if (!PL || !user || !PL.normalizeXUsername(user.xUsername)) return;
+    const base = {
         iconUrl: user.imageUrl,
         name: user.name,
         username: user.xUsername,
-        followers: user.followers
-    }, PL.detectShell());
-    if (!card.href) return;
+        followers: user.followers,
+        isSelf: true
+    };
+    drawMePerson(PL.personCard(base), PL);
+    PL.fetchKimitoPages([user.xUsername]).then((pages) => {
+        const has = pages.get(String(user.xUsername).toLowerCase());
+        if (typeof has === 'boolean') drawMePerson(PL.personCard({ ...base, hasKimitoPage: has }), PL);
+    });
+}
 
-    const link = document.createElement('a');
-    link.className = 'me-profile__person me-profile__person--link';
-    link.id = 'me-person';
-    link.href = card.href;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    if (card.ariaLabel) link.setAttribute('aria-label', card.ariaLabel);
+function drawMePerson(card, PL) {
+    const box = document.getElementById('me-person');
+    if (!box) return;
+    const el = document.createElement(card.pressable ? 'a' : 'div');
+    el.className = 'me-profile__person' + (card.pressable ? ' me-profile__person--link' : '');
+    el.id = 'me-person';
+    if (card.pressable) {
+        el.href = card.href;
+        el.target = '_blank';
+        el.rel = 'noopener';
+        if (card.ariaLabel) el.setAttribute('aria-label', card.ariaLabel);
+    }
 
     const avatar = document.createElement('div');
     avatar.className = 'me-profile__avatar';
@@ -411,27 +425,41 @@ function renderMePerson(user) {
     } else {
         avatar.textContent = '🧬';
     }
-    link.appendChild(avatar);
+    el.appendChild(avatar);
 
     const name = document.createElement('div');
     name.className = 'me-profile__name';
     name.id = 'me-profile-name';
     name.textContent = card.name || 'あなた';
-    link.appendChild(name);
+    el.appendChild(name);
 
     const meta = document.createElement('div');
     meta.className = 'me-profile__meta';
     const handle = document.createElement('span');
     handle.textContent = card.handleLabel;
     meta.appendChild(handle);
-    if (card.followersLabel) {
-        const followers = document.createElement('span');
-        followers.className = 'me-profile__followers';
-        followers.setAttribute('data-me-followers', '');
-        followers.textContent = card.followersLabel;
-        meta.appendChild(followers);
-    }
-    link.appendChild(meta);
+    const followers = document.createElement('span');
+    followers.className = 'me-profile__followers';
+    followers.setAttribute('data-me-followers', '');
+    followers.textContent = card.followersLabel;
+    meta.appendChild(followers);
+    el.appendChild(meta);
 
-    box.replaceWith(link);
+    if (card.showCreatePage && PL.detectShell() === 'web') {
+        const create = document.createElement('a');
+        create.className = 'me-profile__create';
+        create.href = card.createPageHref;
+        create.target = '_blank';
+        create.rel = 'noopener';
+        create.textContent = PL.KIMITO_CREATE_PAGE_LABEL;
+        const wrap = document.createElement('div');
+        wrap.id = 'me-person';
+        wrap.className = 'me-profile__person';
+        wrap.appendChild(el);
+        el.removeAttribute('id');
+        wrap.appendChild(create);
+        box.replaceWith(wrap);
+        return;
+    }
+    box.replaceWith(el);
 }

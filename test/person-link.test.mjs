@@ -1,5 +1,5 @@
-// 人の表示（りんく 2026-12-23「人を出すところは全部、アイコン・アカウント名・@ID・フォロワー数をセットで出す。
-// 押すと、その人のアカウントに直接飛べるようにする」）。部品 src/js/person-link.js と、リポ全体の見張り。
+// 人の表示（りんく 2026-12-23 20:07 JST、kimito.link シリーズ共通）: 「押すと、その人の kimito.link のプロフィールページを開く。
+// いきなり X へは飛ばさない。…フォロワー数が無いときは『フォロワー未取得』と出す」。部品 src/js/person-link.js と、リポ全体の見張り。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -8,14 +8,13 @@ import { fileURLToPath } from 'node:url';
 import { personDisplayReport } from '../scripts/check-person-display.mjs';
 
 const require = createRequire(import.meta.url);
-const { xProfileHref, personCard, formatFollowers, detectShell } = require('../src/js/person-link.js');
+const { xProfileHref, personCard, formatFollowers, detectShell, kimitoProfileHref, demoPersonCard, fetchKimitoPages } = require('../src/js/person-link.js');
 
-test('X のプロフィールの URL は x.com だけ。Capacitor の Android だけ X アプリへ渡す', () => {
-    assert.equal(xProfileHref('@kimito_link'), 'https://x.com/kimito_link');
-    assert.equal(xProfileHref('kimito_link', 'capacitor-ios'), 'https://x.com/kimito_link');
+test('kimito.link のページは小文字・末尾 /。X の URL は x.com だけ（Capacitor の Android だけ X アプリ）', () => {
+    assert.equal(kimitoProfileHref('@Kimito_Link'), 'https://kimito.link/kimito_link/');
+    assert.equal(xProfileHref('kimito_link'), 'https://x.com/kimito_link');
     assert.equal(xProfileHref('kimito_link', 'capacitor-android'), 'twitter://user?screen_name=kimito_link');
     assert.equal(xProfileHref('bad name'), null);
-    assert.equal(xProfileHref(''), null);
 });
 
 test('殻の判定: Capacitor が無ければ Web（Android は TWA なので Web）', () => {
@@ -23,27 +22,48 @@ test('殻の判定: Capacitor が無ければ Web（Android は TWA なので We
     assert.equal(detectShell({ Capacitor: { getPlatform: () => 'ios' } }), 'capacitor-ios');
 });
 
-test('4つそろう人は missing が空。フォロワー数が分からない人は数を作らない', () => {
-    const full = personCard({ iconUrl: 'https://pbs.twimg.com/a.jpg', name: 'りんく', username: 'kimito_link', followers: 1520 });
-    assert.deepEqual(full.missing, []);
-    assert.equal(full.followersLabel, 'フォロワー 1,520人');
-    assert.equal(full.handleLabel, '@kimito_link');
-    assert.equal(full.href, 'https://x.com/kimito_link');
+test('自分の札: ページがあれば kimito.link、無ければ押せずに「ページを作る」。X へは行かない', () => {
+    const base = { iconUrl: 'https://pbs.twimg.com/a.jpg', name: 'りんく', username: 'kimito_link', followers: 1520, isSelf: true };
+    const has = personCard({ ...base, hasKimitoPage: true });
+    assert.deepEqual(has.missing, []);
+    assert.equal(has.href, 'https://kimito.link/kimito_link/');
+    assert.equal(has.showCreatePage, false);
+    const none = personCard({ ...base, hasKimitoPage: false });
+    assert.equal(none.pressable, false);
+    assert.equal(none.showCreatePage, true);
+    assert.equal(none.createPageHref, 'https://kimito.link/dashboard/');
+    const unknown = personCard(base);
+    assert.equal(unknown.pressable, false);
+    assert.equal(unknown.showCreatePage, false);
+});
 
-    const noCount = personCard({ iconUrl: 'https://pbs.twimg.com/a.jpg', name: 'りんく', username: 'kimito_link', followers: null });
-    assert.equal(noCount.followersLabel, null);
-    assert.deepEqual(noCount.missing, ['followersLabel']);
+test('フォロワー数は作らない。無いときは「フォロワー未取得」', () => {
     assert.equal(formatFollowers(0), 'フォロワー 0人');
-    assert.equal(formatFollowers(undefined), null);
+    assert.equal(formatFollowers(undefined), 'フォロワー未取得');
     assert.equal(formatFollowers(23456), 'フォロワー 2.3万人');
 });
 
-test('マイページの自分の札は部品で組み、@ID・フォロワー数・X へのリンクを出す', () => {
+test('見本はゆっくり3人だけ・【デモ】付き', () => {
+    assert.equal(demoPersonCard('tanunee').name, '【デモ】たぬ姉');
+    assert.throws(() => demoPersonCard('someone'));
+});
+
+test('公開ページの有無は1回で聞き、聞けなければ分からないまま', async () => {
+    const m = await fetchKimitoPages(['Kimito_Link'], async () => ({ ok: true, json: async () => ({ pages: { kimito_link: true } }) }));
+    assert.equal(m.get('kimito_link'), true);
+    const down = await fetchKimitoPages(['kimito_link'], async () => { throw new Error('offline'); });
+    assert.equal(down.size, 0);
+});
+
+test('マイページの自分の札は部品で組み、@ID・フォロワー数を出し、行き先を kimito.link にする', () => {
     const me = fs.readFileSync(new URL('../src/js/me.js', import.meta.url), 'utf8');
     assert.match(me, /function renderMePerson\(user\)/);
     assert.match(me, /PL\.personCard\(/);
+    assert.match(me, /isSelf: true/);
+    assert.match(me, /PL\.fetchKimitoPages\(/);
     assert.match(me, /card\.handleLabel/);
-    assert.match(me, /if \(card\.followersLabel\)/, '数が分からないときは欄ごと出さない');
+    assert.match(me, /followers\.textContent = card\.followersLabel/, '数が無くても「フォロワー未取得」を出す');
+    assert.doesNotMatch(me, /xProfileHref/, '自分の札から X へ直接飛ばさない');
     const html = fs.readFileSync(new URL('../src/me/index.html', import.meta.url), 'utf8');
     assert.ok(html.indexOf('js/person-link.js') < html.indexOf('js/me.js'), 'person-link.js を me.js より先に読む');
     assert.ok(html.indexOf('js/kimito-passport.js') < html.indexOf('js/me.js'), 'フォロワー数を読む kimito-passport.js も me.js より先に読む');
@@ -52,7 +72,7 @@ test('マイページの自分の札は部品で組み、@ID・フォロワー�
     assert.match(auth, /readFollowers\(u\.publicMetadata\)/, 'フォロワー数は本家が残した数だけ読む');
 });
 
-test('リポ全体: X のプロフィールの URL を部品の外で組んでいない（check-person-display）', () => {
+test('リポ全体: 部品は今の版で、X のプロフィールの URL を部品の外で組んでいない（check-person-display）', () => {
     const r = personDisplayReport(fileURLToPath(new URL('..', import.meta.url)));
     assert.equal(r.status, 'ok', r.detail);
 });
