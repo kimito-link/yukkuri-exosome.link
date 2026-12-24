@@ -61,7 +61,7 @@
         <!-- 2. 顔の位置あわせ -->
         <section class="bs-card" data-bs-step="align" hidden>
             <h2 class="app-section-title">顔に枠をあわせる</h2>
-            <p class="bs-hint">枠を指で動かして、点線の楕円を顔の輪郭に、小さな丸を目と口にあわせてね。</p>
+            <p class="bs-hint">枠をドラッグ（スマホは指で）して、点線の楕円を顔の輪郭に、小さな丸を目と口にあわせてね。</p>
             <canvas id="bs-align-canvas" class="bs-canvas" width="1" height="1" aria-label="顔の位置あわせ"></canvas>
             <label class="bs-range">枠の大きさ <input type="range" id="bs-oval-size" min="10" max="48" value="26"></label>
             <div class="bs-row">
@@ -73,11 +73,13 @@
         <!-- 3. 部位をえらんで、くらべる -->
         <section class="bs-card" data-bs-step="view" hidden>
             <h2 class="app-section-title">気になるところをえらぶ</h2>
-            <p class="bs-hint">クリック・タップでその部位、押しっぱなしで範囲が広がる、なぞるとその範囲だけ。</p>
+            <p class="bs-hint">部位のボタンを押すか、写真をクリック・タップ。押しっぱなしで範囲が広がり、なぞるとその範囲だけ。</p>
             <div class="bs-modes" id="bs-modes" hidden>
                 <button type="button" data-bs-mode="mark" aria-pressed="true">部位をえらぶ</button>
                 <button type="button" data-bs-mode="compare" aria-pressed="false">左右で比べる</button>
             </div>
+            <div class="bs-view-main">
+                <div class="bs-parts" id="bs-parts" role="group" aria-label="部位をえらぶ"></div>
             <div class="bs-stage" id="bs-stage" data-mode="mark" aria-label="写真。部位をえらぶか、左右にスライドして比べられます">
                 <canvas id="bs-before" class="bs-canvas" width="1" height="1"></canvas>
                 <canvas id="bs-after" class="bs-canvas bs-canvas--after" width="1" height="1"></canvas>
@@ -89,6 +91,7 @@
                     <div class="bs-pop__actions" id="bs-pop-actions"></div>
                     <label class="bs-pop__mirror" id="bs-mirror-row"><input type="checkbox" id="bs-mirror" checked> 左右両方に</label>
                 </div>
+            </div>
             </div>
             <div class="bs-choice" id="bs-choice" hidden>
                 <p class="bs-choice__title" id="bs-choice-title"></p>
@@ -122,7 +125,26 @@
             <h3 class="bs-info__h">主なリスク・副作用・ダウンタイム</h3>
             <ul class="bs-info__risks" id="bs-menu-risks"></ul>
             <p class="bs-info__small">一般的な内容です。くわしい内容・回数・自分に合うかは、診察で医師に確認してください。</p>
+            <div class="bs-care" id="bs-care-extra-box" hidden>
+                <h3 class="bs-info__h">この施術で気をつけたいこと</h3>
+                <ul class="bs-care__list" id="bs-care-extra"></ul>
+            </div>
             <div class="bs-consult" data-bs-consult-box hidden></div>
+        </section>
+
+        <!-- 体の土台（ロンジェビティ）。施術を選ばなくても見える -->
+        <section class="bs-card bs-care bs-care--base" aria-labelledby="bs-base-h">
+            <h2 class="bs-info__name" id="bs-base-h">見た目の前に、体の土台</h2>
+            <p class="bs-care__lead">施術はあくまで選択肢のひとつ。眠る・歩く・空腹の時間は、ふだんの自分で整えられるところよ。</p>
+            <p class="bs-care__lead"><a class="bs-care__link" href="../start/">何をがんばりたいかから選ぶ（1分チェック）</a></p>
+            <ul class="bs-care__list" id="bs-care-list" data-kimito-href="https://kimito.link/dashboard/longevity/"></ul>
+            <div class="bs-connect">
+                <p class="bs-care__title">美容・ダイエット仲間とつづける<span class="bs-care__grade bs-care__grade--B">関連の報告</span></p>
+                <p class="bs-care__text">人とのつながりが多い人ほど長生きの傾向がある、と148の研究をまとめた分析で報告されています（関連であって、原因とまでは言えません）。ひとりだと続かないことも、Xの美容垢やダイエット垢みたいに、同じ目標の仲間とつながると続けやすいわよ。</p>
+                <p class="bs-connect__pitch">kimito.link なら、歩数・7時間眠れた日・ファスティングを記録した日を、仲間とランキングで見せ合えて、がんばった記録をシェアもできるわ。参加は自由で、体重や肌の記録は出さないから安心してね。</p>
+                <a class="bs-btn bs-btn--primary bs-connect__btn" href="https://kimito.link/dashboard/longevity/ranking/" target="_blank" rel="noopener" data-ref-link>ランキングに参加する（kimito.link）</a>
+            </div>
+            <p class="bs-info__small">分かっていることの強さをラベルで分けています。「くらべた試験あり」は人でくらべた研究がある、「関連の報告」は原因とまでは言えない、「研究中」は動物や小さな研究が中心、という意味です。</p>
         </section>
 
         <!-- 医師への相談。ブラウザのときだけ、beauty-sim.js が相談の入口を足す（アプリには出さない） -->
