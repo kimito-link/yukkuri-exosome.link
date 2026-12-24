@@ -66,7 +66,7 @@
                 </a>`}
             </div>
             <p style="font-size:.72rem; color:var(--color-text-muted); margin:6px 2px 16px; line-height:1.6;">
-                記録を保存するには kimito.link の共通アカウントでログインします。同じIDで、すれ違ひ通信など kimito.link のアプリにも入れます。
+                はじめの3日間はログインなしで、この端末の中に記録できます。続けるときは kimito.link の共通アカウントでログインすると、記録をそのまま引き継げます。同じIDで、すれ違ひ通信など kimito.link のアプリにも入れます。
             </p>
 
             <!-- 本家の「あなたのページ」（X のプロフィールに貼るリンクとフォロワー数）。
