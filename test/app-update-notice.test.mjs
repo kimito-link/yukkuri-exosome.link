@@ -105,7 +105,7 @@ test('iOS: 古い版で、App Store に公開済みなら案内が出る（一�
     responses: { 'app-release.json': release(), 'api/store-version': { ios: '0.3.0' } },
   });
   assert.ok(r.banner, '案内が出ていない');
-  assert.ok(r.texts.some((t) => t.includes('App Store に新しい版（0.3.0）')));
+  assert.ok(r.texts.some((t) => t === 'App Store に新しい版が出ました'));
   assert.ok(r.texts.includes('記録の画面が速くなりました'));
   assert.equal(r.link.href, 'https://apps.apple.com/jp/app/id6775201794');
   assert.equal(r.link.target, '_blank', 'WKWebView の中で開かず App Store アプリへ渡す');
@@ -155,7 +155,7 @@ test('Android: 古い版はアプリ内更新の入口へ、入口が無けれ�
     responses: { 'app-release.json': release() },
   });
   assert.ok(r.banner);
-  assert.ok(r.texts.some((t) => t.includes('Google Play に新しい版（0.3.0）')));
+  assert.ok(r.texts.some((t) => t === 'Google Play に新しい版が出ました'));
   assert.match(r.link.href, /^intent:\/\/update#Intent;scheme=yukkuriexosome;package=com\.kimito\.link\.yukkuriexosome;/);
   assert.match(r.link.href, /S\.browser_fallback_url=https%3A%2F%2Fplay\.google\.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom\.kimito\.link\.yukkuriexosome;end$/);
   assert.equal(r.fetched.includes('api/store-version'), false, 'Android は Apple に聞かない');
@@ -280,7 +280,7 @@ test('ストアの案内を「あとで」済みなら、Web の更新案内は�
     responses: { 'app-release.json': release({ webBuild: '20990101.1' }), 'api/store-version': { ios: '0.3.0' } },
   });
   assert.ok(r.banner);
-  assert.ok(r.texts.includes('新しいバージョンがあります'));
+  assert.ok(r.texts.includes('画面が新しくなりました') && r.texts.includes('読み込み直す'));
 });
 
 test('必須の案内は、先に出ていたふつうの案内を置きかえる', () => {

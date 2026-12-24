@@ -37,7 +37,7 @@
 ## アプリ内の更新案内（`src/app-release.json`）
 
 アプリ共通ルール「新しい版が出たら更新を促す」（2026-12-22）。古い版を使っている人に、アプリの中で
-「App Store（Google Play）に新しい版（x.y.z）があります」＋一言＋［更新する］［あとで］を出す。
+「App Store（Google Play）に新しい版が出ました」＋一言＋［更新する］［あとで］を出す。Web だけの変更は「画面が新しくなりました」＋［読み込み直す］。
 仕組みは `src/js/app-update.js`、テストは `test/app-update-notice.test.mjs`。
 
 | キー | 書くもの | いつ書く |

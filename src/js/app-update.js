@@ -16,7 +16,7 @@
  *
  * 2) Web（このサイトの新しいデプロイ）:
  *    このファイルに焼き込んだ webBuild と /app-release.json の webBuild を比べ、
- *    違えば「新しいバージョンがあります」→ 再読み込み。ストアの審査は要らない。
+ *    違えば「画面が新しくなりました」→［読み込み直す］。ストアの審査は要らない。
  *
  * どの確認も、失敗したら何も出さずに終わる（アプリはふつうに使える）。
  */
@@ -196,7 +196,7 @@
             var go = document.createElement('button');
             go.type = 'button';
             go.className = 'ye-update__go';
-            go.textContent = '更新する';
+            go.textContent = '読み込み直す';
             go.addEventListener('click', function () {
                 var url;
                 try { url = new URL(location.href); }
@@ -231,7 +231,7 @@
                 if (!worker) return;
                 worker.addEventListener('statechange', function () {
                     if (worker.state === 'installed' && navigator.serviceWorker.controller) {
-                        showBanner({ key: 'sw:' + YE_WEB_BUILD, message: '新しいバージョンがあります' });
+                        showBanner({ key: 'sw:' + YE_WEB_BUILD, message: '画面が新しくなりました' });
                     }
                 });
             });
@@ -251,7 +251,7 @@
             required: d.mode === 'required',
             message: d.mode === 'required'
                 ? 'この版のアプリは使えなくなりました。' + storeName + ' で更新してください'
-                : storeName + ' に新しい版（' + d.latest + '）があります',
+                : storeName + ' に新しい版が出ました',
             note: d.note,
             href: d.href,
             newWindow: d.platform === 'ios'
@@ -271,7 +271,7 @@
                 // ストアの案内を出したら Web の案内は重ねない。「あとで」済みなら Web の案内は出してよい
                 if (d && showStoreNotice(d)) return;
                 if (data.webBuild && data.webBuild !== YE_WEB_BUILD) {
-                    showBanner({ key: 'web:' + data.webBuild, message: '新しいバージョンがあります' });
+                    showBanner({ key: 'web:' + data.webBuild, message: '画面が新しくなりました' });
                 }
             });
         }).catch(function () {});
