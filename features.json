@@ -86,7 +86,8 @@
         { "file": "android-twa/app/src/main/java/com/kimito/link/yukkuriexosome/UpdateActivity.java", "contains": "AppUpdateType.IMMEDIATE" },
         { "file": "android-twa/app/src/main/AndroidManifest.xml", "contains": "android:scheme=\"yukkuriexosome\" android:host=\"update\"" },
         { "file": "src/js/app-update.js", "contains": "intent://update#Intent;scheme=yukkuriexosome" }
-      ]
+      ],
+      "noBehavior": "動きの本体は Android の UpdateActivity（Play のアプリ内更新）で、CI の Node からは動かせない。Web 側の行き先と出さない条件は test/android-in-app-update.test.mjs が npm test で見る。ビルドは android-build-check が見る"
     }
   ]
 }
