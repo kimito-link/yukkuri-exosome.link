@@ -24,3 +24,9 @@ test('ランキングの人は押すと kimito.link のページ・フォロワ�
   assert.match(src, /'フォロワー未取得'/);
   assert.doesNotMatch(src, /x\.com\/(?!intent\/)/); // 投稿画面（intent）はシェア用なので別
 });
+
+test('タイムラインの見本の人も押すと kimito.link のページ・フォロワー未取得、ランキングは押せると分かる「›」', () => {
+  assert.match(src, /'st-post__person'/);
+  assert.match(src, /'https:\/\/kimito\.link\/' \+ o\.handle\.replace/);
+  assert.match(src, /'st-rank__go', '›'/);
+});

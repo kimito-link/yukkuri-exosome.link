@@ -220,8 +220,18 @@
         if (o.img) { av.src = o.img; av.alt = ''; av.width = 40; av.height = 40; }
         var main = el('div', 'st-post__main');
         var head = el('p', 'st-post__head');
-        head.appendChild(el('strong', null, o.who));
-        if (o.handle) head.appendChild(el('span', 'st-post__handle', ' ' + o.handle));
+        // ★人の表示（りんく 2026-12-23）: 見本の3人は名前・@ID・フォロワー未取得をまとめて、押すと kimito.link のページ。
+        var who = head;
+        if (o.handle && !o.mine) {
+            who = el('a', 'st-post__person');
+            who.href = 'https://kimito.link/' + o.handle.replace(/^@/, '') + '/';
+            who.target = '_blank';
+            who.rel = 'noopener';
+            head.appendChild(who);
+        }
+        who.appendChild(el('strong', null, o.who));
+        if (o.handle) who.appendChild(el('span', 'st-post__handle', ' ' + o.handle));
+        if (o.handle && !o.mine) who.appendChild(el('span', 'st-post__handle', 'フォロワー未取得'));
         if (!o.mine) head.appendChild(el('span', 'st-post__tag', '【デモ】'));
         main.appendChild(head);
         main.appendChild(el('p', 'st-post__text', o.text));
@@ -286,6 +296,8 @@
             names.appendChild(el('small', 'st-rank__handle', 'フォロワー未取得'));
             person.appendChild(names);
             li.appendChild(person);
+            // 押せると見て分かるように、行の右に「›」（kimito.link の歩くランキングと同じ）
+            person.appendChild(el('span', 'st-rank__go', '›'));
             var v = el('span', 'st-rank__val', row[2]); v.appendChild(el('small', null, r.unit));
             li.appendChild(v);
             box.appendChild(li);
