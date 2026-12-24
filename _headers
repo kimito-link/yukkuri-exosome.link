@@ -19,6 +19,9 @@
   Cache-Control: no-cache, must-revalidate
 /*/
   Cache-Control: no-cache, must-revalidate
+/app-update.json
+  Content-Type: application/json; charset=utf-8
+  Cache-Control: no-cache, must-revalidate
 /app-release.json
   Content-Type: application/json; charset=utf-8
   Cache-Control: no-store
