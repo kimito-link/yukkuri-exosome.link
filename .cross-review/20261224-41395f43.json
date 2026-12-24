@@ -1,0 +1,31 @@
+{
+  "reviewedSha": "41395f43d866aad868a5f8bf8889b43ffd6cce10",
+  "base": "edd0007b07e9e5f43732c35872cc8d24e6e8f0bf",
+  "at": "2026-12-24T13:10:54+00:00",
+  "fixedBy": "claude",
+  "what": "Web トップの自動「ようこそ」をアプリ初回のみに",
+  "why": "開いてすぐ画面全体をふさぐ窓を避ける（Google 検索セントラル）",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    "src/js/onboarding.js",
+    "test/onboarding-web-no-cover.test.mjs"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
