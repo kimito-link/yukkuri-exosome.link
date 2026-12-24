@@ -102,11 +102,10 @@
     };
     var CARE_GRADE = { A: 'くらべた試験あり', B: '関連の報告', C: '研究中' };
     var MENU_CARE = {
-        'mesogun': ['uv', 'smoke'], 'dermapen': ['uv', 'smoke'], 'spot': ['uv'],
-        'hifu': ['uv', 'smoke'], 'botox-face': ['uv', 'smoke'],
-        'hyaluronic': ['heal', 'uv'], 'thread': ['heal', 'uv'], 'futae': ['heal'],
-        'lips': ['heal'], 'fat': ['heal'],
-        'finasteride': ['hair'], 'mesogun-scalp': ['hair'], 'hair-transplant': ['heal', 'hair']
+        // キーは MENUS の id と同じにする（違うと「この施術で気をつけたいこと」が黙って出ない）。
+        // エラ・脇・肩のボトックスは、根拠のある毎日のケアが無いので載せない（無理に作らない）。
+        'mesogun': ['uv', 'smoke'], 'botox-face': ['uv', 'smoke'],
+        'aga-oral': ['hair'], 'mesogun-scalp': ['hair']
     };
 
     // 体の土台（どの施術でも出す）。kimito.link のランキングと同じ「睡眠・歩数・ファスティング」。
@@ -871,6 +870,8 @@
     function selectPart(id) {
         var r = regionById(id);
         if (!r || !state.oval) return;
+        // 説明だけのメニュー（脇・肩）を見ている間は写真が隠れていて、「なにをする？」が出せない。写真に戻してから選ぶ
+        if (state.menu && state.menu.kind === 'card') { state.menu = null; render(); }
         if (state.mode !== 'mark') setMode('mark');
         state.region = r;
         state.sel = { type: 'region', region: r, u: 1 };
@@ -1263,7 +1264,8 @@
         });
         renderSamples();
         $('bs-align-ok').addEventListener('click', function () { enterView(); });
-        $('bs-realign').addEventListener('click', function () { setStep('align'); });
+        // 自分で合わせ直しに来たので、あとから終わった自動の位置あわせで部位選択へ戻さない
+        $('bs-realign').addEventListener('click', function () { setStep('align'); state.alignTouched = true; });
         mountWebConsult();
         document.querySelectorAll('[data-bs-clear]').forEach(function (b) {
             b.addEventListener('click', clearPhoto);

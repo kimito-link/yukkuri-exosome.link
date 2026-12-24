@@ -1,0 +1,76 @@
+{
+  "reviewedSha": "00b665542303c09bff73aaa6f0c0e1c2cccd795e",
+  "base": "b70219dad23b3c0052679371b7f1d0a399f4268e",
+  "at": "2026-12-24T21:34:28+00:00",
+  "fixedBy": "claude",
+  "what": "施術イメージ（src/beauty-sim/index.html・src/css/beauty-sim.css・src/js/beauty-sim.js）: 使いやすさの直し・部位ボタン・施術ごとの毎日のケア・体の土台カード（眠る・歩く・ファスティング、kimito.link ランキングへの入口）",
+  "why": "PR 71 を公開するため。写真は端末の外へ出さない・料金とクリニック名を出さない・アプリでは LINE を出さない、が守られているかも見てほしい",
+  "focus": "写真が端末の外へ出ないか（送信・保存・外部読み込み）、料金やクリニック名が画面に出ないか、アプリ（ネイティブ）で LINE の導線が出ないか、押しても何も起きないボタンが無いか、アプリの画面に Web 版用の作りが残っていないか",
+  "files": [
+    "src/beauty-sim/index.html",
+    "src/css/beauty-sim.css",
+    "src/js/beauty-sim.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 109h05m)"
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 2161,
+      "log": "20261225-052806-review-codex.log",
+      "status": "unavailable",
+      "reason": "rc=1 arted\"} {\"type\":\"error\",\"message\":\"Your workspace is out of credits. Add credits to continue.\"} {\"type\":\"turn.failed\",\"error\":{\"message\":\"Your workspace is out of credits. Add credits to continue.\"}}"
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 3976,
+      "log": "20261225-052804-review-grok.log",
+      "status": "unavailable",
+      "reason": "時間切れ (1200秒)",
+      "findingsFromLog": [
+        {
+          "severity": "高",
+          "file": "src/beauty-sim/index.html",
+          "line": 145,
+          "reason": "「ランキングに参加する」は `target=\"_blank\"` の `https://kimito.link/dashboard/longevity/ranking/` へのリンクで、HTML に常に残る。`isAppShell()` が止めるのは LINE 入口だけで（src/js/beauty-sim.js:1063-1065）、この節はアプリでも出る。src/js/common.js:721-729 は、同じ `target=\"_blank\"` のランキング参加が iOS の WKWebView では Safari に渡りログインが別になる、と書いており、アプリ内に留めるのは `ye_shell_back=1` のときだけである。",
+          "handled": "見送り: kimito.link のランキングは共通アカウントの本体で、アプリでも出す決まり（/start/ の「ランキングに参加」と同じ）。止めるのは LINE だけ。アプリでの target=_blank は common.js の yeInAppLinkHref が document の click を1か所で拾い、戻れるシェル（ye_shell_back=1）ならアプリ内で開いてログインを引き継ぐ。古いシェルで Safari に出るのは全ページ共通の既知の動きで、この画面だけ変えると食い違う"
+        },
+        {
+          "severity": "高",
+          "file": "src/js/beauty-sim.js",
+          "line": 176,
+          "reason": "`careItem` は `c.link === 'kimito'` のとき `isAppShell()` を見ずに `a.target = '_blank'` を付ける。`renderCare` は init の `renderMenuInfo`（1249行）から常に走り、歩く・ファスティングのリンク（124-127行、URL は index.html:140 の `data-kimito-href`）がアプリにも出る。同じファイル 1003行は、アプリでは外部への導線の言葉を出さない、と書いている。",
+          "handled": "見送り: 上の index.html:145 と同じ理由。kimito.link（歩く・ファスティングの記録）はアプリでも出してよい導線で、1003行の「外部への導線を出さない」は LINE の相談入口のこと。_blank の扱いは common.js が全ページ共通で受け持つ"
+        },
+        {
+          "severity": "中",
+          "file": "src/js/beauty-sim.js",
+          "line": 730,
+          "reason": "`menu.kind === 'card'`（脇・肩）のとき `#bs-stage` だけ `hidden` になる。部位ボタンは stage の外（src/beauty-sim/index.html:82）なので押せるが、`selectPart`（886行）の「なにをする？」は stage 内の `#bs-pop`（index.html:88）なので表示されず、`aria-pressed` が変わるだけである。",
+          "handled": "直した: selectPart で、説明だけのメニュー（脇・肩）を見ている間に部位ボタンを押したら menu を外して render() し、写真に戻してから「なにをする？」を出す。Playwright（1280x900）で 脇→「髪・生えぎわ」で stage・ポップアップとも表示を確認"
+        },
+        {
+          "severity": "中",
+          "file": "src/js/beauty-sim.js",
+          "line": 104,
+          "reason": "`MENU_CARE` のキーは `finasteride` や `dermapen` などで、`MENUS` の `aga-oral`（69行）・`botox-jaw`・`botox-armpit`・`botox-shoulder` と一致しない。`renderCare`（189行）は `MENU_CARE[state.menu.id]` が無いと `#bs-care-extra-box` を `hidden` にするので、その4メニューでは「この施術で気をつけたいこと」が出ない。",
+          "handled": "直した: MENU_CARE のキーを MENUS の id に合わせた（aga-oral を追加、存在しない dermapen・finasteride などを削除）。エラ・脇・肩のボトックスは根拠のある毎日のケアが無いので載せない（箱が隠れるのは意図どおり）。Playwright で AGA 内服を選ぶとケアの箱が出るのを確認"
+        },
+        {
+          "severity": "中",
+          "file": "src/js/beauty-sim.js",
+          "line": 395,
+          "reason": "`setStep('align')` は入るたび `state.alignTouched = false` にする。検出が終わる前に「これでOK」のあと「枠をあわせ直す」（1266行）で戻ると、`autoAlign`（350行）が `state.step === 'align' && !state.alignTouched` で `enterView` し、合わせ直しの画面から部位選択へ戻す。",
+          "handled": "直した: 「枠をあわせ直す」を押したら setStep('align') のあと alignTouched = true にし、後から終わった自動の位置あわせで部位選択へ戻さない。Playwright で合わせ直しの後3秒たっても位置あわせの画面に留まるのを確認"
+        }
+      ],
+      "note": "1200秒で打ち切られたが、ログに打ち切り前の指摘5件が残っていたので、コードで確かめて対応を書いた（状態は使えずのまま。門はこの5件を数えない）"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
