@@ -212,6 +212,9 @@
             </div>
 
             <!-- 運営表記＋法務リンク（共通部品。common.js の mountLegalFooter） -->
+            <!-- 姉妹アプリへの入口（全アプリ共通の部品 js/kimito-sibling-apps.js）。ログインしていなくても出す。アプリの中では、その OS のストアのページを開く。 -->
+            <div data-kimito-sibling-apps data-kimito-self="exosome" style="margin-top: 24px;"></div>
+
             <div id="kimito-legal-footer" style="margin-top: 24px;"></div>
 
             <div style="text-align:center; padding: 24px 0 8px; color: var(--color-text-muted); font-size: 0.75rem;">
@@ -223,6 +226,7 @@
 
     document.getElementById('me-screen').innerHTML = html;
     mountLegalFooter(1);
+    if (window.KimitoSiblingApps) window.KimitoSiblingApps.render();
 
     // アカウント（未ログインでも「ログイン」と分かる。ログイン中は名前とログアウト）
     if (typeof YEAuth !== 'undefined') {

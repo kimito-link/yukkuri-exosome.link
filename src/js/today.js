@@ -779,6 +779,9 @@ const TodayScreen = {
                 ${this.exploreHtml()}
                 ${this.downloadHtml()}
 
+                <!-- 姉妹アプリへの入口（全アプリ共通の部品 js/kimito-sibling-apps.js）。アプリの中では、その OS のストアのページを開く。 -->
+                <div class="t-sibling-apps" data-kimito-sibling-apps data-kimito-self="exosome" style="margin-top:16px"></div>
+
                 ${yeIsAppShell() ? '' : `<!-- LINE公式アカウント導線 -->
                 <div class="line-connect" id="line-add-qr">
                     <div class="line-connect__chip">LINE公式アカウント</div>
@@ -803,6 +806,7 @@ const TodayScreen = {
 
         this.paintBodyMap(st);
         this.bind(root);
+        if (window.KimitoSiblingApps) window.KimitoSiblingApps.render();
 
         // 写真の枚数（IndexedDB）はあとから入れる
         if (typeof getAllPhotos === 'function') {
