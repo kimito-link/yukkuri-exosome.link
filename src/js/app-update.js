@@ -3,7 +3,8 @@
  *
  * Web（このサイトの新しいデプロイ）:
  *   このファイルに焼き込んだ webBuild と、no-store で取り直した /app-release.json を比べる。
- *   HTML や JS が WebView に残っていても、JSON だけ新しければ「新しいバージョンがあります」を出す。
+ *   HTML や JS が WebView に残っていても、JSON だけ新しければ「画面が新しくなりました」［読み込み直す］を出す。
+ *   ストアの更新（「新しい版のアプリがあります」［更新する］）と取り違えないよう、言葉を分けている。
  *   ストアの審査は不要。本番の Web を出したあと、いま入っている iOS / Android アプリにも届く
  *   （どちらも https://exosome.kimito.link を表示しているため）。
  *
@@ -26,16 +27,22 @@
         catch (e) { return; }
         var platform = params.get('ye_shell');
         var ver = params.get('ye_shell_ver');
+        var play = params.get('ye_play');
         if (platform && ver) {
             try {
                 sessionStorage.setItem('ye_shell', platform);
                 sessionStorage.setItem('ye_shell_ver', ver);
+                // Android の TWA が起動前に Play のアプリ内更新 API で確かめた答え（available / none）。
+                // 答えが付かなかった起動（時間切れ・失敗）では、前の答えを持ち越さない。
+                if (play === 'available' || play === 'none') sessionStorage.setItem('ye_play', play);
+                else sessionStorage.removeItem('ye_play');
             } catch (e) {}
         }
-        if (!params.has('ye_shell') && !params.has('ye_shell_ver') && !params.has('ye_fresh')) return;
+        if (!params.has('ye_shell') && !params.has('ye_shell_ver') && !params.has('ye_fresh') && !params.has('ye_play')) return;
         params.delete('ye_shell');
         params.delete('ye_shell_ver');
         params.delete('ye_fresh');
+        params.delete('ye_play');
         var next = params.toString();
         try {
             history.replaceState(null, '', location.pathname + (next ? '?' + next : '') + location.hash);
@@ -94,7 +101,7 @@
             var go = document.createElement('button');
             go.type = 'button';
             go.className = 'ye-update__go';
-            go.textContent = '更新する';
+            go.textContent = '読み込み直す';
             go.addEventListener('click', function () {
                 var url;
                 try { url = new URL(location.href); }
@@ -127,7 +134,7 @@
                     if (worker.state === 'installed' && navigator.serviceWorker.controller) {
                         showBanner({
                             key: 'sw',
-                            message: '新しいバージョンがあります'
+                            message: '画面が新しくなりました'
                         });
                     }
                 });
@@ -144,7 +151,7 @@
                 if (data.webBuild && data.webBuild !== YE_WEB_BUILD) {
                     showBanner({
                         key: 'web:' + data.webBuild,
-                        message: '新しいバージョンがあります'
+                        message: '画面が新しくなりました'
                     });
                 }
             })
@@ -169,6 +176,16 @@
         var hint = shellHint();
         var platform = shellPlatform(hint);
         if (!platform || !ROOT) return;
+        var play = '';
+        try { play = sessionStorage.getItem('ye_play') || ''; } catch (e) {}
+        // Play が「この端末にはまだ届いていない」と言うときは出さない（押しても更新できない）
+        if (platform === 'android' && play === 'none') return;
+        var playUrl = 'https://play.google.com/store/apps/details?id=com.kimito.link.yukkuriexosome';
+        // 版を教える TWA には yukkuriexosome://update（UpdateActivity → Play のアプリ内更新）がある。
+        // 入口の無い古い TWA では、Chrome が browser_fallback_url（Play のページ）を開く。
+        var androidStoreUrl = hint.version
+            ? 'intent://update#Intent;scheme=yukkuriexosome;package=com.kimito.link.yukkuriexosome;S.browser_fallback_url=' + encodeURIComponent(playUrl) + ';end'
+            : 'market://details?id=com.kimito.link.yukkuriexosome';
         var s = document.createElement('script');
         s.src = ROOT + 'js/app-store-update.js';
         s.defer = true;
@@ -180,7 +197,7 @@
                 currentVersion: hint.version || null,
                 iosAppId: '6775201794',
                 androidPackage: 'com.kimito.link.yukkuriexosome',
-                androidStoreUrl: 'market://details?id=com.kimito.link.yukkuriexosome',
+                androidStoreUrl: androidStoreUrl,
                 configUrl: ROOT + 'app-update.json',
                 storeVersionUrl: 'https://kimito.link/api/app-version/store/?app=exosome',
                 colors: { text: '#2e2622', accent: '#2e2622' },

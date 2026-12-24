@@ -1118,7 +1118,7 @@ body.app-mode .ye-update {
 .ye-update__go,
 .ye-update__later {
     flex-shrink: 0;
-    min-height: 40px;
+    min-height: 44px;
     border-radius: 999px;
     font-family: inherit;
     font-size: 0.78rem;
