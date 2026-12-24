@@ -21,6 +21,9 @@
         return 'エクソソーム入門者';
     })();
 
+    // アプリの中では kimito.link へのリンクが Safari に出るので、アカウントの管理は Clerk の画面をアプリ内で開く。
+    const inAppShell = typeof yeIsAppShell === 'function' && yeIsAppShell();
+
     const html = `
         <div class="app-screen">
             <header class="today-greeting">
@@ -29,9 +32,13 @@
             </header>
 
             <!-- プロフィール -->
+            <!-- 自分の札。ログイン中で X 連携があれば、アイコン・名前・@ID・フォロワー数を出し、押すと自分の kimito.link のページが開く
+                 （りんく 2026-12-23 20:07 JST「人の表示」。組み方は js/person-link.js だけ）。 -->
             <div class="me-profile">
-                <div class="me-profile__avatar">🧬</div>
-                <div class="me-profile__name" id="me-profile-name">あなた</div>
+                <div class="me-profile__person" id="me-person">
+                    <div class="me-profile__avatar" id="me-profile-avatar">🧬</div>
+                    <div class="me-profile__name" id="me-profile-name">あなた</div>
+                </div>
                 <div class="me-profile__title">${titleByLevel}</div>
             </div>
 
@@ -46,15 +53,34 @@
                     <div class="me-list__label" id="account-label">ログインしていません</div>
                     <div class="me-list__arrow" id="account-arrow">ログイン</div>
                 </div>
+                ${inAppShell ? `
+                <button type="button" class="me-list__item me-list__item--button member-only" id="account-manage">
+                    <div class="me-list__icon">⚙️</div>
+                    <div class="me-list__label">アカウントの管理</div>
+                    <div class="me-list__arrow">›</div>
+                </button>` : `
                 <a href="https://kimito.link/dashboard/" target="_blank" rel="noopener" class="me-list__item member-only">
                     <div class="me-list__icon">⚙️</div>
                     <div class="me-list__label">kimito.link マイページでアカウント管理</div>
                     <div class="me-list__arrow">↗</div>
-                </a>
+                </a>`}
             </div>
             <p style="font-size:.72rem; color:var(--color-text-muted); margin:6px 2px 16px; line-height:1.6;">
-                記録を保存するには kimito.link の共通アカウントでログインします。同じIDで、すれ違ひ通信など kimito.link のアプリにも入れます。
+                はじめの3日間はログインなしで、この端末の中に記録できます。続けるときは kimito.link の共通アカウントでログインすると、記録をそのまま引き継げます。同じIDで、すれ違ひ通信など kimito.link のアプリにも入れます。
             </p>
+
+            <!-- 本家の「あなたのページ」（X のプロフィールに貼るリンクとフォロワー数）。
+                 本家 shared/kimito-hub/kimito-passport.js の写しが、ログイン中だけ描く。アプリの中では外へのリンクを作らない（部品が判定）。 -->
+            <div class="member-only" data-kimito-passport data-kimito-self="exosome" data-kimito-part="page"></div>
+
+            <!-- ケア棚 -->
+            <div class="me-list member-only">
+                <a href="../shelf/" class="me-list__item">
+                    <div class="me-list__icon">🧺</div>
+                    <div class="me-list__label">わたしのケア棚</div>
+                    <div class="me-list__arrow">›</div>
+                </a>
+            </div>
 
             <!-- 統計 -->
             <h2 class="app-section-title">
@@ -145,11 +171,6 @@
                     <div class="me-list__label">施術の種類</div>
                     <div class="me-list__arrow">→</div>
                 </a>
-                <a href="../beauty-sim/" class="me-list__item">
-                    <div class="me-list__icon">🪞</div>
-                    <div class="me-list__label">施術イメージを見てみる（試作）</div>
-                    <div class="me-list__arrow">→</div>
-                </a>
                 <a href="../treatment/choose/" class="me-list__item">
                     <div class="me-list__icon">✅</div>
                     <div class="me-list__label">施術を選ぶ5つのポイント</div>
@@ -191,6 +212,9 @@
             </div>
 
             <!-- 運営表記＋法務リンク（共通部品。common.js の mountLegalFooter） -->
+            <!-- 姉妹アプリへの入口（全アプリ共通の部品 js/kimito-sibling-apps.js）。ログインしていなくても出す。アプリの中では、その OS のストアのページを開く。 -->
+            <div data-kimito-sibling-apps data-kimito-self="exosome" style="margin-top: 24px;"></div>
+
             <div id="kimito-legal-footer" style="margin-top: 24px;"></div>
 
             <div style="text-align:center; padding: 24px 0 8px; color: var(--color-text-muted); font-size: 0.75rem;">
@@ -202,6 +226,7 @@
 
     document.getElementById('me-screen').innerHTML = html;
     mountLegalFooter(1);
+    if (window.KimitoSiblingApps) window.KimitoSiblingApps.render();
 
     // アカウント（未ログインでも「ログイン」と分かる。ログイン中は名前とログアウト）
     if (typeof YEAuth !== 'undefined') {
@@ -221,6 +246,7 @@
             accountArrow.textContent = 'ログアウト';
             accountRow.dataset.signedIn = '1';
             if (profileName && user && user.name) profileName.textContent = user.name;
+            renderMePerson(user);
         }
         if (!member) showGuest();
         else {
@@ -231,6 +257,14 @@
                 if (user) showMember(user);
                 else showGuest();
             }).catch(() => showGuest());
+        }
+        const accountManage = document.getElementById('account-manage');
+        if (accountManage) {
+            accountManage.addEventListener('click', () => {
+                YEAuth.openUserProfile().then((opened) => {
+                    if (!opened) App.showToast('ログイン状態を確認できませんでした。もう一度お試しください', '⚠️');
+                }).catch(() => App.showToast('通信できませんでした。電波のよい所でもう一度お試しください', '⚠️'));
+            });
         }
         accountRow.addEventListener('click', () => {
             if (accountRow.dataset.signedIn === '1') {
@@ -340,4 +374,119 @@ function clearScheduledNotification() {
 // ページ読み込み時、通知がONなら次回スケジュール
 if (YEStorage.get('notif_enabled', false)) {
     scheduleNotification();
+}
+
+/**
+ * マイページの自分の札（アイコン・名前・@ID・フォロワー数）。
+ * ★りんく 2026-12-23 20:07 JST の改定（kimito.link シリーズ共通「人の表示」）: 押すと自分の kimito.link のページを開く。
+ *   X へはそのページから（いきなり X へ飛ばさない）。ページが無いと分かったら、本人にだけ「kimito.link でページを作る」。
+ *   フォロワー数が無いときは「フォロワー未取得」。組み方は js/person-link.js だけ。
+ * ★ページがあるかはまだ分からないうちは押せない札で出し（ここが自分のプロフィール画面なので）、答えが来たら描き直す。
+ * ★「ページを作る」はアプリの中では出さない（行き先のマイページに料金の案内があるため。Voice と同じ扱い）。
+ * ★X 連携が無い人は今までどおり（🧬 と名前だけ）。innerHTML は使わず要素を組む。
+ */
+function renderMePerson(user) {
+    const PL = window.YEPersonLink;
+    if (!PL || !user || !PL.normalizeXUsername(user.xUsername)) return;
+    const base = {
+        iconUrl: user.imageUrl,
+        name: user.name,
+        username: user.xUsername,
+        followers: user.followers,
+        bio: user.bio
+    };
+    // ★答えが来るまでは本人扱いにしない（「ページを作る」が出てから消えるのを避ける）。聞けなければそのまま。
+    drawMePerson(PL.personCard(base), PL);
+    PL.fetchKimitoPages([user.xUsername]).then((pages) => {
+        const has = pages.get(String(user.xUsername).toLowerCase());
+        if (typeof has === 'boolean') drawMePerson(PL.personCard({ ...base, hasKimitoPage: has, isSelf: true }), PL);
+    });
+}
+
+function drawMePerson(card, PL) {
+    const box = document.getElementById('me-person');
+    if (!box) return;
+    const el = document.createElement(card.clickable ? 'a' : 'div');
+    el.className = 'me-profile__person' + (card.clickable ? ' me-profile__person--link' : '');
+    el.id = 'me-person';
+    if (card.clickable) {
+        el.href = card.href;
+        el.target = '_blank';
+        el.rel = 'noopener';
+        if (card.ariaLabel) el.setAttribute('aria-label', card.ariaLabel);
+    }
+
+    const avatar = document.createElement('div');
+    avatar.className = 'me-profile__avatar';
+    if (card.iconUrl) {
+        const img = document.createElement('img');
+        img.src = card.iconUrl;
+        img.alt = '';
+        img.width = 100;
+        img.height = 100;
+        img.className = 'me-profile__img';
+        img.addEventListener('error', () => { img.remove(); avatar.textContent = '🧬'; });
+        avatar.appendChild(img);
+    } else {
+        avatar.textContent = '🧬';
+    }
+    el.appendChild(avatar);
+
+    const name = document.createElement('div');
+    name.className = 'me-profile__name';
+    name.id = 'me-profile-name';
+    name.textContent = card.name || 'あなた';
+    el.appendChild(name);
+
+    const meta = document.createElement('div');
+    meta.className = 'me-profile__meta';
+    const handle = document.createElement('span');
+    handle.textContent = card.handleLabel;
+    meta.appendChild(handle);
+    const followers = document.createElement('span');
+    followers.className = 'me-profile__followers';
+    followers.setAttribute('data-me-followers', '');
+    followers.textContent = card.followersLabel;
+    meta.appendChild(followers);
+    el.appendChild(meta);
+    if (card.bio) {
+        const bio = document.createElement('p');
+        bio.className = 'me-profile__bio';
+        bio.textContent = card.bio;
+        el.appendChild(bio);
+    }
+
+    if (card.createPage && PL.detectShell() === 'web') {
+        // ページが無い本人にだけ、作るメリットと「kimito.link でページを作る」（押したら作る画面へ行くだけ）。
+        const pitch = document.createElement('div');
+        pitch.className = 'me-profile__pitch';
+        const head = document.createElement('p');
+        head.className = 'me-profile__pitch-head';
+        head.textContent = PL.KIMITO_PAGE_PITCH.heading;
+        pitch.appendChild(head);
+        const list = document.createElement('ul');
+        list.className = 'me-profile__pitch-list';
+        PL.KIMITO_PAGE_PITCH.points.forEach((t) => {
+            const li = document.createElement('li');
+            li.textContent = t;
+            list.appendChild(li);
+        });
+        pitch.appendChild(list);
+        const create = document.createElement('a');
+        create.className = 'me-profile__create';
+        create.href = PL.KIMITO_CREATE_PAGE_HREF;
+        create.target = '_blank';
+        create.rel = 'noopener';
+        create.textContent = PL.KIMITO_CREATE_PAGE_LABEL;
+        pitch.appendChild(create);
+        const wrap = document.createElement('div');
+        wrap.id = 'me-person';
+        wrap.className = 'me-profile__person';
+        wrap.appendChild(el);
+        el.removeAttribute('id');
+        wrap.appendChild(pitch);
+        box.replaceWith(wrap);
+        return;
+    }
+    box.replaceWith(el);
 }

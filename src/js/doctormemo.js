@@ -86,11 +86,11 @@ function renderDoctorMemo(containerId) {
         container.innerHTML = `
             <div class="doctor-memo" style="background:#fff; border-radius:22px; padding:20px; box-shadow:0 4px 20px rgba(46,38,34,.06); margin-bottom:20px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                    <div style="font-family:'Noto Serif JP',serif; font-size:1rem; font-weight:600; letter-spacing:.08em;">
+                    <div style="font-family:var(--font-serif); font-size:1rem; font-weight:600; letter-spacing:.08em;">
                         💬 次回、先生に聞きたいこと
                     </div>
                     <div style="font-size:.78rem; color:#8a7d76; font-weight:600;">
-                        ${open.length > 0 ? `<span style="color:#c9899a; font-family:'Noto Serif JP',serif;">${open.length}</span>件` : '空'}
+                        ${open.length > 0 ? `<span style="color:#c9899a; font-family:var(--font-serif);">${open.length}</span>件` : '空'}
                     </div>
                 </div>
 

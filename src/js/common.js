@@ -9,8 +9,8 @@ const CHARACTERS = {
         nameRomaji: 'rink',
         color: '#ff8fa3',
         role: 'ムードメーカー（食事・生活担当）',
-        firstPerson: 'ボク',
-        ending: 'なのだ',
+        firstPerson: 'りんく',
+        ending: 'でしょ',
         images: {
             normal: 'images/characters/link/link-yukkuri-normal-mouth-closed.png',
             smile: 'images/characters/link/link-yukkuri-smile-mouth-closed.png',
@@ -117,8 +117,74 @@ function formatDateJp(date = new Date()) {
  *   - auth_signed_in: auth.js が持つ認証フラグ自体。書けないとログインが成立しない。
  *   - onboarding_done_v1: オンボーディング既読フラグ（onboarding.js の ONB_KEY）。
  *   - ref_partner: 紹介コード（refpartner.js）。記録ではなく流入元トラッキング。
+ *   - guest_trial_start: ログインなしで記録できる3日間の始まりの日（下の yeGuestTrial）。
+ *
+ * ★2026-12-20 りんく決定「3日間はログインなしで記録OK」:
+ *   ゲストでも、最初に記録を押した日から3日間（その日を1日目として3日目まで）は記録を書ける。
+ *   書くのは端末の中（localStorage）だけ。サーバーへは送らない（sync.js は member 限定のまま）。
+ *   4日目からは今までどおり関所でログインを求める。端末の記録は消さず、ログインすると
+ *   sync.js の「ローカルにしか無い日付 → サーバーへ送る」でそのまま引き継がれる。
+ *   3日間が始まるのは人がタップして記録したときだけ（ページを開いただけでは始まらない）。
  */
-const YE_GUEST_ALLOWED_KEYS = ['auth_signed_in', 'onboarding_done_v1', 'ref_partner'];
+const YE_GUEST_ALLOWED_KEYS = ['auth_signed_in', 'onboarding_done_v1', 'ref_partner', 'guest_trial_start'];
+const YE_GUEST_TRIAL_DAYS = 3;
+const YE_GUEST_TRIAL_KEY = 'guest_trial_start';
+
+/** 'YYYY-MM-DD' 同士の日数差（b − a）。読めなければ NaN。 */
+function yeDaysBetween(a, b) {
+    var re = /^(\d{4})-(\d{2})-(\d{2})$/;
+    var ma = re.exec(a || '');
+    var mb = re.exec(b || '');
+    if (!ma || !mb) return NaN;
+    var ta = Date.UTC(+ma[1], +ma[2] - 1, +ma[3]);
+    var tb = Date.UTC(+mb[1], +mb[2] - 1, +mb[3]);
+    return Math.round((tb - ta) / 86400000);
+}
+
+/**
+ * ゲストの「ログインなしで記録できる3日間」の状態。
+ * @returns {{started:boolean, active:boolean, ended:boolean, daysLeft:number}}
+ *   daysLeft は今日を含めた残り日数（3日目なら1）。
+ */
+function yeGuestTrial() {
+    var start = null;
+    try {
+        var raw = localStorage.getItem('ye_' + YE_GUEST_TRIAL_KEY);
+        start = raw ? JSON.parse(raw) : null;
+    } catch (e) { start = null; }
+    if (!start) return { started: false, active: false, ended: false, daysLeft: YE_GUEST_TRIAL_DAYS };
+    var d = yeDaysBetween(start, getTodayKey());
+    // 端末の時計が戻った（d < 0）・読めない値は「始まったばかり」とみなさず、終わった側に倒す。
+    if (!(d >= 0)) return { started: true, active: false, ended: true, daysLeft: 0 };
+    var active = d < YE_GUEST_TRIAL_DAYS;
+    return { started: true, active: active, ended: !active, daysLeft: active ? YE_GUEST_TRIAL_DAYS - d : 0 };
+}
+
+/**
+ * いま記録を書いてよいか。member は常に true。
+ * ゲストは3日間の中なら true。opts.start が true で、まだ始まっていなければ、
+ * 人がタップした呼び出しのときだけ3日間を始めて true を返す。
+ */
+function yeCanRecord(opts) {
+    if (yeIsMemberMode()) return true;
+    var t = yeGuestTrial();
+    if (t.active) return true;
+    if (t.started || !(opts && opts.start)) return false;
+    var viaTap = !!(navigator.userActivation && navigator.userActivation.isActive);
+    if (!viaTap) return false;
+    try {
+        localStorage.setItem('ye_' + YE_GUEST_TRIAL_KEY, JSON.stringify(getTodayKey()));
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
+
+/** 画面に「記録する」入口を出してよいか（member か、ゲストで3日間がまだ終わっていない）。 */
+function yeRecordOpen() {
+    if (yeIsMemberMode()) return true;
+    return !yeGuestTrial().ended;
+}
 
 /**
  * 今の認証モードが member か（<html data-auth="member"> かどうか）。
@@ -126,6 +192,195 @@ const YE_GUEST_ALLOWED_KEYS = ['auth_signed_in', 'onboarding_done_v1', 'ref_part
  */
 function yeIsMemberMode() {
     return document.documentElement.getAttribute('data-auth') === 'member';
+}
+
+/**
+ * ★ログイン前に押した記録を、ログイン後に残す（2026-12-20）。
+ *
+ *   ゲストが記録をタップすると関所がログインを開くが、ログインして戻ってくると
+ *   さっき押したものが残っていない。「押したのに消えた」は初めて記録しようとした人が
+ *   やめてしまう場所なので、押した内容をタブの中（sessionStorage）だけに一時的に預かり、
+ *   ログインして戻ったら1度だけ書く。
+ *
+ *   ★ゲストのまま localStorage の ye_ 記録キーは増やさない（関所の契約はそのまま）。
+ *   ★人がタップしたときだけ預かる（ページを開いただけで書くモジュールの分は預からない）。
+ *     userActivation 非対応のブラウザでは預からない側に倒す。
+ *   ★書くのは、そのキーがまだ端末に無いときだけ。すでにある記録は上書きしない
+ *     （健康の記録なので、失われる方向の動きは作らない。sync.js と同じ考え方）。
+ *   ★30分たったものは捨てる。タブを閉じれば sessionStorage ごと消える。
+ *
+ *   画面が自分でゲストを止めている操作（ホームの「からだに合図」など、関所の手前で
+ *   ログインを開くもの）は、値ではなく「何を押したか」を holdAction で預け、
+ *   ログイン後にその画面が takeActions で受け取って、ふだんの保存処理でつけ直す。
+ */
+const yePendingWrites = (function () {
+    var STORE_KEY = 'ye_pending_writes_v1';
+    var TTL_MS = 30 * 60 * 1000;
+    var MAX_ITEMS = 20;
+    var MAX_VALUE_CHARS = 20000;
+
+    function read() {
+        try {
+            var raw = sessionStorage.getItem(STORE_KEY);
+            var list = raw ? JSON.parse(raw) : [];
+            return Array.isArray(list) ? list : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function write(list) {
+        try {
+            if (list.length) sessionStorage.setItem(STORE_KEY, JSON.stringify(list));
+            else sessionStorage.removeItem(STORE_KEY);
+        } catch (e) {}
+    }
+
+    function isPlainObject(v) {
+        return v !== null && typeof v === 'object' && !Array.isArray(v);
+    }
+
+    function hold(key, value) {
+        try {
+            var viaTap = !!(navigator.userActivation && navigator.userActivation.isActive);
+            if (!viaTap) return false;
+            var json = JSON.stringify(value);
+            if (json === undefined || json.length > MAX_VALUE_CHARS) return false;
+            var now = Date.now();
+            var list = read().filter(function (it) { return it && now - it.at < TTL_MS; });
+            var found = null;
+            for (var i = 0; i < list.length; i++) {
+                if (list[i].key === key) { found = list[i]; break; }
+            }
+            if (found) {
+                // ゲストは1回目が保存されていないので、2回目の値に1回目が入っていない。
+                // オブジェクト同士なら合わせて預かる。
+                found.value = isPlainObject(found.value) && isPlainObject(value)
+                    ? Object.assign({}, found.value, value)
+                    : value;
+                found.at = now;
+            } else {
+                list.push({ key: key, value: value, at: now });
+            }
+            write(list.slice(-MAX_ITEMS));
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    /** 画面が自分でゲストを止めた操作を預かる（人がタップしたときだけ）。 */
+    function holdAction(type, payload) {
+        try {
+            var viaTap = !!(navigator.userActivation && navigator.userActivation.isActive);
+            if (!viaTap) return false;
+            var json = JSON.stringify(payload);
+            if (json === undefined || json.length > MAX_VALUE_CHARS) return false;
+            var now = Date.now();
+            var list = read().filter(function (it) {
+                return it && now - it.at < TTL_MS
+                    && !(it.action === type && JSON.stringify(it.payload) === json);
+            });
+            list.push({ action: type, payload: payload, at: now });
+            write(list.slice(-MAX_ITEMS));
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    /** member モードの画面が、自分の種類の預かり操作を受け取る（受け取った分は消える）。 */
+    function takeActions(type) {
+        if (!yeIsMemberMode()) return [];
+        var now = Date.now();
+        var list = read();
+        var mine = [];
+        var rest = [];
+        list.forEach(function (it) {
+            if (!it || now - it.at >= TTL_MS) return;
+            if (it.action === type) mine.push(it.payload);
+            else rest.push(it);
+        });
+        write(rest);
+        return mine;
+    }
+
+    var noticed = false;
+    /**
+     * 「残しました」を1ページに1回だけ短く出す。
+     * ★ログイン直後は「おかえり」「+EP」のトーストが先に出て、App.showToast は1つずつしか
+     *   出せないので、それが消えてから出す。App が無いページは同じ見た目の簡易版で出す。
+     */
+    function notice() {
+        if (noticed) return;
+        noticed = true;
+        var text = 'さっき押した記録を残しました';
+        var show = function () {
+            if (typeof App !== 'undefined' && App && typeof App.showToast === 'function') {
+                App.showToast(text, '✓', 3000);
+                return;
+            }
+            var el = document.createElement('div');
+            el.setAttribute('role', 'status');
+            el.textContent = text;
+            el.style.cssText = 'position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));'
+                + 'transform:translateX(-50%);z-index:9999;padding:10px 16px;border-radius:999px;'
+                + 'background:rgb(74 55 48 / 0.92);color:#fff;font-size:14px;line-height:1.4;'
+                + 'max-width:calc(100% - 32px);text-align:center;pointer-events:none;';
+            document.body.appendChild(el);
+            setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 3200);
+        };
+        var later = function () { setTimeout(show, 2800); };
+        try {
+            if (document.readyState !== 'loading') later();
+            else document.addEventListener('DOMContentLoaded', later);
+        } catch (e) {}
+    }
+
+    /** member モードで呼ぶ。値の預かり分を書き、書いた件数を返す（操作の預かり分は残す）。 */
+    function flush() {
+        var list = read();
+        if (!list.length) return 0;
+        var now = Date.now();
+        write(list.filter(function (it) { return it && it.action && now - it.at < TTL_MS; }));
+        var written = 0;
+        list.forEach(function (it) {
+            if (!it || it.action || typeof it.key !== 'string' || now - it.at >= TTL_MS) return;
+            try {
+                if (localStorage.getItem('ye_' + it.key) !== null) return; // 既存の記録は守る
+                localStorage.setItem('ye_' + it.key, JSON.stringify(it.value));
+                written++;
+            } catch (e) {}
+        });
+        return written;
+    }
+
+    return { hold: hold, holdAction: holdAction, takeActions: takeActions, flush: flush, notice: notice };
+})();
+
+/**
+ * ログインして戻ってきたら、預かっていた記録を書く。
+ * ★common.js は defer の先頭で読まれるので、各画面のモジュールが描く前に書き終わる。
+ */
+(function () {
+    try {
+        if (!yeIsMemberMode()) return;
+        if (yePendingWrites.flush() > 0) yePendingWrites.notice();
+    } catch (e) {}
+})();
+
+/**
+ * 3日間が終わったゲストが記録しようとしたとき、ログインを開く前に1度だけ理由を出す。
+ */
+var yeTrialEndedNoticeShown = false;
+function yeTrialEndedNotice() {
+    try {
+        if (yeTrialEndedNoticeShown || !yeGuestTrial().ended) return;
+        yeTrialEndedNoticeShown = true;
+        if (typeof App !== 'undefined' && App && typeof App.showToast === 'function') {
+            App.showToast('ログインすると、3日間の記録をそのまま引き継いで続けられます', '✓', 4000);
+        }
+    } catch (e) {}
 }
 
 /**
@@ -142,11 +397,14 @@ const YEStorage = {
     },
     /**
      * ★関所: ゲストは YE_GUEST_ALLOWED_KEYS 以外のキーを書けない。
-     *   書こうとしたら YEAuth.openSignIn() を呼び、保存はしない（false を返す）。
+     *   ただし「ログインなしで記録できる3日間」の中は書ける（yeCanRecord）。
+     *   書けないときは YEAuth.openSignIn() を呼び、保存はしない（false を返す）。
      *   新しいモジュールがキーを追加しても、ここを通る限り自動的に守られる。
      */
     set(key, value) {
-        if (!yeIsMemberMode() && YE_GUEST_ALLOWED_KEYS.indexOf(key) === -1) {
+        if (!yeIsMemberMode() && YE_GUEST_ALLOWED_KEYS.indexOf(key) === -1 && !yeCanRecord({ start: true })) {
+            yePendingWrites.hold(key, value);
+            yeTrialEndedNotice();
             if (typeof YEAuth !== 'undefined' && YEAuth.openSignIn) YEAuth.openSignIn();
             return false;
         }
@@ -248,7 +506,7 @@ function injectChrome(depth = 0) {
                 <div class="site-footer__inner">
                     <div class="site-footer__sister">
                         <a href="https://kimito-link.com/" target="_blank" rel="noopener" class="site-footer__sister-link">
-                            <img src="${base}images/kimito-link-logo/logo_kimito-link_RGB_color.png" alt="Kimito-Link" width="43" height="32" loading="lazy">
+                            <img src="${base}images/kimito-link-logo/logo_kimito-link_RGB_color-160.webp" alt="Kimito-Link" width="43" height="32" loading="lazy">
                         </a>
                     </div>
                     <div class="site-footer__disclaimer">
@@ -455,3 +713,54 @@ function bootYeAppUpdate() {
     s.setAttribute('data-ye-app-update', '');
     document.head.appendChild(s);
 }
+
+
+/**
+ * アプリ（iOS の Capacitor シェル）の中で「新しいタブで開く」リンクを押したとき、Safari に出さない（2026-12-23）。
+ *
+ * ★なぜ要るか: Capacitor の WKWebView は新しいタブを開けず、target=_blank を Safari に渡す
+ *   （@capacitor/ios 8.7.2 WebViewDelegationHandler.swift の createWebViewWith → UIApplication.open）。
+ *   Safari はアプリとログインが別なので、「Me → kimito.link マイページ」やランキング参加を押すと、
+ *   ログイン済みなのに未ログインの kimito.link が開いていた（全アプリ点検で見つけた）。
+ *   本家 kimito.link（components/NativeSameOriginLinks.tsx）と同じく、document の click を1か所で拾う。
+ * ★アプリ自身のページ（exosome.kimito.link）は、いつでもアプリの中で開く。
+ * ★kimito.link（共通アカウント・ランキング）は、アプリの中で開くとログインが引き継がれる（Clerk が同じ）。
+ *   ただしアプリへ戻る手段が要るので、横スワイプで戻れるシェル（YeBridgeViewController が
+ *   ye_shell_back=1 を入れる版）のときだけアプリの中で開く。古いシェルでは今までどおり外で開く。
+ * ★X・LINE・ストアなど、それ以外は今までどおりアプリの外で開く。
+ * ★Web（ブラウザ）と Android の TWA には window.Capacitor が無いので、何もしない。
+ */
+function yeInAppLinkHref(anchor, origin, canSwipeBack) {
+    if (!anchor || (anchor.getAttribute('target') || '').toLowerCase() !== '_blank') return null;
+    if (anchor.hasAttribute && anchor.hasAttribute('download')) return null;
+    let url;
+    try {
+        url = new URL(anchor.getAttribute('href') || '', origin);
+    } catch (e) {
+        return null;
+    }
+    if (url.protocol !== 'https:' && url.origin !== origin) return null;
+    if (url.origin === origin) return url.href;
+    const host = url.hostname;
+    if (canSwipeBack && (host === 'kimito.link' || host.endsWith('.kimito.link'))) return url.href;
+    return null;
+}
+
+(function () {
+    try {
+        const C = window.Capacitor;
+        if (!C || typeof C.isNativePlatform !== 'function' || !C.isNativePlatform()) return;
+    } catch (e) {
+        return;
+    }
+    document.addEventListener('click', function (e) {
+        if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+        let canSwipeBack = false;
+        try { canSwipeBack = sessionStorage.getItem('ye_shell_back') === '1'; } catch (err) {}
+        const href = yeInAppLinkHref(a, window.location.origin, canSwipeBack);
+        if (!href) return;
+        e.preventDefault();
+        window.location.assign(href);
+    }, true);
+})();

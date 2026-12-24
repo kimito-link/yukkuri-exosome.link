@@ -33,7 +33,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const SRC = join(ROOT, "src");
 export const ORIGIN = "https://exosome.kimito.link";
 /** ログインした本人だけの画面。検索結果に出しても役に立たないので sitemap に載せない（ページ自体は触らない）。 */
-export const PERSONAL = new Set(["/me/", "/garden/", "/boost/"]);
+export const PERSONAL = new Set(["/me/", "/garden/", "/boost/", "/shelf/"]);
 
 /** src 相対の index.html → 公開パス（/ や /basics/what-is-exosome/）。 */
 export function pathOf(rel) {
@@ -139,8 +139,8 @@ export const ARTICLE_ORDER = [
 ];
 /** 分類（JSON-LD の articleSection）の並びと、一覧ページでの見出し・アンカー。 */
 export const SECTIONS = [
-  { name: "基礎", id: "basics", title: "🧬 基礎：エクソソームを知る" },
-  { name: "施術", id: "treatment", title: "💉 施術：点滴・注射を考える前に" },
+  { name: "基礎", id: "basics", title: "基礎：エクソソームを知る" },
+  { name: "施術", id: "treatment", title: "施術：点滴・注射を考える前に" },
 ];
 
 function sortArticles(arts) {
@@ -159,7 +159,7 @@ function groupBySection(arts) {
     (s ? s.items : other).push(a);
   }
   const groups = known.filter((g) => g.items.length);
-  if (other.length) groups.push({ name: "その他", id: "others", title: "📄 その他", items: other });
+  if (other.length) groups.push({ name: "その他", id: "others", title: "その他", items: other });
   return groups;
 }
 

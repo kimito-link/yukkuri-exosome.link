@@ -77,7 +77,8 @@ android {
         resValue "string", "launcherName", twaManifest.launcherName
 
         // The URL that will be used when launching the TWA from the Android Launcher
-        def launchUrl = "https://" + twaManifest.hostName + twaManifest.launchUrl
+        // 殻の版を Web に教える（js/app-update.js が読み、古い版ならストアの更新を案内する。2026-12-22）。
+        def launchUrl = "https://" + twaManifest.hostName + twaManifest.launchUrl + "?ye_shell=android&ye_shell_ver=" + versionName
         resValue "string", "launchUrl", launchUrl
 
         
@@ -228,5 +229,7 @@ dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     
         implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2'
+        // Google Play のアプリ内更新（LauncherActivity の起動前チェック・UpdateActivity）
+        implementation 'com.google.android.play:app-update:2.1.0'
     
 }

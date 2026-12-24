@@ -1,0 +1,19 @@
+{
+  "reviewedSha": "991975fe36316107e912c303a61450a0edff1f09",
+  "base": "4d3dd8f4f26746d838fa7080e1125ebef3d356bc",
+  "at": "2026-12-23T11:13:46+00:00",
+  "fixedBy": "claude",
+  "what": "capacitor.config.ts の allowNavigation から *.kimito.link を外し、ログインに要る kimito.link・www・clerk・accounts だけにした。リリース前の確認項目 docs/RELEASE-LOGIN-CHECK.md を追加",
+  "why": "姉妹サービスの Web 版がアプリの中に開き、戻る手段が無く閉じ込められていた（2026-12-23 ログインのつながり点検）",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    "capacitor.config.ts",
+    "docs/RELEASE-LOGIN-CHECK.md"
+  ],
+  "reviewers": [
+    { "name": "neon", "status": "unavailable", "reason": "この環境に Antigravity (agy) が無い" },
+    { "name": "codex", "status": "unavailable", "reason": "この環境に Codex CLI が無い" },
+    { "name": "grok", "status": "unavailable", "reason": "この環境に Grok Build が無い" }
+  ],
+  "note": "別 AI のレビューはこの環境で動かせなかった。ログインの許可ドメインは check-auth-domains-allowed.mjs が合格（PR 本文）。実機の確認は #110"
+}

@@ -1,169 +1,85 @@
 /**
- * 施術イメージ（試作）— 自分の写真で「施術したら…」のイメージを見る
+ * 施術イメージ — 自分の写真で「施術したら…」のイメージを見る
  *
- * ★写真は端末の中だけで扱う。サーバーへ送らない・localStorage/IndexedDB にも保存しない。
- *   読み込んだ画像はメモリ上の canvas にだけ置き、「写真を消す」かページを閉じれば消える。
- *   外部サービスへの通信はしない。顔の自動合わせは src/vendor に同梱した MediaPipe を端末内で動かすだけで、
- *   読み込めないときは利用者が枠を合わせる。
- * ★医療広告ガイドラインに配慮し、出す絵は「加工によるイメージ」で効果の予測ではない。
+ * ★写真は端末の中だけで扱う。サーバーへ送らない・外部の AI へ渡さない・ログに書かない・
+ *   localStorage / sessionStorage / IndexedDB / Cache にも保存しない。
+ *   読み込んだ画像はメモリ上の canvas にだけ置き、「写真を消す」かページを離れれば消える。
+ *   fetch / XHR / sendBeacon / WebSocket に画像を渡さない（test/sejutsu-image.test.mjs が見張る）。
+ *   顔の位置あわせは、このサイトに固定して置いた顔検出（../vendor/）を端末内で動かす。ネットワークへは出ない。
+ * ★医療広告ガイドライン・薬機法に配慮し、出す絵は「加工によるイメージ」で効果の予測ではない。
  *   加工後の絵には必ず「加工イメージ」の文字を焼き込み、変化の大きさにも上限を設ける。
- * ★料金は提携クリニックの料金表（2026-12-07 確認・税込）。画面にクリニック名は出さない。
+ * ★メニューの出典・決めたことは _docs/SPEC-sejutsu-image-2026-12-08.md。画面に料金・クリニック名は出さない。
+ * ★アプリ（iOS / Android）では LINE の案内を出さない。ブラウザのときだけ、相談の入口を足す。
  */
 (function () {
     'use strict';
 
-    // kind: 'lift' | 'jaw' | 'wrinkle' | 'skin' | 'card'（card は写真を加工せず説明だけ）
-    // group: 'partner'（提携クリニックの料金表にあるメニュー）| 'other'（一般的な美容施術・料金は出さない）
-    var BOTOX_RISKS = ['注射したところの内出血・腫れ・痛み', '時間とともに元に戻っていく（一般に数か月）', 'ボツラックスは国内未承認の医薬品'];
+    // メニューは、提携クリニックの料金一覧にある「美容施術」と「AGA（内服）」だけ（出典は _docs の SPEC）。
+    // 一覧にない施術（二重・ハイフ・糸リフト・ヒアルロン酸 等）は入れない。
+    // 薬の商品名は画面に出さない（未承認薬・処方薬の名前を一般向けに出すと、薬機法の広告の制限に触れるおそれがあるため）。
+    // kind: 'jaw' | 'wrinkle' | 'skin' | 'hair' | 'card'（card は写真を加工せず説明だけ）
+    var RISK_BTX = ['注射したところの内出血・腫れ・痛み', '時間とともに元に戻っていく（一般に数か月）', '国内で承認されていない医薬品を使います'];
     var MENUS = [
         {
-            id: 'mesogun', group: 'partner',
+            id: 'mesogun',
             name: 'メソガン U225',
             kind: 'skin',
-            price: 55000,
             what: '細い針で美容成分を肌に均一に入れていく施術。毛穴・小じわ・ハリが気になる人が相談するメニュー（頭皮にも使えるそう）。',
             image: 'お肌の質感をなめらか・明るめにした加工をしています。',
             risks: ['直後の赤み・腫れ（数時間で落ち着くことが多い）', '内出血やひっかき傷のような跡（1〜10日ほど）', '針のあと（3日〜1週間ほど）', '日焼けすると色素沈着のおそれ', '使う薬剤は未承認薬'],
             tanu: '細い針で肌に美容成分を入れていく施術ね。ここではお肌をなめらか・明るめに加工してみたわ。針のあとが数日残ることもあるから、予定とも相談してね。'
         },
         {
-            id: 'botox-face', group: 'partner',
-            name: 'ボトックス（ボツラックス）表情筋',
+            id: 'botox-face',
+            name: 'ボトックス注射（表情筋）',
             kind: 'wrinkle',
-            price: 14300,
             what: '表情を作る筋肉の動きをおだやかにする注射。おでこ・眉間・目じりの表情じわが気になる人が相談するメニュー。',
             image: 'おでこ・眉間・目じりのシワを目立ちにくくした加工をしています。',
-            risks: ['表情の動かしにくさ・左右差'].concat(BOTOX_RISKS),
-            tanu: 'おでこや目じりのシワが目立ちにくくなったら…っていう加工ね。表情の動き方も変わるから、どこに打つかは先生とよく相談するのがいちばんよ。'
+            risks: ['表情の動かしにくさ・左右差'].concat(RISK_BTX),
+            tanu: 'おでこや目じりのシワが目立ちにくくなったら…っていう加工ね。表情の動き方も変わるから、どこに打つかは医師とよく相談するのがいちばんよ。'
         },
         {
-            id: 'botox-jaw', group: 'partner',
-            name: 'ボトックス（ボツラックス）エラ',
+            id: 'botox-jaw',
+            name: 'ボトックス注射（エラ）',
             kind: 'jaw',
-            price: 22000,
             what: '食いしばりで使うエラの筋肉（咬筋）に打つ注射。エラの張りが気になる人が相談するメニュー。',
             image: 'エラまわりを少し細くした加工をしています。',
-            risks: ['噛むときの違和感'].concat(BOTOX_RISKS),
+            risks: ['噛むときの違和感'].concat(RISK_BTX),
             tanu: 'エラの筋肉に打つメニューね。ここではフェイスラインを細めに加工してるだけ。骨の形は変わらないから、自分に合うかは診てもらってからね。'
         },
         {
-            id: 'botox-armpit', group: 'partner',
-            name: 'ボトックス（ボツラックス）脇',
+            id: 'botox-armpit',
+            name: 'ボトックス注射（脇）',
             kind: 'card',
-            price: 35000,
             what: '脇の汗が気になる人が相談するメニュー。顔には出ないので、写真の加工はせず説明だけにしています。',
-            risks: ['ほかの場所の汗が増えたと感じることがある'].concat(BOTOX_RISKS),
-            tanu: '脇は顔に出ないから、写真じゃなくてカードで説明するわね。汗のことって人に聞きにくいけど、先生には気軽に聞いていいのよ。'
+            risks: ['ほかの場所の汗が増えたと感じることがある'].concat(RISK_BTX),
+            tanu: '脇は顔に出ないから、写真じゃなくてカードで説明するわね。汗のことって人に聞きにくいけど、医師には気軽に聞いていいのよ。'
         },
         {
-            id: 'botox-shoulder', group: 'partner',
-            name: 'ボトックス（ボツラックス）肩',
+            id: 'botox-shoulder',
+            name: 'ボトックス注射（肩）',
             kind: 'card',
-            price: 45000,
             what: '首から肩にかけての筋肉（僧帽筋）に打つ注射。肩まわりのラインやこりが気になる人が相談するメニュー。写真の加工はせず説明だけにしています。',
-            risks: ['腕や肩のだるさ'].concat(BOTOX_RISKS),
+            risks: ['腕や肩のだるさ'].concat(RISK_BTX),
             tanu: '肩は首から肩のラインの筋肉に打つメニューね。こっちも写真じゃなくて説明だけにしてるわ。肩こりがつらいなら、まずそこから話してみて。'
         },
         {
-            id: 'finasteride', group: 'partner',
-            name: 'AGA 内服（フィナステリド）',
+            id: 'aga-oral',
+            name: 'AGA 内服治療',
             kind: 'hair',
-            price: 7700,
-            what: 'AGA（男性型脱毛症）の進行をおさえるために使われる飲み薬。薄毛が気になる人が相談するメニュー。',
+            what: 'AGA（男性型脱毛症）の相談で使われる飲み薬による治療。薄毛が気になる人が相談するメニュー。処方するかどうかは、診察のうえで医師が決めます。',
             image: '生えぎわ・頭頂部の髪を濃く見せた加工をしています。',
-            risks: ['性欲の低下・勃起しにくくなることがある', '肝機能の数値が変わることがある', '続けて様子を見る薬（一般に半年ほど）', '女性、とくに妊娠中・妊娠の可能性がある人は飲めない・触れない'],
-            tanu: '髪のことって気になるわよね。ここでは生えぎわを少し濃く見せた加工よ。フィナステリドは飲み薬だから、合うかどうかや副作用のことは先生にしっかり聞いてね。女性は飲めない薬だから、そこも相談してみて。'
+            risks: ['性欲の低下・勃起しにくくなることがある', '肝機能の数値が変わることがある', '続けて様子を見る治療（一般に半年ほど）', '女性、とくに妊娠中・妊娠の可能性がある人は飲めない・触れない薬'],
+            tanu: '髪のことって気になるわよね。ここでは生えぎわを少し濃く見せた加工よ。飲み薬だから、合うかどうかや副作用のことは医師にしっかり聞いてね。女性は飲めない薬だから、そこも相談してみて。'
         },
         {
-            id: 'mesogun-scalp', group: 'partner',
+            id: 'mesogun-scalp',
             name: 'メソガン U225（頭皮）',
             kind: 'hair',
-            price: 55000,
             what: 'メソガンは頭皮にも使えるそう。細い針で頭皮に成分を入れていく施術で、髪のボリュームが気になる人が相談するメニュー。',
             image: '生えぎわ・頭頂部の髪を濃く見せた加工をしています。',
             risks: ['直後の赤み・腫れ', '内出血やひっかき傷のような跡（1〜10日ほど）', '使う薬剤は未承認薬'],
-            tanu: '頭皮に打つ使い方もあるみたい。ここで見えてるのは髪を濃くした加工だから、どのくらい通うのか、飲み薬と組み合わせるのかは先生と決めてね。'
-        },
-        {
-            id: 'futae', group: 'other',
-            name: '二重（埋没法）',
-            kind: 'eyes',
-            what: 'まぶたを細い糸でとめて二重のラインを作る施術。切らない方法として相談されることが多いメニュー。',
-            image: '目もとを少し大きく見せ、二重のラインを描き足した加工をしています。',
-            risks: ['腫れ・内出血（数日〜2週間ほど）', 'ラインの左右差', '糸がゆるんでラインが戻ることがある', 'まれに感染・糸の露出'],
-            tanu: '二重ってテンション上がるわよね。ここではラインを描き足して目もとを少し大きく見せた加工よ。幅やラインの形は先生と決めるところだから、なりたいイメージを持っていくといいわ。'
-        },
-        {
-            id: 'hifu', group: 'other',
-            name: 'ハイフ（HIFU）',
-            kind: 'lift',
-            what: '超音波の熱を皮膚の奥に当てる施術。フェイスラインのもたつきが気になる人が相談することが多いメニュー。',
-            image: 'フェイスラインを少し上へ引き上げた加工をしています。',
-            risks: ['当てている間の痛み・熱さ', '赤み・腫れ・むくみ（数日で落ち着くことが多い）', 'まれにやけど・しびれ'],
-            tanu: 'ハイフは超音波を当てる施術ね。今見えてるのは、フェイスラインをちょっと持ち上げてみた「加工」よ。ほんとの変わり方は人それぞれだから、気になったら先生に聞いちゃお。'
-        },
-        {
-            id: 'thread', group: 'other',
-            name: '糸リフト',
-            kind: 'lift',
-            what: 'とけていく糸を皮膚の下に入れて引き上げる施術。たるみが気になる人が相談するメニュー。',
-            image: 'ほお〜フェイスラインを引き上げた加工をしています。',
-            risks: ['腫れ・内出血・つっぱり感', '口を大きく開けたときの痛み', '糸が触れる・ひきつれ', 'まれに感染'],
-            tanu: '糸で引き上げるメニューね。加工だとハイフと似た見え方になるけど、やり方もダウンタイムも全然ちがうのよ。どっちが合うかは先生に聞くのが早いわ。'
-        },
-        {
-            id: 'hyaluronic', group: 'other',
-            name: 'ヒアルロン酸（ほうれい線）',
-            kind: 'nasolabial',
-            what: 'ヒアルロン酸を注入して溝をふっくらさせる施術。ほうれい線が気になる人が相談するメニュー。',
-            image: 'ほうれい線のあたりの影をうすくした加工をしています。',
-            risks: ['内出血・腫れ・凸凹', '時間とともに吸収されていく', 'まれに血管がつまる重い合併症'],
-            tanu: 'ほうれい線の影をうすくしてみた加工ね。ヒアルロン酸は入れる量や場所で印象がけっこう変わるから、先生と鏡を見ながら決めるのがおすすめよ。'
-        },
-        {
-            id: 'lips', group: 'other',
-            name: '唇ヒアルロン酸',
-            kind: 'lips',
-            what: '唇にヒアルロン酸を入れて形やボリュームを整える施術。',
-            image: '唇を少しふっくら見せた加工をしています。',
-            risks: ['腫れ・内出血（数日ほど）', '左右差・しこり', '時間とともに吸収されていく', 'まれに血管がつまる重い合併症'],
-            tanu: '唇をちょっとふっくらさせた加工よ。ぷるっとさせたいのか、形を整えたいのか、なりたい感じを先生に伝えるとスムーズね。'
-        },
-        {
-            id: 'spot', group: 'other',
-            name: 'しみ取り（レーザー・光治療）',
-            kind: 'spot',
-            what: 'レーザーや光を当ててしみ・くすみに働きかける施術。しみの種類で向く方法が変わるメニュー。',
-            image: '肌の色むらをならした加工をしています。',
-            risks: ['赤み・かさぶた', '一時的にしみが濃く見えることがある（炎症後の色素沈着）', '紫外線対策が必要'],
-            tanu: 'お肌の色むらをならした加工ね。しみって種類がいろいろあって、合う方法もちがうの。まず先生に見てもらうところからよ。'
-        },
-        {
-            id: 'fat', group: 'other',
-            name: '脂肪溶解注射（あご下）',
-            kind: 'chin',
-            what: '薬剤を注射して、あご下やフェイスラインの脂肪に働きかける施術。',
-            image: 'あご下〜フェイスラインをすっきり見せた加工をしています。',
-            risks: ['腫れ・内出血・痛み', '何回か続けることが多い', '国内未承認の薬剤が使われることがある'],
-            tanu: 'あご下をすっきり見せた加工ね。こういうのは1回じゃなくて回数を重ねることが多いから、通うペースも先生と相談してね。'
-        },
-        {
-            id: 'hair-transplant', group: 'other',
-            name: '自毛植毛',
-            kind: 'hair',
-            what: '後頭部などの自分の髪を、薄くなったところへ移す手術。',
-            image: '生えぎわ・頭頂部の髪を濃く見せた加工をしています。',
-            risks: ['腫れ・痛み・かさぶた', '移した髪が一時的に抜けることがある', '採ったところの傷あと', '手術のため費用・ダウンタイムが大きめ'],
-            tanu: '自分の髪を移す手術ね。加工だとほかの方法と同じ見え方になるけど、やり方も費用もぜんぜんちがうの。いくつかの方法を並べて先生に聞くのがいちばんよ。'
-        },
-        {
-            id: 'dermapen', group: 'other',
-            name: 'ダーマペン',
-            kind: 'skin',
-            what: '極細の針で肌に小さな穴をあける施術。毛穴やニキビあとが気になる人が相談するメニュー。',
-            image: 'お肌の質感をなめらかにした加工をしています。',
-            risks: ['赤み・ヒリヒリ感（数日ほど）', '一時的な肌荒れ・乾燥', 'まれに感染・色素沈着'],
-            tanu: 'お肌の質感をなめらかにした加工よ。施術のあと数日は赤くなりやすいから、大事な予定の前は避けるのがコツね。'
+            tanu: '頭皮に打つ使い方もあるみたい。ここで見えてるのは髪を濃くした加工だから、どのくらい通うのか、飲み薬と組み合わせるのかは医師と決めてね。'
         }
     ];
 
@@ -182,7 +98,7 @@
         heal: { grade: 'A', title: '施術の前後はたばこを控える',
             text: 'たばこは傷の治りを遅らせることが知られていて、手術の前に禁煙すると傷のトラブルが減った、という比較試験があります。' },
         hair: { grade: 'B', title: '髪のことは、生活習慣だけで決めつけない',
-            text: 'たばこを吸う男性で薄毛が進みやすい関連が報告されています。ただしAGAは生活習慣を整えるだけで止めるのは難しいと考えられているので、気になったら早めに先生へ。' }
+            text: 'たばこを吸う男性で薄毛が進みやすい関連が報告されています。ただしAGAは生活習慣を整えるだけで止めるのは難しいと考えられているので、気になったら早めに医師へ。' }
     };
     var CARE_GRADE = { A: 'くらべた試験あり', B: '関連の報告', C: '研究中' };
     var MENU_CARE = {
@@ -205,10 +121,10 @@
             link: '../', linkText: 'このアプリで睡眠を記録する' },
         { key: 'walk', grade: 'B', title: '歩く',
             text: '1日の歩数が多い人ほど、亡くなるリスクが低い傾向が、たくさんの観察研究をまとめた分析で報告されています（60歳以上は6,000〜8,000歩、60歳未満は8,000〜10,000歩あたりで頭打ち）。関連であって、歩けば必ず、という話ではありません。',
-            link: 'https://kimito.link/dashboard/longevity/', linkText: 'kimito.link で歩数を記録する' },
+            link: 'kimito', linkText: 'kimito.link で歩数を記録する' },
         { key: 'fast', grade: 'C', title: 'ファスティング（空腹の時間）',
-            text: '空腹の時間とオートファジー（細胞の中の古い部品を分解して再利用するしくみ）の話は、多くが酵母や動物の研究です。ヒトで何時間から起きるかは分かっていません。施術の前後や、持病・服薬があるときは先生に相談してからにしてね。',
-            link: 'https://kimito.link/dashboard/longevity/', linkText: 'kimito.link で記録した日を数える' }
+            text: '空腹の時間とオートファジー（細胞の中の古い部品を分解して再利用するしくみ）の話は、多くが酵母や動物の研究です。ヒトで何時間から起きるかは分かっていません。施術の前後や、持病・服薬があるときは医師に相談してからにしてね。',
+            link: 'kimito', linkText: 'kimito.link で記録した日を数える' }
     ];
 
     /** この端末に記録された直近7日の睡眠のうち、7時間以上の日数（記録がなければ null） */
@@ -250,12 +166,16 @@
         if (c.link) {
             var a = document.createElement('a');
             a.className = 'bs-care__link';
-            a.href = c.link;
             a.textContent = c.linkText;
-            if (/^https:/.test(c.link)) {
+            // 'kimito' は kimito.link の記録ページ。URL は HTML の data-kimito-href に置く
+            // （このファイルには外部 URL を書かない決まり。test/sejutsu-image.test.mjs）
+            var base = $('bs-care-list');
+            var kimito = c.link === 'kimito' && base ? base.getAttribute('data-kimito-href') : '';
+            a.href = kimito || c.link;
+            if (kimito) {
                 a.target = '_blank'; a.rel = 'noopener';
                 a.setAttribute('data-ref-link', '');
-                if (typeof RefPartner !== 'undefined' && RefPartner.getKimitoUrlWithRef) a.href = RefPartner.getKimitoUrlWithRef(c.link);
+                if (typeof RefPartner !== 'undefined' && RefPartner.getKimitoUrlWithRef) a.href = RefPartner.getKimitoUrlWithRef(kimito);
             }
             li.appendChild(a);
         }
@@ -282,35 +202,29 @@
     var STRENGTH_CAP = 0.7;      // 「強め」でもやりすぎない上限（誤解を生む大きな変化を描かない）
 
     // 顔の部位。shape は枠の中の楕円 [u, v, 横の半径, 縦の半径]（u は左右、v は上下。-1〜1 が枠）
-    // mirror: 左右の両側にある部位。actions: その部位で「何をしたいか」と、合うメニュー（先頭が料金のわかるメニュー）
+    // mirror: 左右の両側にある部位。actions: その部位で「何をしたいか」と、合うメニュー
     var REGIONS = [
         { id: 'hair', name: '髪・生えぎわ', shape: [0, -0.92, 0.6, 0.12],
-          actions: [['髪を濃く見せる', ['finasteride', 'mesogun-scalp', 'hair-transplant']]] },
+          actions: [['髪を濃く見せる', ['aga-oral', 'mesogun-scalp']]] },
         { id: 'forehead', name: 'おでこ', shape: [0, -0.64, 0.55, 0.15],
-          actions: [['シワを目立たなく', ['botox-face']], ['肌をなめらかに', ['mesogun', 'dermapen']]] },
+          actions: [['シワを目立たなく', ['botox-face']], ['肌をなめらかに', ['mesogun']]] },
         { id: 'glabella', name: '眉間', shape: [0, -0.36, 0.1, 0.07],
           actions: [['シワを目立たなく', ['botox-face']]] },
-        { id: 'eyes', name: '目もと・まぶた', shape: [0.33, -0.21, 0.2, 0.09], mirror: true,
-          actions: [['二重にする', ['futae']], ['目もとのシワを目立たなく', ['botox-face']]] },
+        { id: 'eyes', name: '目もと', shape: [0.33, -0.21, 0.2, 0.09], mirror: true,
+          actions: [['目もとのシワを目立たなく', ['botox-face']]] },
         { id: 'crow', name: '目じり', shape: [0.74, -0.19, 0.1, 0.1], mirror: true,
           actions: [['シワを目立たなく', ['botox-face']]] },
         { id: 'nose', name: '鼻', shape: [0, 0.16, 0.15, 0.2],
           actions: [['毛穴を目立たなく', ['dermapen', 'mesogun']], ['しみ・色むらをならす', ['spot']]] },
         { id: 'cheek', name: 'ほお', shape: [0.47, 0.15, 0.2, 0.16], mirror: true,
-          actions: [['肌をなめらかに', ['mesogun', 'dermapen']], ['しみ・色むらをならす', ['spot']], ['引き上げる', ['hifu', 'thread']]] },
-        { id: 'nasolabial', name: 'ほうれい線', shape: [0.28, 0.38, 0.1, 0.14], mirror: true,
-          actions: [['影をうすく', ['hyaluronic']], ['引き上げる', ['hifu', 'thread']]] },
-        { id: 'mouth', name: '口もと・唇', shape: [0, 0.56, 0.27, 0.09],
-          actions: [['唇をふっくら', ['lips']]] },
+          actions: [['肌をなめらかに', ['mesogun']]] },
         { id: 'jaw', name: 'エラ', shape: [0.86, 0.58, 0.15, 0.2], mirror: true,
           actions: [['細く見せる', ['botox-jaw']]] },
         { id: 'faceline', name: 'フェイスライン', shape: [0.6, 0.82, 0.18, 0.12], mirror: true,
-          actions: [['引き上げる', ['hifu', 'thread']], ['細く見せる', ['botox-jaw']]] },
-        { id: 'chin', name: 'あご下', shape: [0, 1.0, 0.35, 0.12],
-          actions: [['すっきり見せる', ['fat']]] }
+          actions: [['細く見せる', ['botox-jaw']]] }
     ];
     var WHOLE_FACE = { id: 'whole', name: '顔全体',
-        actions: [['肌をなめらかに', ['mesogun', 'dermapen']], ['しみ・色むらをならす', ['spot']], ['引き上げる', ['hifu', 'thread']]] };
+        actions: [['肌をなめらかに', ['mesogun']]] };
 
     // 写真の上に並べる部位のボタン（押すとその場所を囲んで「なにをする？」を出す）
     var PART_BUTTONS = [
@@ -366,7 +280,7 @@
                 // 見本の顔は位置がわかっているので、そのまま部位をえらぶ画面へ
                 enterView();
             } else {
-                setStep('align');
+            setStep('align');
                 autoAlign(c);
             }
         };
@@ -436,7 +350,7 @@
             if (state.step === 'align' && !state.alignTouched) {
                 enterView('顔の位置は自動で合わせたわ。加工がずれるときは、下の「枠をあわせ直す」で直せるわよ。');
             } else {
-                if (state.step === 'align') drawAlign();
+            if (state.step === 'align') drawAlign();
                 showMessage('顔の位置を自動で合わせたわ。ずれていたら枠を動かしてね。');
             }
         }).catch(function () {
@@ -450,8 +364,10 @@
         if (state.src) { state.src.width = 0; state.src.height = 0; }
         state.src = null; state.oval = null;
         state.menu = null; state.region = null; state.action = null; state.sel = null; state.mask = null;
-        var input = $('bs-file');
-        if (input) input.value = '';
+        ['bs-file', 'bs-camera'].forEach(function (id) {
+            var input = $(id);
+            if (input) input.value = '';
+        });
         hidePopup();
         ['bs-before', 'bs-after', 'bs-align-canvas', 'bs-mark'].forEach(function (id) {
             var c = $(id); if (c) { c.width = 1; c.height = 1; }
@@ -1010,7 +926,7 @@
         render();
     }
 
-    // 「おでこ：シワを目立たなく」と、そのやり方の候補（料金のわかるメニュー優先）
+    // 「おでこ：シワを目立たなく」と、そのやり方の候補
     function renderChoice() {
         renderPartButtons();
         var box = $('bs-choice');
@@ -1026,7 +942,7 @@
             b.type = 'button';
             b.className = 'bs-chip';
             b.setAttribute('aria-pressed', m === state.menu ? 'true' : 'false');
-            b.textContent = m.name.replace('（ボツラックス）', '') + (m.group === 'partner' ? '（料金あり）' : '');
+            b.textContent = m.name;
             b.addEventListener('click', function () { state.menu = m; render(); });
             wrap.appendChild(b);
         });
@@ -1050,8 +966,6 @@
         $('bs-handle').style.left = (p * 100) + '%';
     }
 
-    function yen(n) { return n.toLocaleString('ja-JP') + '円'; }
-
     function renderMenuInfo() {
         var m = state.menu;
         var info = $('bs-info');
@@ -1066,10 +980,6 @@
             return;
         }
         $('bs-menu-name').textContent = m.name;
-        $('bs-menu-price').textContent = m.group === 'partner'
-            ? yen(m.price) + '（税込・目安）'
-            : '料金はクリニックによって異なります';
-        $('bs-menu-price').className = 'bs-info__price' + (m.group === 'partner' ? ' bs-info__price--partner' : '');
         $('bs-menu-what').textContent = m.what;
         var imgNote = $('bs-menu-image');
         imgNote.textContent = m.kind === 'card' ? '' : m.image + ' 実際の仕上がりや変化を示すものではありません。';
@@ -1089,9 +999,28 @@
         renderCare();
     }
 
-    // ---------- 先生への相談（LINE）。見たイメージの内容を文字のメモにして渡す ----------
+    // ---------- 医師への相談（ブラウザのときだけ LINE の入口を足す） ----------
+    // アプリ（iOS / Android）では LINE・外部への導線の言葉を出さない。判定は lp-clinic.js と同じ（迷ったら「アプリ」側）。
     // 写真は渡さない。コピーするのは「どこを・何のために・どのメニューを見たか」の文字だけ。
     var LINE_APP_URL = 'https://lin.ee/u1sFh3Vm';
+
+    function isAppShell() {
+        try {
+            if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) return true;
+        } catch (e) { return true; }
+        try {
+            if (window.sessionStorage && window.sessionStorage.getItem('ye_shell')) return true;
+        } catch (e) {}
+        try {
+            if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+        } catch (e) {}
+        try {
+            if (typeof document.referrer === 'string' && document.referrer.indexOf('android-app://') === 0) return true;
+        } catch (e) {}
+        return false;
+    }
+
+    var webConsult = false;   // ブラウザのときだけ true（init で決める）
 
     function consultMemo() {
         var m = state.menu;
@@ -1099,16 +1028,16 @@
         var what = state.region && state.action
             ? state.region.name + 'の「' + state.action[0] + '」'
             : '';
-        var name = m.name.replace('（ボツラックス）', '');
-        return 'アプリの施術イメージで' + (what ? what + 'を見て、' : '') + '「' + name + '」が気になりました。'
-            + '自分に合うか、リスクやダウンタイム、費用を教えてください。';
+        return 'ゆっくりエクソソームの施術イメージで' + (what ? what + 'を見て、' : '') + '「' + m.name + '」が気になりました。'
+            + '自分に合うか、リスクやダウンタイムを知りたいです。';
     }
 
     function renderConsult() {
+        if (!webConsult) return;
         var m = state.menu;
         var lead = m
             ? (state.region && state.action ? state.region.name + 'の「' + state.action[0] + '」が気になったら、' : '')
-                + '「' + m.name.replace('（ボツラックス）', '') + '」が自分に合うか、先生に聞いてみよう。'
+                + '「' + m.name + '」が自分に合うか、診察で医師に聞いてみよう。'
             : '';
         document.querySelectorAll('[data-bs-consult-box]').forEach(function (box) {
             box.hidden = !m;
@@ -1130,27 +1059,41 @@
         else go(false);
     }
 
+    // ブラウザのときだけ、相談の入口（メモ付き）を作る。アプリでは DOM にも置かない。
+    function mountWebConsult() {
+        webConsult = !isAppShell();
+        if (!webConsult) return;
+        document.querySelectorAll('[data-bs-consult-box]').forEach(function (box) {
+            box.innerHTML = '<p class="bs-consult__lead" data-bs-consult-lead></p>'
+                + '<button type="button" class="bs-btn bs-btn--line" data-bs-consult>相談メモをコピーしてLINEをひらく</button>'
+                + '<p class="bs-hint bs-hint--small">コピーされるのは文字だけ。写真は送られないわ。</p>';
+            box.querySelector('[data-bs-consult]').addEventListener('click', openConsult);
+        });
+        var cta = $('bs-cta-web');
+        if (cta) {
+            cta.innerHTML = '<a class="bs-btn bs-btn--line" href="../line/" data-line-add data-line-href="' + LINE_APP_URL + '">LINEのゆっくりエクソソームで相談する</a>';
+            cta.hidden = false;
+            if (typeof upgradeLineAddLinks === 'function') upgradeLineAddLinks();
+        }
+    }
+
     function renderMenuButtons() {
-        [['partner', 'bs-menus-partner'], ['other', 'bs-menus-other']].forEach(function (pair) {
-            var wrap = $(pair[1]);
-            wrap.innerHTML = '';
-            MENUS.filter(function (m) { return m.group === pair[0]; }).forEach(function (m) {
-                var b = document.createElement('button');
-                b.type = 'button';
-                b.className = 'bs-menu-btn' + (m.kind === 'card' ? ' bs-menu-btn--card' : '');
-                b.setAttribute('data-bs-menu', m.id);
-                b.innerHTML = '<span class="bs-menu-btn__name"></span><span class="bs-menu-btn__price"></span>';
-                b.querySelector('.bs-menu-btn__name').textContent = m.name.replace('（ボツラックス）', '');
-                b.querySelector('.bs-menu-btn__price').textContent = m.group === 'partner'
-                    ? yen(m.price) + (m.kind === 'card' ? '・説明のみ' : '')
-                    : 'イメージ';
-                b.addEventListener('click', function () {
-                    state.menu = m;
-                    state.region = null; state.action = null; state.sel = null; state.mask = null;
-                    if (state.step === 'view') render(); else renderMenuInfo();
-                });
-                wrap.appendChild(b);
+        var wrap = $('bs-menus');
+        wrap.innerHTML = '';
+        MENUS.forEach(function (m) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'bs-menu-btn' + (m.kind === 'card' ? ' bs-menu-btn--card' : '');
+            b.setAttribute('data-bs-menu', m.id);
+            b.innerHTML = '<span class="bs-menu-btn__name"></span><span class="bs-menu-btn__tag"></span>';
+            b.querySelector('.bs-menu-btn__name').textContent = m.name;
+            b.querySelector('.bs-menu-btn__tag').textContent = m.kind === 'card' ? '説明のみ' : 'イメージ';
+            b.addEventListener('click', function () {
+                state.menu = m;
+                state.region = null; state.action = null; state.sel = null; state.mask = null;
+                if (state.step === 'view') render(); else renderMenuInfo();
             });
+            wrap.appendChild(b);
         });
     }
 
@@ -1307,16 +1250,21 @@
         bindAlignDrag();
         bindStage();
 
-        $('bs-file').addEventListener('change', function (e) {
-            var f = e.target.files && e.target.files[0];
-            if (!f) return;
-            if (!/^image\//.test(f.type)) { showMessage('画像のファイルを選んでね。'); return; }
-            loadFromBlobUrl(URL.createObjectURL(f), null);
+        // 写真をえらぶ（端末の写真・ファイル。スマホではカメラも選べる）と、カメラで撮る。どちらも端末の中で開くだけ
+        ['bs-file', 'bs-camera'].forEach(function (id) {
+            var input = $(id);
+            if (!input) return;
+            input.addEventListener('change', function (e) {
+                var f = e.target.files && e.target.files[0];
+                if (!f) return;
+                if (!/^image\//.test(f.type)) { showMessage('画像のファイルを選んでね。'); return; }
+                loadFromBlobUrl(URL.createObjectURL(f), null);
+            });
         });
         renderSamples();
         $('bs-align-ok').addEventListener('click', function () { enterView(); });
         $('bs-realign').addEventListener('click', function () { setStep('align'); });
-        document.querySelectorAll('[data-bs-consult]').forEach(function (b) { b.addEventListener('click', openConsult); });
+        mountWebConsult();
         document.querySelectorAll('[data-bs-clear]').forEach(function (b) {
             b.addEventListener('click', clearPhoto);
         });

@@ -74,6 +74,19 @@
             </activity>
         
 
+        <!-- 画面の「更新する」（yukkuriexosome://update）→ Google Play のアプリ内更新。使えなければ Play のページ -->
+        <activity android:name="UpdateActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="yukkuriexosome" android:host="update" />
+            </intent-filter>
+        </activity>
+
         <activity android:name="LauncherActivity"
             android:alwaysRetainTaskState="true"
             android:label="@string/launcherName"

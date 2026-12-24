@@ -66,6 +66,27 @@ function yeIsGuest() {
     return document.documentElement.getAttribute('data-auth') !== 'member';
 }
 
+/**
+ * iOS（Capacitor）・Android（TWA）・ホーム画面のウェブアプリで開いているか。
+ * lp-clinic.js の isAppShell と同じ見方（ホームは lp-clinic.js を読まないので、ここに置く）。
+ * 迷ったら「アプリ」とみなす＝料金・LINE・外部購入の導線を出さない側に倒す。
+ */
+function yeIsAppShell() {
+    try {
+        if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) return true;
+    } catch (e) { return true; }
+    try {
+        if (window.sessionStorage && window.sessionStorage.getItem('ye_shell')) return true;
+    } catch (e) {}
+    try {
+        if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+    } catch (e) {}
+    try {
+        if (typeof document.referrer === 'string' && document.referrer.indexOf('android-app://') === 0) return true;
+    } catch (e) {}
+    return false;
+}
+
 const App = {
     /** 現在のEPを取得 */
     getEP() {
@@ -74,8 +95,9 @@ const App = {
 
     /** EPを追加（レベルアップ検知あり） */
     addEP(amount, source = '') {
-        // ★ゲストは記録しない（関所に当たってログインモーダルが開くのを防ぐ）。
-        if (yeIsGuest()) return null;
+        // ★記録できないゲストは記録しない（関所に当たってログインモーダルが開くのを防ぐ）。
+        //   ログインなしの3日間の中なら EP も貯まる（common.js yeCanRecord）。
+        if (!yeCanRecord()) return null;
         if (amount <= 0) return null;
         const before = this.getEP();
         const after = before + amount;
@@ -165,7 +187,8 @@ const App = {
     checkIn() {
         // ★ゲストは記録しない。ここは injectAppShell から全ページで呼ばれるので、
         //   止めないと「開いた瞬間にログインを求められる」ことになる。
-        if (yeIsGuest()) return { newDay: false };
+        //   ログインなしの3日間の中だけは数える（3日間を始めるのはタップした記録だけ）。
+        if (!yeCanRecord()) return { newDay: false };
         const today = getTodayKey();
         const last = YEStorage.get('app_last_active', null);
         if (last === today) return { newDay: false };
@@ -248,7 +271,7 @@ const App = {
             return {
                 charKey: 'rink',
                 expression: 'half',
-                message: 'おかえりなのだ！また会えてうれしいのだ。今日のチェックイン、しよう？'
+                message: 'おかえり！また会えてうれしい。今日のチェックイン、しよっ？'
             };
         }
         if (streak >= 7) {
@@ -268,7 +291,7 @@ const App = {
         return {
             charKey: 'rink',
             expression: 'smile',
-            message: 'やっほー！今日のセルフケア、何からはじめるのだ？'
+            message: 'やっほー！今日のセルフケア、何からはじめる？'
         };
     },
 
@@ -300,11 +323,53 @@ const App = {
     }
 };
 
+/** 下のタブの線画アイコン（ホームの入口カードと同じ描き方: 線だけ・currentColor・太さ1.7） */
+const TAB_ICONS = {
+    home: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-5.5h4V20"/></svg>',
+    care: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 20s-7.5-4.4-7.5-9.6A4.1 4.1 0 0 1 12 7.8a4.1 4.1 0 0 1 7.5 2.6C19.5 15.6 12 20 12 20z"/><path d="m9.2 12.2 2 2 3.6-3.8"/></svg>',
+    memo: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 2.8v2.6M15 2.8v2.6"/><path d="M8.5 10h7M8.5 13.5h7M8.5 17h4"/></svg>',
+    grow: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 21v-8"/><path d="M12 13c0-4 2.5-6.5 7-6.5 0 4.2-2.7 6.5-7 6.5z"/><path d="M12 15.5c0-3.2-2-5.2-5.8-5.2 0 3.4 2.2 5.2 5.8 5.2z"/></svg>',
+    me:   '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="8" r="3.8"/><path d="M4.8 20.5c.8-4 3.6-6 7.2-6s6.4 2 7.2 6"/></svg>'
+};
+
 /**
  * アプリシェル（ステータスバー＋タブ）を挿入
  * @param {string} activeTab - 'today'|'care'|'quiz'|'garden'|'me'
  * @param {number} depth - パス階層
  */
+/**
+ * 帯のフォロワー数の札を描く。数の読み方（30日より古い・日付なしは出さない）は本家の写し
+ * js/kimito-passport.js の readFollowers をそのまま使う（ここで決まりを作り直さない）。
+ * 読めなくても札が出ないだけで、ほかは止まらない。
+ */
+function showBrandFollowers(base) {
+    const el = document.getElementById('app-brand-followers');
+    if (!el) return;
+    const draw = () => {
+        try {
+            const user = window.Clerk && window.Clerk.user;
+            const api = window.KimitoPassport;
+            const f = user && api && api.readFollowers ? api.readFollowers(user.publicMetadata) : null;
+            if (!f) { el.hidden = true; el.textContent = ''; return; }
+            const num = document.createElement('strong');
+            num.textContent = Number(f.count).toLocaleString('ja-JP');
+            el.textContent = '';
+            el.appendChild(num);
+            el.appendChild(document.createTextNode('フォロワー'));
+            el.hidden = false;
+        } catch (e) { el.hidden = true; }
+    };
+    if (window.KimitoPassport) { draw(); return; }
+    let tag = document.querySelector('script[src*="kimito-passport.js"]');
+    if (!tag) {
+        tag = document.createElement('script');
+        tag.src = `${base}js/kimito-passport.js`;
+        tag.async = true;
+        document.head.appendChild(tag);
+    }
+    tag.addEventListener('load', draw);
+}
+
 function injectAppShell(activeTab = 'today', depth = 0) {
     const base = getBasePath(depth);
 
@@ -328,18 +393,24 @@ function injectAppShell(activeTab = 'today', depth = 0) {
     //   描くのは js/kimito-dashboard-link.js（kit templates/web/auth-mode/ のバイト一致コピー）。
     //   ログイン中だけ <a> を描き、未ログインは空のまま。member-only は <head> の
     //   data-auth 確定スニペット＋ style.css の規約でペイント前から隠れる。
+    // ★アプリの中（yeIsAppShell）では置かない（2026-12-23）。kimito.link は allowNavigation に
+    //   あるのでアプリの中で本家が開き、iPhone には戻るボタンが無く帰れなかった。
+    //   アカウントの管理は右の UserButton とマイページの「アカウントの管理」がアプリ内で開く。
     const brandEl = document.createElement('header');
     brandEl.className = 'app-brand';
     brandEl.innerHTML = `
         <a href="${base}" class="app-brand__combo">
-            <img src="${base}images/kimito-link-logo/logo_kimito-link_RGB_color.png" alt="Kimito-Link" class="app-brand__combo-logo" width="48" height="36">
+            <img src="${base}images/kimito-link-logo/logo_kimito-link_RGB_color-160.webp" alt="Kimito-Link" class="app-brand__combo-logo" width="48" height="36">
             <span class="app-brand__combo-no">の</span>
             <span class="app-brand__combo-name">ゆっくりエクソソーム</span>
         </a>
         <button type="button" class="guest-only app-brand__login" id="app-brand-login">ログイン</button>
-        <span class="member-only app-brand__dashboard-link" data-kimito-dashboard-link
+        ${yeIsAppShell() ? '' : `<span class="member-only app-brand__dashboard-link" data-kimito-dashboard-link
               data-kimito-dashboard-label="マイページ"
-              data-kimito-dashboard-class="app-brand__dashboard-link-anchor"></span>
+              data-kimito-dashboard-class="app-brand__dashboard-link-anchor"></span>`}
+        <!-- X のフォロワー数。本家が共通アカウントに残した値を読むだけ（X は読まない）。姉妹サービスの帯と同じ小さい丸い札。
+             スマホの幅では帯に入りきらないので出さない（css/app.css。マイページの「あなたのページ」には出る）。 -->
+        <span class="member-only app-brand__followers" id="app-brand-followers" hidden></span>
         <div class="app-brand__account" id="app-brand-account"></div>
     `;
     document.body.insertBefore(brandEl, document.body.firstChild);
@@ -370,6 +441,7 @@ function injectAppShell(activeTab = 'today', depth = 0) {
         const mount = document.getElementById('app-brand-account');
         YEAuth.mountUserButton(mount).then((ok) => {
             if (ok && mount) mount.classList.add('app-brand__account--mounted');
+            if (ok) showBrandFollowers(base);
         }).catch(() => {});
     }
 
@@ -395,31 +467,39 @@ function injectAppShell(activeTab = 'today', depth = 0) {
     const tabsEl = document.createElement('nav');
     tabsEl.className = 'app-tabs';
 
+    // 名前は日本語の短いことば。アイコンは線画（絵文字は使わない）。決めたことは _docs/MEETING-tabbar-2026-12-09.md
     const tabs = [
-        { key: 'today',  icon: '🏠', label: 'Today',  href: `${base}` },
-        { key: 'care',   icon: '✅', label: 'Care',   href: `${base}selfcare/` },
-        { key: 'boost',  icon: '💊', label: 'Boost',  href: `${base}boost/` },
-        { key: 'garden', icon: '🌱', label: 'Garden', href: `${base}garden/` },
-        { key: 'me',     icon: '👤', label: 'Me',     href: `${base}me/` }
+        { key: 'today',  icon: TAB_ICONS.home,   label: 'ホーム',   href: `${base}` },
+        { key: 'care',   icon: TAB_ICONS.care,   label: 'ケア',     href: `${base}selfcare/` },
+        { key: 'boost',  icon: TAB_ICONS.memo,   label: 'メモ',     href: `${base}boost/` },
+        { key: 'garden', icon: TAB_ICONS.grow,   label: 'そだてる', href: `${base}garden/` },
+        { key: 'me',     icon: TAB_ICONS.me,     label: 'わたし',   href: `${base}me/` }
     ];
 
     const quests = App.getTodayQuests();
     const undoneCount = (!quests.care.done ? 1 : 0) + (!quests.quiz.done ? 1 : 0) + (!quests.advice.done ? 1 : 0);
+    // バッジ: ログインした人が、ホーム以外にいて、きょうの3つにまだがあるときだけ。今いるタブには付けない
+    const showBadge = undoneCount > 0 && activeTab !== 'today' && !yeIsGuest();
 
+    tabsEl.setAttribute('aria-label', 'おもな画面');
     tabsEl.innerHTML = tabs.map(t => {
-        const active = t.key === activeTab ? 'app-tab--active' : '';
-        const badge = t.key === 'today' && undoneCount > 0
-            ? `<span class="app-tab__badge">${undoneCount}</span>` : '';
+        const isActive = t.key === activeTab;
+        const badge = t.key === 'today' && showBadge
+            ? `<span class="app-tab__badge" aria-hidden="true">${undoneCount}</span>` : '';
+        const badgeLabel = t.key === 'today' && showBadge
+            ? ` aria-label="ホーム。きょうの3つのうち、まだ ${undoneCount} こ"` : '';
         return `
-            <a href="${t.href}" class="app-tab ${active}">
+            <a href="${t.href}" class="app-tab ${isActive ? 'app-tab--active' : ''}"${isActive ? ' aria-current="page"' : ''}${badgeLabel}>
                 ${badge}
-                <span class="app-tab__icon">${t.icon}</span>
+                <span class="app-tab__icon" aria-hidden="true">${t.icon}</span>
                 <span class="app-tab__label">${t.label}</span>
             </a>
         `;
     }).join('');
 
     document.body.appendChild(tabsEl);
+    // ★アプリ画面の HTML は最初から <body class="app-mode"> にしてある（上の余白を先に取り、
+    //   ヘッダーが後から入っても本文がガクッと下がらないように＝CLS対策 2026-12-08）。ここは念のため。
     document.body.classList.add('app-mode');
 }
 

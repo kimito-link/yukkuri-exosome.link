@@ -18,8 +18,8 @@
     position: absolute;
     inset: 0;
     background:
-        radial-gradient(ellipse at top right, rgba(201, 169, 110, 0.08) 0%, transparent 50%),
-        radial-gradient(ellipse at bottom left, rgba(201, 137, 154, 0.08) 0%, transparent 50%);
+        radial-gradient(ellipse at top right, rgb(201 169 110 / 0.08) 0%, transparent 50%),
+        radial-gradient(ellipse at bottom left, rgb(201 137 154 / 0.08) 0%, transparent 50%);
     pointer-events: none;
 }
 
@@ -27,7 +27,7 @@
     display: inline-block;
     font-family: var(--font-serif);
     font-size: 0.7rem;
-    letter-spacing: 0.3em;
+    letter-spacing: 0.1em;
     color: var(--color-text-muted);
     text-transform: uppercase;
     margin-bottom: 4px;
@@ -73,7 +73,7 @@
 .boost-today__label {
     font-family: var(--font-serif);
     font-size: 0.78rem;
-    letter-spacing: 0.18em;
+    letter-spacing: 0.1em;
     color: var(--color-text-muted);
     text-transform: uppercase;
 }
@@ -90,7 +90,7 @@
     font-size: 0.7rem;
     color: var(--color-text-muted);
     margin-left: 4px;
-    letter-spacing: 0.15em;
+    letter-spacing: 0.1em;
 }
 
 .boost-today__list {
@@ -160,7 +160,7 @@
     background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
     color: #fff;
     border-color: transparent;
-    box-shadow: 0 2px 8px rgba(201, 137, 154, 0.25);
+    box-shadow: 0 2px 8px rgb(201 137 154 / 0.25);
 }
 
 /* アイテムグリッド */
@@ -191,7 +191,7 @@
 
 .boost-item:hover {
     transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(46, 38, 34, 0.08);
+    box-shadow: 0 6px 20px rgb(46 38 34 / 0.08);
 }
 
 .boost-item.is-done {
@@ -244,7 +244,7 @@
 }
 
 .boost-item.is-done .boost-item__tag {
-    background: rgba(201, 137, 154, 0.12);
+    background: rgb(201 137 154 / 0.12);
     color: var(--color-primary);
 }
 
@@ -314,7 +314,7 @@
     background: linear-gradient(135deg, #ffffff 0%, #f4ede4 100%);
     border-radius: 20px;
     padding: 24px 32px;
-    box-shadow: 0 12px 48px rgba(46, 38, 34, 0.18);
+    box-shadow: 0 12px 48px rgb(46 38 34 / 0.18);
     text-align: center;
     z-index: 200;
     opacity: 0;

@@ -175,11 +175,11 @@ function renderFatigueCheck(containerId) {
         container.innerHTML = `
             <div class="fatigue-check" style="background:#fff; border-radius:22px; padding:20px; box-shadow:0 4px 20px rgba(46,38,34,.06); margin-bottom:20px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                    <div style="font-family:'Noto Serif JP',serif; font-size:1rem; font-weight:600; letter-spacing:.08em;">
+                    <div style="font-family:var(--font-serif); font-size:1rem; font-weight:600; letter-spacing:.08em;">
                         🩺 本日の疲労回復度
                     </div>
                     <div style="font-size:.78rem; color:#8a7d76; font-weight:600;">
-                        ${total > 0 ? `<span style="color:#7ca97a; font-family:'Noto Serif JP',serif;">${total}</span> / 50` : '未記録'}
+                        ${total > 0 ? `<span style="color:#7ca97a; font-family:var(--font-serif);">${total}</span> / 50` : '未記録'}
                     </div>
                 </div>
 
@@ -207,7 +207,7 @@ function renderFatigueCheck(containerId) {
                                         </div>
                                     </div>
                                     <div style="text-align:right;">
-                                        <div style="font-family:'Noto Serif JP',serif; font-size:1.1rem; font-weight:700; color:${accent}; line-height:1;">
+                                        <div style="font-family:var(--font-serif); font-size:1.1rem; font-weight:700; color:${accent}; line-height:1;">
                                             ${cur ? cur : '—'}<span style="font-size:.65rem; color:#8a7d76; font-weight:500;"> / 10</span>
                                         </div>
                                         <div style="font-size:.6rem; color:#8a7d76; margin-top:2px;">${isExpanded ? '▲ 閉じる' : '▼ ガイド'}</div>
@@ -234,7 +234,7 @@ function renderFatigueCheck(containerId) {
                                         <ul style="list-style:none; padding:0; margin:0; font-size:.78rem; line-height:1.7;">
                                             ${[1, 3, 5, 7, 10].map(n => `
                                                 <li style="display:flex; gap:10px; padding:2px 0;">
-                                                    <span style="font-family:'Noto Serif JP',serif; font-weight:700; color:#7ca97a; min-width:24px;">${n}</span>
+                                                    <span style="font-family:var(--font-serif); font-weight:700; color:#7ca97a; min-width:24px;">${n}</span>
                                                     <span style="color:#2e2622;">${item.guide[n]}</span>
                                                 </li>
                                             `).join('')}

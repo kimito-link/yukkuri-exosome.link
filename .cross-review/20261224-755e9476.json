@@ -1,0 +1,47 @@
+{
+  "reviewedSha": "755e9476f6c8a994988f053fe21fbe4ea9adeb7e",
+  "base": "4d3dd8f4f26746d838fa7080e1125ebef3d356bc",
+  "fixedBy": "claude",
+  "what": "capacitor.config.ts の allowNavigation から *.kimito.link を外しログインに要るホストだけに",
+  "why": "姉妹サービスの Web 版がアプリ内に開いて戻れなかった",
+  "files": [
+    ".cross-review/20261223-991975fe.json",
+    "capacitor.config.ts",
+    "docs/RELEASE-LOGIN-CHECK.md"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ（会社PC besttrust）"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "Your workspace is out of credits（追加の課金はしない）"
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1266,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "capacitor.config.ts",
+          "line": 67,
+          "reason": "kimito.link が残っているため、ログイン中の https://kimito.link/dashboard/ は WebView 内で開く。src/js/kimito-dashboard-link.js:100 はネイティブ判定なしでその a を作り、src/js/auth.js:220 はログイン済みだと遷移を止めない。src/js/auth.js:303-304 は本家に着地すると exosome へ戻れないと書いている。",
+          "handled": "直した: allowNavigation から kimito.link と www.kimito.link を外した（ログインはモーダル＋clerk.kimito.link で完結し本家へ移らないことを auth.js で確認、本家への fetch は移動ではないので影響なし）。check-auth-domains-allowed 合格・npm test 212件合格"
+        },
+        {
+          "severity": "中",
+          "file": "src/price/index.html",
+          "line": 239,
+          "reason": "アプリ向けに隠す data-lp-web-only の外で https://kimito.link/ へリンクしている。capacitor.config.ts:67 の許可と重なると WebView が本家を開く（本家に料金ページがあり、アプリ内で開くと Guideline 3.1.1 の恐れ）。",
+          "handled": "直した: 上と同じ変更で kimito.link がアプリ内で開かなくなり、このリンクは Safari で開く。リンク自体は運営者表記なので残す"
+        }
+      ]
+    }
+  ],
+  "note": "会社PCで cross_review.py を走らせた結果を、クラウドのスレッドが受け取って書き写した（元の JSON は会社PC 側）。指摘はコードで確かめて対応した"
+}

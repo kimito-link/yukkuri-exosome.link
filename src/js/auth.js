@@ -165,20 +165,63 @@
     /**
      * 設定が読めなかった場合の保険。Clerk の要素クラスを CSS で隠し、
      * それでも押された Google ボタンは画面遷移の前に止める。
+     *
+     * ★2026-12-22 実損: iOS アプリで accounts.google.com が真っ白のまま止まった（2回目）。
+     *   ログイン画面の「Googleで続ける」は隠れていたが、Clerk の「アカウントの管理」→
+     *   「接続済みアカウント」→「アカウントを接続」の Google は別部品（cl-menuItem＋
+     *   cl-providerIcon__google）で、隠す対象から漏れていた。Google のアイコンを持つ
+     *   ボタン・メニュー項目はまとめて止める（既に接続済みの行はボタンではないので消えない）。
      */
+    var IOS_GOOGLE_BUTTON_SELECTOR = '.cl-socialButtonsBlockButton__google,.cl-socialButtonsIconButton__google';
+    var IOS_GOOGLE_ICON_SELECTOR = '.cl-providerIcon__google,.cl-providerInitialIcon__google';
+
+    function isGoogleAuthControl(target) {
+        if (!target || !target.closest) return false;
+        if (target.closest(IOS_GOOGLE_BUTTON_SELECTOR)) return true;
+        var ctl = target.closest('button,[role="menuitem"]');
+        return !!(ctl && ctl.querySelector && ctl.querySelector(IOS_GOOGLE_ICON_SELECTOR));
+    }
+
     function hideGoogleInIosShell() {
         if (document.getElementById('ye-ios-hide-google')) return;
         var st = document.createElement('style');
         st.id = 'ye-ios-hide-google';
-        st.textContent = '.cl-socialButtonsBlockButton__google,.cl-socialButtonsIconButton__google{display:none!important}';
+        st.textContent = IOS_GOOGLE_BUTTON_SELECTOR + ',button:has(.cl-providerIcon__google),[role="menuitem"]:has(.cl-providerIcon__google){display:none!important}';
         (document.head || document.documentElement).appendChild(st);
         document.addEventListener('click', function (ev) {
-            var t = ev.target;
-            var btn = t && t.closest ? t.closest('.cl-socialButtonsBlockButton__google,.cl-socialButtonsIconButton__google') : null;
-            if (!btn) return;
+            if (!isGoogleAuthControl(ev.target)) return;
             ev.preventDefault();
             ev.stopPropagation();
             alert('アプリ内では Google ログインは使えません。X（旧 Twitter）か Apple でログインしてください。');
+        }, true);
+    }
+
+    /**
+     * iOS アプリで、未ログインのまま kimito.link のログインが要るページへ行かせない。
+     *
+     * ★kimito.link は allowNavigation に入っているのでアプリの中で開く。未ログインだと
+     *   本家のログイン画面（Google ボタンあり・この auth.js の隠しが効かない）が出て、
+     *   Google を押すと外部 Safari の accounts.google.com が真っ白になる。
+     *   1分チェック（/start/）の「ランキングに参加」などがこの入口になりうる。
+     *   未ログインなら先にこのアプリのログイン（Google なし）を開く。cookie は .kimito.link で
+     *   共有されるので、ログイン後に押せば本家でもそのまま入れている。
+     */
+    function isKimitoLoginPage(href) {
+        var u;
+        try { u = new URL(href, location.href); } catch (e) { return false; }
+        if (u.hostname !== 'kimito.link' && u.hostname !== 'www.kimito.link') return false;
+        return /^\/(dashboard|sign-in|sign-up)(\/|$)/.test(u.pathname);
+    }
+
+    function guardKimitoLoginLinksInIosShell() {
+        document.addEventListener('click', function (ev) {
+            var a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
+            if (!a || !isKimitoLoginPage(a.href)) return;
+            var member = document.documentElement.getAttribute('data-auth') === 'member';
+            if (member || isSignedIn()) return;
+            ev.preventDefault();
+            ev.stopPropagation();
+            openSignIn().catch(function () {});
         }, true);
     }
 
@@ -343,8 +386,20 @@
      * ★すれ違ひ通信と同じく「誰として入っているか」を常時見せるために使う。
      *   Clerk を読み込んで user から表示名・ユーザー名・アイコンを取る。
      *   未ログイン・読み込み失敗時は null（呼び出し側で出さない）。
-     * @returns {Promise<{name:string, username:string|null, imageUrl:string|null}|null>}
+     * @returns {Promise<{name:string, username:string|null, imageUrl:string|null, xUsername:string|null, followers:number|null}|null>}
      */
+    /** X 連携のユーザー名（@ 無し）。無ければ null。kimito-passport.js の xUsername と同じ読み方。 */
+    function xUsernameOf(user) {
+        var accounts = (user && user.externalAccounts) || [];
+        for (var i = 0; i < accounts.length; i++) {
+            var a = accounts[i] || {};
+            var provider = String(a.provider || '');
+            var name = typeof a.username === 'string' ? a.username.trim().replace(/^@+/, '') : '';
+            if ((provider === 'x' || provider === 'twitter' || provider === 'oauth_x' || provider === 'oauth_twitter') && name) return name;
+        }
+        return null;
+    }
+
     function getUser() {
         // ★ローカルフラグ（isSignedIn）ではなく Clerk の実セッションで判定する。
         //   フラグはモーダルでログインしたタブにしか立たず、別タブ・別端末・ticket
@@ -353,11 +408,32 @@
         return loadClerk().then(function (Clerk) {
             var u = Clerk && Clerk.user;
             if (!u) return null;
+            // ★X の @ID は X 連携のユーザー名（本家の公開ページと同じ読み方）。フォロワー数は本家が毎日
+            //   publicMetadata に残した数だけ（kimito-passport.js の readFollowers）。無い・古いなら null（数を作らない）。
+            var followers = null;
+            try {
+                var KP = typeof window !== 'undefined' ? window.KimitoPassport : null;
+                var f = KP && typeof KP.readFollowers === 'function' ? KP.readFollowers(u.publicMetadata) : null;
+                if (f && typeof f.count === 'number') followers = f.count;
+            } catch (e) { followers = null; }
             return {
                 name: u.fullName || u.username || u.firstName || 'あなた',
                 username: u.username || null,
-                imageUrl: u.imageUrl || u.profileImageUrl || null
+                imageUrl: u.imageUrl || u.profileImageUrl || null,
+                xUsername: xUsernameOf(u),
+                followers: followers
             };
+        }).catch(function () { return null; });
+    }
+
+    /**
+     * ログイン中の人の Clerk のユーザーID（記録の持ち主の印に使う。sync.js）。
+     * 未ログイン・読み込み失敗時は null。
+     * @returns {Promise<string|null>}
+     */
+    function getUserId() {
+        return loadClerk().then(function (Clerk) {
+            return (Clerk && Clerk.user && Clerk.user.id) ? String(Clerk.user.id) : null;
         }).catch(function () { return null; });
     }
 
@@ -387,20 +463,29 @@
                 appearance: {
                     elements: {
                         // クリック領域を広げて共通ヘッダーの誤タップを防ぐ（surechigai と同じ発想）。
+                        // ★名前は1行で出す。日本語は1文字ごとに折り返せるので、iPhone の幅では
+                        //   「こん/太」と2行に割れていた（2026-12-22 りんく「文字バランス悪」）。
+                        //   長い名前は6文字ほどで「…」にし、アバターは左に寄せて余白を左右でそろえる。
                         userButtonTrigger: {
                             minHeight: '40px',
-                            padding: '2px 6px 2px 10px',
+                            padding: '4px 12px 4px 4px',
                             borderRadius: '999px',
                             border: '1px solid #ebe0d0',
                             background: '#fff'
                         },
-                        userButtonBox: { flexDirection: 'row-reverse' },
+                        userButtonBox: { flexDirection: 'row-reverse', gap: '6px' },
                         userButtonOuterIdentifier: {
                             fontSize: '.74rem',
                             fontWeight: '700',
-                            color: '#2e2622'
+                            lineHeight: '1.2',
+                            color: '#2e2622',
+                            paddingLeft: '0',
+                            whiteSpace: 'nowrap',
+                            maxWidth: '6em',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis'
                         },
-                        avatarBox: { width: '30px', height: '30px' }
+                        userButtonAvatarBox: { width: '30px', height: '30px' }
                     }
                 }
             });
@@ -408,13 +493,31 @@
         }).catch(function () { return false; });
     }
 
+    if (isIosShell()) guardKimitoLoginLinksInIosShell();
+
+    /**
+     * アカウントの管理を Clerk 純正の画面でアプリの中に開く。
+     * ★2026-12-23: アプリでは kimito.link/dashboard/ へのリンクが Safari に出ていた。
+     * UserButton の「アカウントの管理」と同じ画面なので、外へ出ずに済む。
+     */
+    function openUserProfile() {
+        return loadClerk().then(function (Clerk) {
+            if (!Clerk || !Clerk.user || typeof Clerk.openUserProfile !== 'function') return false;
+            watchClerk(Clerk);
+            Clerk.openUserProfile();
+            return true;
+        });
+    }
+
     window.YEAuth = {
         isSignedIn: isSignedIn,
+        openUserProfile: openUserProfile,
         ensureSession: ensureSession,
         openSignIn: openSignIn,
         signOut: signOut,
         getSyncToken: getSyncToken,
         getUser: getUser,
+        getUserId: getUserId,
         mountUserButton: mountUserButton,
         _loadClerk: loadClerk // フェーズ0.5の疎通検証で直接呼べるように公開
     };

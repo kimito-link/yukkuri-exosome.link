@@ -22,7 +22,7 @@ function getOnboardingSlides(depth = 0) {
             visual: 'trio',
             content: `
                 <div class="onboarding__brand">
-                    <img class="onboarding__brand-logo" src="${base}images/kimito-link-logo/logo_kimito-link_RGB_color.png" alt="Kimito-Link" width="75" height="56" onerror="this.style.display='none'">
+                    <img class="onboarding__brand-logo" src="${base}images/kimito-link-logo/logo_kimito-link_RGB_color-160.webp" alt="Kimito-Link" width="75" height="56" onerror="this.style.display='none'">
                     <div class="onboarding__brand-sub">Presents</div>
                 </div>
                 <h2 class="onboarding__title">ようこそ、<br><em>ゆっくりエクソソーム</em>へ</h2>

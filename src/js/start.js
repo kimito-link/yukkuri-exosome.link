@@ -1,5 +1,5 @@
 /**
- * 何をがんばりたい？ 1分チェック（試作）
+ * 何をがんばりたい？ 1分チェック
  *
  * ★入口を「施術」ではなく「がんばりたいこと」から始める。施術は美容を選んだ人への選択肢のひとつ。
  * ★答えはこの画面のメモリの中だけで使う。送信しない・localStorage にも保存しない。
@@ -195,14 +195,15 @@
 
 
     // ---------- タイムラインのイメージ ----------
-    // 1件目は本人がシェアする文そのもの。2件目からは3人の見本（実在の人の投稿ではないと明記する）。
+    // 1件目は本人がシェアする文そのもの。2件目からはゆっくり3人の【デモ】（りんく 2026-12-23「架空の @ID を出さない。
+    // 見本にはゆっくり3人を使い【デモ】と付ける」）。@ID は3人の本物の X（kimito.link にページがある）。
     var C = '../images/characters/';
     var SAMPLE_POSTS = [
-        { who: 'こん太', handle: '@konta_mihon', img: C + 'konta/kitsune-yukkuri-smile-mouth-open-360.webp',
+        { who: 'こん太', handle: '@yukkurikonta', img: C + 'konta/kitsune-yukkuri-smile-mouth-open-360.webp',
           text: '今日はエレベーターより階段にしたぞ！ #ダイエット垢さんと繋がりたい', cardLabel: '今日あるいた', cardNum: '8,432', cardUnit: '歩' },
-        { who: 'りんく', handle: '@link_mihon', img: C + 'link/link-yukkuri-half-eyes-mouth-closed-360.webp',
+        { who: 'りんく', handle: '@yukkurilink', img: C + 'link/link-yukkuri-half-eyes-mouth-closed-360.webp',
           text: '寝る前はスマホを置く作戦、続いてるのだ #早寝早起き', cardLabel: '今月、7時間眠れた日', cardNum: '12', cardUnit: '日' },
-        { who: 'たぬ姉', handle: '@tanunee_mihon', img: C + 'tanunee/tanuki-yukkuri-smile-mouth-open-360.webp',
+        { who: 'たぬ姉', handle: '@yukkuritanunee', img: C + 'tanunee/tanuki-yukkuri-smile-mouth-open-360.webp',
           text: '記録をつけてるだけで続くのよね #美容垢さんと繋がりたい', cardLabel: 'ファスティング', cardNum: '記録14', cardUnit: '日目' }
     ];
 
@@ -219,9 +220,19 @@
         if (o.img) { av.src = o.img; av.alt = ''; av.width = 40; av.height = 40; }
         var main = el('div', 'st-post__main');
         var head = el('p', 'st-post__head');
-        head.appendChild(el('strong', null, o.who));
-        head.appendChild(el('span', 'st-post__handle', ' ' + o.handle));
-        if (!o.mine) head.appendChild(el('span', 'st-post__tag', '見本'));
+        // ★人の表示（りんく 2026-12-23）: 見本の3人は名前・@ID・フォロワー未取得をまとめて、押すと kimito.link のページ。
+        var who = head;
+        if (o.handle && !o.mine) {
+            who = el('a', 'st-post__person');
+            who.href = 'https://kimito.link/' + o.handle.replace(/^@/, '') + '/';
+            who.target = '_blank';
+            who.rel = 'noopener';
+            head.appendChild(who);
+        }
+        who.appendChild(el('strong', null, o.who));
+        if (o.handle) who.appendChild(el('span', 'st-post__handle', ' ' + o.handle));
+        if (o.handle && !o.mine) who.appendChild(el('span', 'st-post__handle', 'フォロワー未取得'));
+        if (!o.mine) head.appendChild(el('span', 'st-post__tag', '【デモ】'));
         main.appendChild(head);
         main.appendChild(el('p', 'st-post__text', o.text));
         var card = el('div', 'st-post__card');
@@ -245,7 +256,8 @@
         var box = $('st-tl');
         if (!box) return;
         box.innerHTML = '';
-        box.appendChild(post({ mine: true, who: 'あなた', handle: '@you', text: text }));
+        // ★本人の行は @ID を作らない（架空の @ID を出さない。ログイン前なので本物の @ID も分からない）。
+        box.appendChild(post({ mine: true, who: 'あなた', handle: '', text: text }));
         var tags = chosenGoals().map(function (g) { return g.tag; });
         SAMPLE_POSTS.filter(function (p) { return tags.some(function (t) { return p.text.indexOf(t) !== -1; }); })
             .concat(SAMPLE_POSTS).filter(function (p, i, a) { return a.indexOf(p) === i; })
@@ -253,11 +265,12 @@
     }
 
 
-    // ---------- ランキングのイメージ（見本） ----------
+    // ---------- ランキングのイメージ【デモ】（ゆっくり3人。本物の人数・順位には混ぜない） ----------
     // 睡眠は「7時間眠れた日数」で競う（長さ勝負にしない）。ファスティングは競わせないので出さない。
+    var DEMO_PEOPLE = { 'りんく': { id: 'yukkurilink' }, 'こん太': { id: 'yukkurikonta' }, 'たぬ姉': { id: 'yukkuritanunee' } };
     var RANKS = {
-        move: { label: '今月の歩数ランキング（見本）', unit: '歩', rows: [['こん太', 'konta/kitsune-yukkuri-smile-mouth-open-360.webp', '182,410'], ['りんく', 'link/link-yukkuri-smile-mouth-open-360.webp', '165,300'], ['たぬ姉', 'tanunee/tanuki-yukkuri-smile-mouth-open-360.webp', '141,020']] },
-        sleep: { label: '今月、7時間眠れた日ランキング（見本）', unit: '日', rows: [['たぬ姉', 'tanunee/tanuki-yukkuri-smile-mouth-open-360.webp', '18'], ['りんく', 'link/link-yukkuri-half-eyes-mouth-closed-360.webp', '15'], ['こん太', 'konta/kitsune-yukkuri-smile-mouth-open-360.webp', '11']] }
+        move: { label: '今月の歩数ランキング【デモ】', unit: '歩', rows: [['こん太', 'konta/kitsune-yukkuri-smile-mouth-open-360.webp', '182,410'], ['りんく', 'link/link-yukkuri-smile-mouth-open-360.webp', '165,300'], ['たぬ姉', 'tanunee/tanuki-yukkuri-smile-mouth-open-360.webp', '141,020']] },
+        sleep: { label: '今月、7時間眠れた日ランキング【デモ】', unit: '日', rows: [['たぬ姉', 'tanunee/tanuki-yukkuri-smile-mouth-open-360.webp', '18'], ['りんく', 'link/link-yukkuri-half-eyes-mouth-closed-360.webp', '15'], ['こん太', 'konta/kitsune-yukkuri-smile-mouth-open-360.webp', '11']] }
     };
 
     function renderRanking() {
@@ -270,9 +283,21 @@
         r.rows.forEach(function (row, i) {
             var li = el('li', 'st-rank__row');
             li.appendChild(el('span', 'st-rank__no', String(i + 1)));
+            // ★人の表示（アイコン・名前・@ID・フォロワー数）。押すとその人の kimito.link のページ。デモなのでフォロワー数は測っていない。
+            var who = DEMO_PEOPLE[row[0]];
+            var person = el('a', 'st-rank__person');
+            person.href = 'https://kimito.link/' + who.id + '/';
+            person.target = '_blank';
+            person.rel = 'noopener';
             var img = el('img', 'st-rank__av'); img.src = C + row[1]; img.alt = ''; img.width = 32; img.height = 32;
-            li.appendChild(img);
-            li.appendChild(el('span', 'st-rank__name', row[0]));
+            person.appendChild(img);
+            var names = el('span', 'st-rank__name', row[0]);
+            names.appendChild(el('small', 'st-rank__handle', '@' + who.id));
+            names.appendChild(el('small', 'st-rank__handle', 'フォロワー未取得'));
+            person.appendChild(names);
+            li.appendChild(person);
+            // 押せると見て分かるように、行の右に「›」（kimito.link の歩くランキングと同じ）
+            person.appendChild(el('span', 'st-rank__go', '›'));
             var v = el('span', 'st-rank__val', row[2]); v.appendChild(el('small', null, r.unit));
             li.appendChild(v);
             box.appendChild(li);

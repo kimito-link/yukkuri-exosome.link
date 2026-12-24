@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "66260ac41fbdd7c0517f3c6424a2e23a7389af2a",
+  "base": "150b0c85d073949675ce43bd44076ef92af3d52d",
+  "at": "2026-12-24T09:39:20+00:00",
+  "fixedBy": "claude",
+  "what": "ホームとわたしの画面に「kimito.link のほかのアプリ」（本家 shared/kimito-hub の写し）を置く。アプリ内のストアは target=_blank",
+  "why": "りんくの依頼: 全部のアプリに、いろんなアプリに行ける導線を。アプリの中はその OS のストア、Web は Web 版",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    "src/index.html",
+    "src/js/kimito-sibling-apps.js",
+    "src/js/me.js",
+    "src/js/today.js",
+    "src/me/index.html",
+    "test/kimito-sibling-apps.test.mjs"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
