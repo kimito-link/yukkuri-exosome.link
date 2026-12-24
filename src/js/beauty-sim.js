@@ -215,7 +215,7 @@
         { id: 'crow', name: '目じり', shape: [0.74, -0.19, 0.1, 0.1], mirror: true,
           actions: [['シワを目立たなく', ['botox-face']]] },
         { id: 'nose', name: '鼻', shape: [0, 0.16, 0.15, 0.2],
-          actions: [['毛穴を目立たなく', ['dermapen', 'mesogun']], ['しみ・色むらをならす', ['spot']]] },
+          actions: [['毛穴を目立たなく', ['mesogun']]] }, // メニューに無いダーマペン・しみ取りは外した（押しても何も出なかった）
         { id: 'cheek', name: 'ほお', shape: [0.47, 0.15, 0.2, 0.16], mirror: true,
           actions: [['肌をなめらかに', ['mesogun']]] },
         { id: 'jaw', name: 'エラ', shape: [0.86, 0.58, 0.15, 0.2], mirror: true,
@@ -227,10 +227,10 @@
         actions: [['肌をなめらかに', ['mesogun']]] };
 
     // 写真の上に並べる部位のボタン（押すとその場所を囲んで「なにをする？」を出す）
+    // ★REGIONS に無い部位（合うメニューが無い所）は出さない。押しても何も起きないボタンを作らないため（下の filter）
     var PART_BUTTONS = [
-        ['hair', '髪の毛'], ['forehead', '額'], ['glabella', '眉間'], ['eyes', '目もと'], ['nose', '鼻'],
-        ['cheek', 'ほお'], ['nasolabial', 'ほうれい線'], ['mouth', '口もと'], ['jaw', 'エラ'],
-        ['faceline', 'フェイスライン'], ['chin', 'あご下'], ['whole', '顔全体']
+        ['hair', '髪の毛'], ['forehead', '額'], ['glabella', '眉間'], ['eyes', '目もと'], ['crow', '目じり'], ['nose', '鼻'],
+        ['cheek', 'ほお'], ['jaw', 'エラ'], ['faceline', 'フェイスライン'], ['whole', '顔全体']
     ];
 
     function regionById(id) {
@@ -1179,7 +1179,7 @@
         });
         var parts = $('bs-parts');
         if (parts) {
-            PART_BUTTONS.forEach(function (pb) {
+            PART_BUTTONS.filter(function (pb) { return regionById(pb[0]); }).forEach(function (pb) {
                 var b = document.createElement('button');
                 b.type = 'button';
                 b.className = 'bs-part';

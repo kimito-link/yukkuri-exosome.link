@@ -117,13 +117,13 @@
 .bs-part:hover { border-color: var(--color-primary); }
 .bs-part[aria-pressed="true"] { border-color: var(--color-primary); background: var(--color-primary); color: #fff; }
 /* PC など横に広い画面では、部位のボタンを写真の左に縦に並べる（写真が画面の高さに収まるように） */
-@media (min-width: 720px) {
+@media (min-width: 720px) { /* slop-ok: iOS 15 対象で Safari 16.4 未満は範囲の書き方を読めないため */
     .bs-view-main { display: grid; grid-template-columns: max-content 1fr; gap: 12px; align-items: start; }
     .bs-view-main .bs-parts { flex-direction: column; flex-wrap: nowrap; margin: 0; }
     .bs-view-main .bs-part { text-align: left; }
 }
 /* スマホでは部位のボタンを1行の横スクロールにして、写真が画面に収まる高さを残す（右端を薄くして続きがあるとわかるように） */
-@media (max-width: 719px) {
+@media (max-width: 719px) { /* slop-ok: iOS 15 対象で Safari 16.4 未満は範囲の書き方を読めないため */
     .bs-parts {
         flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 2px 24px 2px 2px; margin-left: -2px;
         -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
