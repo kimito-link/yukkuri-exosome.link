@@ -63,7 +63,8 @@ test('iOS シェル用の設定は Google ボタンだけ隠し、X / Apple の�
 
 test('loadUiOptions が iOS シェルで Google を外す処理と CSS の保険を通っている', () => {
   const body = extract('loadUiOptions');
-  assert.match(body, /isIosShell\(\)\s*\?\s*withoutGoogleForIosShell\(opts\)/);
+  // シートを開ける版（canOpenLoginSheet）では Google を出す（2026-12-25）
+  assert.match(body, /isIosShell\(\) && !canOpenLoginSheet\(\) \? withoutGoogleForIosShell\(opts\)/);
   assert.match(body, /hideGoogleInIosShell\(\)/);
   assert.match(extract('hideGoogleInIosShell'), /IOS_GOOGLE_BUTTON_SELECTOR/);
   assert.match(auth, /var IOS_GOOGLE_BUTTON_SELECTOR = '[^']*cl-socialButtonsBlockButton__google/);

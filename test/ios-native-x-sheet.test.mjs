@@ -89,3 +89,15 @@ test('auth.js は iOS アプリでログイン画面を開くときに部品を�
   assert.match(yml, /@capacitor-community\/apple-sign-in@7\.1\.0/);
   assert.ok(yml.indexOf('patch-apple-sign-in-spm.mjs') < yml.indexOf('npx cap add ios'), 'cap add ios より前に差し替える');
 });
+
+test('Google もシートで開く。auto=x を付けず kimito.link のログイン画面ごと（2026-12-25）', async () => {
+  const opened = [];
+  const instance = { webAuth: (o) => { opened.push(o); return Promise.resolve({ url: `com.kimito.link.yukkuriexosome://callback?ticket=tkt&state=${STATE}` }); } };
+  const api = load({ Capacitor: cap({ instance }) });
+  const result = await api.signIn(() => Promise.resolve(clerk()), { state: STATE, autoX: false });
+  assert.equal(result.kind, 'signed-in');
+  assert.equal(opened[0].url, `https://kimito.link/native-x/start/?state=${STATE}&app=exosome`);
+  assert.ok(api.findGoogleButton({ closest: (s) => (s.includes('__google') ? {} : null) }));
+  assert.equal(api.findGoogleButton({ closest: () => null }), null);
+  assert.match(read('src/js/native-x-sheet.js'), /signIn\(loadClerk, google \? \{ autoX: false \} : undefined\)/);
+});
