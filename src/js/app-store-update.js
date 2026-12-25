@@ -272,7 +272,8 @@
     return new Promise(function (resolve) {
       var n = 0;
       (function look() {
-        var el = selector ? root.document.querySelector(selector) : null;
+        var el = null;
+        try { el = selector ? root.document.querySelector(selector) : null; } catch (e) { return resolve(null); }
         if (el || n++ >= tries) return resolve(el || null);
         setTimeout(look, 250);
       })();
@@ -286,13 +287,14 @@
    *   見本はココナラのアプリ右上の「やることリスト」。勝手に開かない（押したときだけ）。
    *   ［あとで］で閉じた版は赤いバッジを付けない（アイコンだけ残り、いつでも更新できる）。
    * badge: { host: ヘッダーのセレクタ, before?: その中で直前に置く要素のセレクタ, appName }
-   * ヘッダーが無いページでは、画面の右上に浮かせて置く。
+   * ヘッダーが無いページ（記事・LP・規約など。各ページの右上に別のリンクがある）には置かない。
+   * アプリの画面（ヘッダーのあるページ）に戻れば出る。
    */
   function renderBadge(prompt, onUpdate, onLater, colors, badge, quiet) {
     var doc = root.document;
     if (!doc || !doc.body || doc.getElementById(BADGE_ID)) return Promise.resolve(null);
     return waitForHost(badge.host, 12).then(function (host) {
-      if (doc.getElementById(BADGE_ID)) return null;
+      if (!host || doc.getElementById(BADGE_ID)) return null;
       var btn = doc.createElement('button');
       btn.type = 'button';
       btn.id = BADGE_ID;
@@ -302,21 +304,12 @@
       btn.setAttribute('aria-controls', PANEL_ID);
       btn.style.cssText = 'position:relative;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;' +
         'border:0;border-radius:999px;background:transparent;color:' + colors.text + ';cursor:pointer;touch-action:manipulation;';
-      if (!host) {
-        btn.style.position = 'fixed';
-        btn.style.top = 'calc(8px + env(safe-area-inset-top, 0px))';
-        btn.style.right = 'calc(8px + env(safe-area-inset-right, 0px))';
-        btn.style.zIndex = '10001';
-        btn.style.background = '#fff';
-        btn.style.border = '1px solid rgb(0 0 0 / 0.12)';
-        btn.style.boxShadow = '0 4px 12px rgb(0 0 0 / 0.12)';
-      }
       btn.appendChild(todoIcon(doc));
       var dot = doc.createElement('span');
       dot.setAttribute('aria-hidden', 'true');
       dot.textContent = '1';
       dot.style.cssText = 'position:absolute;top:4px;right:4px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:999px;' +
-        'background:#d93025;color:#fff;font:700 11px/18px system-ui,sans-serif;text-align:center;border:2px solid #fff;';
+        'background:#d93025;color:#fff;font:700 11px/14px system-ui,sans-serif;text-align:center;border:2px solid #fff;';
       btn.appendChild(dot);
       var label = function () {
         btn.setAttribute('aria-label', dot.hidden ? 'やること' : 'やること（1件）');
@@ -393,9 +386,8 @@
       }
       btn.addEventListener('click', function () { if (panel) close(); else open(); });
 
-      var before = host && badge.before ? host.querySelector(badge.before) : null;
-      if (host) host.insertBefore(btn, before);
-      else doc.body.appendChild(btn);
+      var before = badge.before ? host.querySelector(badge.before) : null;
+      host.insertBefore(btn, before);
       return btn;
     });
   }
@@ -440,7 +432,9 @@
         if (badge && prompt.kind !== 'required') {
           // アイコンはどのページのヘッダーにも置く（勝手に開かないので、ページごとに出してよい）。
           var showBadge = function () {
-            renderBadge(prompt, update, later, colors, badge, dismissed === prompt.dismissKey);
+            try {
+              renderBadge(prompt, update, later, colors, badge, dismissed === prompt.dismissKey).catch(function () { /* 出せないだけ */ });
+            } catch (e) { /* 出せないだけ（アプリはふつうに使える） */ }
           };
           if (root.document.body) showBadge();
           else root.document.addEventListener('DOMContentLoaded', showBadge);
