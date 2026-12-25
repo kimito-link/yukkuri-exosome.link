@@ -36,7 +36,7 @@
     {
       "id": "sibling-catalog",
       "role": "姉妹サービスの一覧（名前・ひとこと・URL・ストアの住所）",
-      "status": "hand-copy",
+      "status": "synced",
       "canonical": {
         "repo": "kimitolink-linktree",
         "paths": [
@@ -46,29 +46,32 @@
         ]
       },
       "copies": {
-        "kimitolink-linktree": [
-          "shared/kimito-hub/kimito-passport.js",
-          "lib/hub/hub-cors.ts",
-          "app/(auth)/layout.tsx"
-        ],
         "surechigai-romi.link": [
-          "apps/web/lib/auth-brand.config.ts",
-          "store-assets/team-apps.json"
+          "lib/kimito-sibling-apps-list.ts"
         ],
         "doin-challenge.com": [
-          "lib/sibling-services.ts",
-          "store-assets/team-apps.json"
+          "lib/kimito-sibling-apps-list.ts"
         ],
         "yukkuri-exosome.link": [
+          "src/js/kimito-sibling-apps.js",
           "src/js/kimito-passport.js"
         ],
         "kimito-link-voice.com": [
-          "js/modules/kimito-passport.js",
-          "lp/index.html"
+          "js/modules/kimito-sibling-apps.js",
+          "js/modules/kimito-passport.js"
         ]
       },
-      "plan": "名簿の正本は kimito-sibling-apps-list.ts / .js（2026-12-24、姉妹へ自動同期）。残りの手写し（動員 lib/sibling-services.ts・すれ違ひ auth-brand.config.ts・team-apps.json・パスポートの SIBLINGS）をこの名簿に寄せる。",
-      "owner": null
+      "plan": "名簿の正本は kimito-sibling-apps-list.ts / .js（2026-12-24、姉妹へ自動同期）。2026-12-25 動員の lib/sibling-services.ts は名簿から名前・説明・入口を読む形にした（手写しをやめた）。正本側に残る写しはパスポート（kimito-passport.js）の SIBLINGS だけ（単体で読み込む script のため名簿を import できない。kimito-passport.test.ts が app.config.json と食い違わないか見張る）。名簿ではないので寄せないもの: すれ違ひ apps/web/lib/auth-brand.config.ts の allowedRedirectOrigins（ログインの許可先。ログインは触らない）、store-assets/team-apps.json（ストア作業用に各リポの app.config.json から集めた生成物）、Voice lp/index.html の家族の帯・本家 lib/hub/hub-cors.ts・app/(auth)/layout.tsx（LP の短い宣伝文句と、通信・ログインの許可先）。",
+      "owner": null,
+      "shells": {
+        "doin-challenge.com": [
+          "lib/sibling-services.ts",
+          "components/molecules/sibling-service-card.tsx"
+        ],
+        "surechigai-romi.link": [
+          "components/molecules/kimito-sibling-apps-section.tsx"
+        ]
+      }
     },
     {
       "id": "in-app-browser-notice",
