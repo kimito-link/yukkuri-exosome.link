@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "fec812d63de9599425d8703600d4808add199386",
+  "base": "2d6782bfc64a0ca46a0d775ee6f40c684a9375a9",
+  "at": "2026-12-25T23:27:50+00:00",
+  "fixedBy": "claude",
+  "what": "アプリの更新の案内を、帯の右上のアイコン＋赤いバッジにする",
+  "why": "りんくの全アプリ共通ルール（2026-12-25）。押すと「ゆっくりエクソソームのバージョンアップしてください」",
+  "focus": "Web・最新版・審査中・確認失敗で出ないこと、「あとで」の版を二度出さないこと、必須の全画面が残っていること、帯の並びが崩れないこと、更新案内の一言の切り方",
+  "files": [
+    "scripts/release-bump.mjs",
+    "src/app-update.json",
+    "src/js/app-store-update.js",
+    "src/js/app-update.js",
+    "test/app-store-update.test.mjs"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
