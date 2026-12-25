@@ -70,8 +70,20 @@
     return window.btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
 
-  function startUrl(state) {
-    return HUB_START + '?state=' + encodeURIComponent(state) + '&auto=x&app=' + encodeURIComponent(APP_NAME);
+  // ★Google も同じシートで kimito.link のログイン画面ごと開く（auto=x なし＝そこで選べる。2026-12-25、本家 #711 と同じ）。
+  var GOOGLE_BUTTON_SELECTOR = '.cl-socialButtonsBlockButton__google, .cl-socialButtonsIconButton__google';
+
+  function startUrl(state, auto) {
+    return HUB_START + '?state=' + encodeURIComponent(state) + (auto === false ? '' : '&auto=x') +
+      '&app=' + encodeURIComponent(APP_NAME);
+  }
+
+  function findGoogleButton(target) {
+    try {
+      return target && typeof target.closest === 'function' ? target.closest(GOOGLE_BUTTON_SELECTOR) : null;
+    } catch (e) {
+      return null;
+    }
   }
 
   function findXButton(target) {
@@ -111,7 +123,7 @@
   /**
    * シートで X にログインし、受け取った ticket でこの WebView のセッションを確定する。
    * @param {() => Promise<object>} loadClerk
-   * @param {{ plugin?: object, state?: string }} [opts] テスト用
+   * @param {{ plugin?: object, state?: string, autoX?: boolean }} [opts] autoX=false で X へ直行させない（Google 用）。plugin・state はテスト用
    */
   function signIn(loadClerk, opts) {
     var options = opts || {};
@@ -120,7 +132,7 @@
     if (!plugin) return Promise.resolve({ kind: 'failed', reason: 'plugin: SignInWithApple not available' });
     return Promise.resolve()
       .then(function () {
-        return plugin.webAuth({ url: startUrl(state), callbackScheme: CALLBACK_SCHEME });
+        return plugin.webAuth({ url: startUrl(state, options.autoX !== false), callbackScheme: CALLBACK_SCHEME });
       })
       .then(function (res) {
         var cb = parseCallback(res && res.url);
@@ -155,12 +167,14 @@
     var doc = window.document;
     var busy = false;
     function onClick(e) {
-      if (!findXButton(e.target)) return;
+      var x = findXButton(e.target);
+      var google = x ? null : findGoogleButton(e.target);
+      if (!x && !google) return;
       e.preventDefault();
       e.stopPropagation();
       if (busy) return;
       busy = true;
-      signIn(loadClerk).then(function (result) {
+      signIn(loadClerk, google ? { autoX: false } : undefined).then(function (result) {
         if (result.kind === 'signed-in') handlers.onSignedIn();
         else if (result.kind === 'failed') handlers.onFailed(result.reason);
       }, function (error) {
@@ -178,6 +192,7 @@
     parseCallback: parseCallback,
     isCancel: isCancel,
     findXButton: findXButton,
+    findGoogleButton: findGoogleButton,
     signIn: signIn,
     attachInterceptor: attachInterceptor
   };

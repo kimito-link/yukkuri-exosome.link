@@ -106,7 +106,8 @@
             .then(function () {
                 try {
                     var opts = window.KimitoClerkUiOptions ? window.KimitoClerkUiOptions.buildClerkLoadOptions() : {};
-                    return isIosShell() ? withoutGoogleForIosShell(opts) : opts;
+                    // ★ログインシートを開ける版では Google を出す（押すと native-x-sheet.js がシートで開く）。
+                    return isIosShell() && !canOpenLoginSheet() ? withoutGoogleForIosShell(opts) : opts;
                 } catch (e) { return {}; }
             });
     }
@@ -160,6 +161,20 @@
         return out;
     }
 
+    /**
+     * iOS アプリで、ログインシート（ASWebAuthenticationSession＝SignInWithApple の webAuth）を開ける版か。
+     * native-x-sheet.js の isAvailable と同じ見方。開ける版では Google をシートで通す（2026-12-25、本家 kimito.link #711
+     * と同じ。シートの中は本物の Safari なので Google も動く）。開けない古い版は今までどおり隠す。
+     */
+    function canOpenLoginSheet() {
+        try {
+            var c = window.Capacitor;
+            if (!c || typeof c.isNativePlatform !== 'function' || !c.isNativePlatform()) return false;
+            if (typeof c.getPlatform !== 'function' || c.getPlatform() !== 'ios') return false;
+            return typeof c.isPluginAvailable === 'function' && !!c.isPluginAvailable('SignInWithApple');
+        } catch (e) { return false; }
+    }
+
     var IOS_SHELL_LOGIN_NOTE = 'X（旧 Twitter）か Apple で続けます。アプリ内では Google ログインは使えません。';
 
     /**
@@ -184,12 +199,18 @@
 
     function hideGoogleInIosShell() {
         if (document.getElementById('ye-ios-hide-google')) return;
+        var sheetOk = canOpenLoginSheet();
         var st = document.createElement('style');
         st.id = 'ye-ios-hide-google';
-        st.textContent = IOS_GOOGLE_BUTTON_SELECTOR + ',button:has(.cl-providerIcon__google),[role="menuitem"]:has(.cl-providerIcon__google){display:none!important}';
+        // ★アカウント接続の Google はいつも隠す。ログイン画面の Google ボタン自身もアイコンを持つので、button の行から外す
+        //   （外さないとシートを開ける版でも隠れたままになる。本家で実際に起きた）。
+        st.textContent = (sheetOk ? '' : IOS_GOOGLE_BUTTON_SELECTOR + ',') +
+            'button:not(.cl-socialButtonsBlockButton__google):not(.cl-socialButtonsIconButton__google):has(.cl-providerIcon__google),[role="menuitem"]:has(.cl-providerIcon__google){display:none!important}';
         (document.head || document.documentElement).appendChild(st);
         document.addEventListener('click', function (ev) {
             if (!isGoogleAuthControl(ev.target)) return;
+            // シートを開ける版では、ログイン画面の Google は native-x-sheet.js がシートへ回す。
+            if (sheetOk && ev.target.closest && ev.target.closest(IOS_GOOGLE_BUTTON_SELECTOR)) return;
             ev.preventDefault();
             ev.stopPropagation();
             alert('アプリ内では Google ログインは使えません。X（旧 Twitter）か Apple でログインしてください。');
