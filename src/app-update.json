@@ -1,11 +1,22 @@
 {
   "_README": "アプリ（iOS・Android の殻）の更新案内の設定。使うのは js/app-store-update.js（app-update.js が読み込む）。案内を出すかどうかはストアの公開版で決まるので、ここに書いただけでは出ない（審査中の版で出さないため）。",
   "_releases": "版ごとの「何が良くなったか」の一言。release-bump.mjs が release-notes/CURRENT-ja.txt から足す。無い版は一言なしで案内する。",
-  "releases": [],
+  "releases": [
+    {
+      "version": "0.2.2",
+      "note": "X でログインするとき、X の画面で「Google でログイン」を選ぶと白い画面のまま止まることがあったのを直しました（。"
+    }
+  ],
   "_minimumVersion": "これより古い版は「更新が必須」（あとで、で閉じられない）。古い版では動かない・安全でないときだけ入れる。ふだんは null。",
-  "minimumVersion": { "ios": null, "android": null },
+  "minimumVersion": {
+    "ios": null,
+    "android": null
+  },
   "_legacy": "殻が版を教えない古いアプリ（iOS 0.2.0・Android TWA 0.2.1 まで）は、この版以下とみなす。",
-  "legacyMaxVersion": { "ios": "0.2.0", "android": "0.2.1" },
+  "legacyMaxVersion": {
+    "ios": "0.2.0",
+    "android": "0.2.1"
+  },
   "_androidLiveVersion": "Android はストアの公開版を外から確かめられない。新しい版が Play で公開されたのを確かめてから、その版をここに入れる（それまでは案内を出さない）。iOS は kimito.link の /api/app-version/store/?app=exosome で自動。",
   "androidLiveVersion": null
 }
