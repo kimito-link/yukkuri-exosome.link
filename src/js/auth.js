@@ -225,6 +225,64 @@
         }, true);
     }
 
+    /**
+     * iOS アプリの中だけ、「Xで続ける」をアプリ内のログイン用シートへ回す部品を読み、押下の横取りを付ける。
+     * 理由は js/native-x-sheet.js の冒頭（WKWebView の中の X ログインは、X の「Google でログイン」で
+     * Safari に飛ばされて真っ白に止まる）。部品が無い版・ウェブ・Android では何もしない（fail-safe）。
+     */
+    var detachNativeXSheet = null;
+    function attachNativeXSheet() {
+        if (detachNativeXSheet || !isIosShell() || !SELF_SRC) return Promise.resolve();
+        return new Promise(function (resolve) {
+            if (window.ExosomeNativeXSheet) { resolve(); return; }
+            var s = document.createElement('script');
+            s.async = true;
+            s.src = SELF_SRC.replace(/auth\.js(\?.*)?$/, 'native-x-sheet.js');
+            s.onload = function () { resolve(); };
+            s.onerror = function () { resolve(); };
+            document.head.appendChild(s);
+        }).then(function () {
+            var sheet = window.ExosomeNativeXSheet;
+            if (detachNativeXSheet || !sheet || !sheet.isAvailable()) return;
+            detachNativeXSheet = sheet.attachInterceptor(loadClerk, {
+                // セッションが入ると watchClerk が読み直す（reloadOnSessionChange）。念のためモーダルも閉じる。
+                onSignedIn: function () {
+                    try { if (window.Clerk && window.Clerk.closeSignIn) window.Clerk.closeSignIn(); } catch (e) { /* 読み直すので閉じられなくてよい */ }
+                },
+                onFailed: function (reason) {
+                    try { console.warn('[exosome] X のアプリ内ログインに失敗:', reason); } catch (e) { /* 何もしない */ }
+                    showNativeXError();
+                }
+            });
+        });
+    }
+
+    /** アプリ内の X ログインが通らなかったときの案内（WebView のログインには戻さない。戻すとまた真っ白になる）。 */
+    function showNativeXError() {
+        if (!document.body || document.getElementById('ye-native-x-error')) return;
+        var box = document.createElement('div');
+        box.id = 'ye-native-x-error';
+        box.setAttribute('role', 'alert');
+        box.style.cssText = 'position:fixed;left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));' +
+            'z-index:2147483647;margin:0 auto;max-width:28rem;padding:16px;border-radius:16px;' +
+            'border:1px solid rgb(225 170 160);background:rgb(255 255 255);color:rgb(74 55 48);font-size:.9rem;line-height:1.7;';
+        var title = document.createElement('p');
+        title.style.cssText = 'margin:0;font-weight:700;';
+        title.textContent = 'ログインを完了できませんでした。';
+        var text = document.createElement('p');
+        text.style.cssText = 'margin:4px 0 0;';
+        text.textContent = '少し待ってから、もう一度「Xで続ける」を押してください。続くときは「Appleで続ける」をお使いください。';
+        var close = document.createElement('button');
+        close.type = 'button';
+        close.style.cssText = 'margin-top:8px;min-height:44px;padding:0;border:0;background:none;font:inherit;font-weight:700;text-decoration:underline;';
+        close.textContent = '閉じる';
+        close.addEventListener('click', function () { if (box.parentNode) box.parentNode.removeChild(box); });
+        box.appendChild(title);
+        box.appendChild(text);
+        box.appendChild(close);
+        document.body.appendChild(box);
+    }
+
     /** Clerk SDK を <script> タグで動的に読み込む。呼ばれるまでネットワークに出ない。 */
     function loadClerk() {
         if (clerkLoadPromise) return clerkLoadPromise;
@@ -322,7 +380,7 @@
         //   userActivation 非対応のブラウザは「タップ扱いにしない」側に倒す（fail-safe）。
         var viaTap = !!(navigator.userActivation && navigator.userActivation.isActive);
         reloadOnSessionChange = true;
-        return Promise.all([loadClerk(), loadOneTap()]).then(function (results) {
+        return Promise.all([loadClerk(), loadOneTap(), attachNativeXSheet()]).then(function (results) {
             var Clerk = results[0];
             watchClerk(Clerk);
             // signInFallbackRedirectUrl は「モーダルではなくページ遷移でログインした場合」の
