@@ -193,6 +193,7 @@
             if (!window.KimitoAppUpdate) return;
             window.KimitoAppUpdate.start({
                 app: 'exosome',
+                appName: 'ゆっくりエクソソーム',
                 platform: platform,
                 currentVersion: hint.version || null,
                 iosAppId: '6775201794',
@@ -201,7 +202,9 @@
                 configUrl: ROOT + 'app-update.json',
                 storeVersionUrl: 'https://kimito.link/api/app-version/store/?app=exosome',
                 colors: { text: '#2e2622', accent: '#2e2622' },
-                avoidSelector: '.app-tabs'
+                // 更新の案内は右上（帯の中、ログインの左）のアイコン＋赤いバッジ（2026-12-25 りんく）
+                badgeHost: '.app-brand',
+                badgeBefore: '.app-brand__login'
             });
         };
         document.head.appendChild(s);

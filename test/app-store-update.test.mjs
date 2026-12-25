@@ -46,3 +46,14 @@ test('app-update.js が kimito.link の窓口で App Store の公開版を見る
   assert.match(js, /https:\/\/kimito\.link\/api\/app-version\/store\/\?app=exosome/);
   assert.match(js, /market:\/\/details\?id=com\.kimito\.link\.yukkuriexosome/);
 });
+
+test('見せ方（2026-12-25 りんく）: 右上の帯にアイコン＋赤いバッジ、押すと「ゆっくりエクソソームのバージョンアップしてください」', () => {
+  const js = readFileSync(new URL('../src/js/app-update.js', import.meta.url), 'utf8');
+  assert.match(js, /appName: 'ゆっくりエクソソーム'/);
+  assert.match(js, /badgeHost: '\.app-brand'/);
+  const mod = readFileSync(new URL('../src/js/app-store-update.js', import.meta.url), 'utf8');
+  assert.match(mod, /'のバージョンアップしてください'/);
+  assert.match(mod, /data-testid', 'app-update-badge'/);
+  // 勝手に開く下のカードは無い（必須の全画面だけが自分から開く）
+  assert.doesNotMatch(js + mod, /avoidSelector/);
+});

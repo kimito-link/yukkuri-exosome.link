@@ -12,6 +12,7 @@
  *     部品の無い古いビルドは、iOS は kimito.link の /api/app-version/store/（iTunes lookup）、
  *     Android は Play の公開を確かめてから app-update.json の androidLiveVersion を入れたときだけ。
  *   - 「何が良くなったか」は app-update.json の releases から一言（無い版は一言なし）。
+ *   - 見せ方は右上のアイコン＋赤いバッジ。押すと「(アプリ名)のバージョンアップしてください」（2026-12-25 りんく）。
  *   - 「あとで」で閉じた版は2度出さない（localStorage）。
  *   - 更新必須（あとで無し）は minimumVersion を入れたときだけ。
  *   - 確かめに失敗・8秒で返らないときは何も出さない（アプリはふつうに使える）。
@@ -32,8 +33,6 @@
   'use strict';
 
   var DISMISS_KEY = 'kimito:app-update-dismissed';
-  // ページを移るたびに出し直さない（同じ起動の中で1回だけ。閉じなければ次の起動でまた出る）。
-  var SHOWN_KEY = 'kimito:app-update-shown';
   var TIMEOUT_MS = 8000;
   var UPDATE_AVAILABLE = 2; // AppUpdateAvailability.UPDATE_AVAILABLE
   var ROOT_ID = 'kimito-app-update';
@@ -179,22 +178,50 @@
     return p.openAppStore({ appId: opts.iosAppId });
   }
 
-  function render(prompt, onUpdate, onLater, colors, avoidSelector) {
-    var doc = root.document;
-    if (!doc || !doc.body || doc.getElementById(ROOT_ID)) return null;
-    var required = prompt.kind === 'required';
-    // 下のメニュー（タブバー）があれば、その上に出してメニューを隠さない。
-    var avoid = avoidSelector ? doc.querySelector(avoidSelector) : null;
-    var avoidHeight = avoid && avoid.offsetHeight ? avoid.offsetHeight : 0;
+  var BADGE_ID = 'kimito-app-update-badge';
+  var STYLE_ID = 'kimito-app-update-style';
+  var ICON = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ' +
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/>' +
+    '<path d="M9 4h6v3H9z"/><path d="m9 13 2 2 4-4"/></svg>';
+
+  function ensureStyle(doc, colors) {
+    if (doc.getElementById(STYLE_ID) || !doc.head) return;
+    var st = doc.createElement('style');
+    st.id = STYLE_ID;
+    st.textContent = [
+      '#' + BADGE_ID + '{position:relative;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;',
+      'padding:0;border:0;border-radius:999px;background:transparent;color:' + colors.text + ';cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}',
+      // 帯の中では、アイコンの余白のぶん左右を詰めて、アプリ名が切れないようにする（押せる幅は 40×44 のまま）。
+      '#' + BADGE_ID + ':not([data-floating]){width:40px;margin:0 -4px;}',
+      '#' + BADGE_ID + '[data-floating]{position:fixed;z-index:10000;top:calc(8px + env(safe-area-inset-top, 0px));right:12px;',
+      'background:#fff;border:1px solid rgb(0 0 0 / 0.1);box-shadow:0 4px 12px rgb(0 0 0 / 0.12);}',
+      '#' + BADGE_ID + ' .kimito-app-update-dot{position:absolute;top:2px;right:0;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;',
+      'border-radius:999px;background:rgb(220 38 38);color:#fff;font:700 11px/18px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px #fff;}',
+      '#' + ROOT_ID + '[data-kind="optional"]{position:fixed;z-index:10001;right:12px;width:min(288px, calc(100vw - 24px));box-sizing:border-box;',
+      'padding:14px 16px;border-radius:14px;background:#fff;color:' + colors.text + ';border:1px solid rgb(0 0 0 / 0.1);',
+      'box-shadow:0 12px 30px rgb(0 0 0 / 0.18);font-family:system-ui,sans-serif;line-height:1.5;}'
+    ].join('');
+    doc.head.appendChild(st);
+  }
+
+  function button(doc, label, css, onClick) {
+    var b = doc.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.style.cssText = 'flex:1;min-height:44px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;' + css;
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  /** 更新が必須のときだけ。画面を覆い「あとで」を出さない（ルール5）。 */
+  function renderRequired(doc, prompt, onUpdate, colors) {
     var wrap = doc.createElement('div');
     wrap.id = ROOT_ID;
-    wrap.style.cssText = required
-      ? 'position:fixed;inset:0;z-index:10001;display:flex;align-items:center;justify-content:center;padding:16px;background:rgb(0 0 0 / 0.55);'
-      : 'position:fixed;left:0;right:0;bottom:0;z-index:10001;display:flex;justify-content:center;padding:0 12px ' +
-        (avoidHeight ? (avoidHeight + 8) + 'px' : 'calc(12px + env(safe-area-inset-bottom, 0px))') + ';';
+    wrap.setAttribute('data-kind', 'required');
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:10001;display:flex;align-items:center;justify-content:center;padding:16px;background:rgb(0 0 0 / 0.55);';
     var card = doc.createElement('div');
     card.setAttribute('role', 'dialog');
-    if (required) card.setAttribute('aria-modal', 'true');
+    card.setAttribute('aria-modal', 'true');
     card.setAttribute('aria-labelledby', ROOT_ID + '-title');
     card.setAttribute('data-testid', 'app-update-prompt');
     card.style.cssText = 'width:100%;max-width:448px;box-sizing:border-box;padding:16px;border-radius:16px;background:#fff;color:' + colors.text +
@@ -202,38 +229,19 @@
     var title = doc.createElement('p');
     title.id = ROOT_ID + '-title';
     title.style.cssText = 'margin:0;font-size:16px;font-weight:700;color:' + colors.accent + ';';
-    title.textContent = required ? 'アプリの更新が必要です' : '新しい版のアプリがあります';
+    title.textContent = 'アプリの更新が必要です';
     card.appendChild(title);
-    if (prompt.note) {
-      var note = doc.createElement('p');
-      note.style.cssText = 'margin:4px 0 0;font-size:14px;';
-      note.textContent = prompt.note;
-      card.appendChild(note);
-    }
-    if (required) {
-      var must = doc.createElement('p');
-      must.style.cssText = 'margin:4px 0 0;font-size:14px;opacity:.8;';
-      must.textContent = 'この版のままでは使えません。';
-      card.appendChild(must);
-    }
+    [prompt.note, 'この版のままでは使えません。'].forEach(function (line) {
+      if (!line) return;
+      var p = doc.createElement('p');
+      p.style.cssText = 'margin:4px 0 0;font-size:14px;';
+      p.textContent = line;
+      card.appendChild(p);
+    });
     var row = doc.createElement('div');
     row.style.cssText = 'display:flex;gap:8px;margin-top:12px;';
-    var btnBase = 'flex:1;min-height:44px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;';
-    if (!required) {
-      var later = doc.createElement('button');
-      later.type = 'button';
-      later.textContent = 'あとで';
-      later.style.cssText = btnBase + 'background:#fff;color:' + colors.accent + ';border:1px solid rgb(0 0 0 / 0.15);';
-      later.addEventListener('click', function () { onLater(); wrap.remove(); });
-      row.appendChild(later);
-    }
-    var go = doc.createElement('button');
-    go.type = 'button';
-    go.textContent = '更新する';
-    go.style.cssText = btnBase + 'border:0;color:#fff;background:' + colors.accent + ';';
-    go.addEventListener('click', function () {
-      go.disabled = true;
-      Promise.resolve().then(onUpdate).catch(function () { /* 開けなくても案内は残す */ }).then(function () { go.disabled = false; });
+    var go = button(doc, '更新する', 'border:0;color:#fff;background:' + colors.accent + ';', function () {
+      Promise.resolve().then(onUpdate).catch(function () { /* 開けなくても画面は残す */ });
     });
     row.appendChild(go);
     card.appendChild(row);
@@ -243,7 +251,96 @@
   }
 
   /**
-   * opts: { app, iosAppId, androidPackage, configUrl, storeVersionUrl, currentVersion?, platform?, colors?, avoidSelector?, androidStoreUrl? }
+   * ふだんの更新（2026-12-25 りんく、全アプリ共通）: 画面右上のアイコンに赤いバッジを付け、
+   * 押すと「(アプリ名)のバージョンアップしてください」が出る。見本はココナラの右上の「やることリスト」。
+   * 勝手に開く下のカードはやめた。バッジは opts.badgeHost（ヘッダー）の中、無ければ右上に浮かせる。
+   */
+  function renderBadge(doc, prompt, onUpdate, onLater, colors, opts) {
+    ensureStyle(doc, colors);
+    var badge = doc.createElement('button');
+    badge.type = 'button';
+    badge.id = BADGE_ID;
+    badge.setAttribute('data-testid', 'app-update-badge');
+    badge.setAttribute('aria-label', 'やること 1件');
+    badge.setAttribute('aria-expanded', 'false');
+    badge.setAttribute('aria-controls', ROOT_ID);
+    badge.innerHTML = ICON + '<span class="kimito-app-update-dot">1</span>';
+
+    var panel = doc.createElement('div');
+    panel.id = ROOT_ID;
+    panel.hidden = true;
+    panel.setAttribute('data-kind', 'optional');
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-labelledby', ROOT_ID + '-title');
+    panel.setAttribute('data-testid', 'app-update-prompt');
+    var label = doc.createElement('p');
+    label.style.cssText = 'margin:0;font-size:12px;opacity:.7;';
+    label.textContent = 'やること';
+    panel.appendChild(label);
+    var title = doc.createElement('p');
+    title.id = ROOT_ID + '-title';
+    title.style.cssText = 'margin:2px 0 0;font-size:15px;font-weight:700;color:' + colors.accent + ';';
+    title.textContent = (opts.appName || 'アプリ') + 'のバージョンアップしてください';
+    panel.appendChild(title);
+    if (prompt.note) {
+      var note = doc.createElement('p');
+      note.style.cssText = 'margin:4px 0 0;font-size:14px;';
+      note.textContent = prompt.note;
+      panel.appendChild(note);
+    }
+    var row = doc.createElement('div');
+    row.style.cssText = 'display:flex;gap:8px;margin-top:12px;';
+    var close = function () {
+      panel.hidden = true;
+      badge.setAttribute('aria-expanded', 'false');
+    };
+    row.appendChild(button(doc, 'あとで', 'background:#fff;color:' + colors.accent + ';border:1px solid rgb(0 0 0 / 0.15);', function () {
+      onLater();
+      badge.remove();
+      panel.remove();
+    }));
+    var go = button(doc, '更新する', 'border:0;color:#fff;background:' + colors.accent + ';', function () {
+      go.disabled = true;
+      Promise.resolve().then(onUpdate).catch(function () { /* 開けなくても案内は残す */ }).then(function () { go.disabled = false; });
+    });
+    row.appendChild(go);
+    panel.appendChild(row);
+
+    badge.addEventListener('click', function () {
+      if (!panel.hidden) { close(); return; }
+      var r = badge.getBoundingClientRect();
+      panel.style.top = Math.round(r.bottom + 6) + 'px';
+      panel.hidden = false;
+      badge.setAttribute('aria-expanded', 'true');
+    });
+    doc.addEventListener('pointerdown', function (e) {
+      if (panel.hidden || panel.contains(e.target) || badge.contains(e.target)) return;
+      close();
+    });
+
+    var host = opts.badgeHost ? doc.querySelector(opts.badgeHost) : null;
+    if (host) {
+      var before = opts.badgeBefore ? host.querySelector(opts.badgeBefore) : null;
+      host.insertBefore(badge, before && before.parentNode === host ? before : null);
+    } else {
+      badge.setAttribute('data-floating', '');
+      doc.body.appendChild(badge);
+    }
+    doc.body.appendChild(panel);
+    return badge;
+  }
+
+  function render(prompt, onUpdate, onLater, colors, opts) {
+    var doc = root.document;
+    if (!doc || !doc.body || doc.getElementById(ROOT_ID)) return null;
+    return prompt.kind === 'required'
+      ? renderRequired(doc, prompt, onUpdate, colors)
+      : renderBadge(doc, prompt, onUpdate, onLater, colors, opts || {});
+  }
+
+  /**
+   * opts: { app, appName, iosAppId, androidPackage, configUrl, storeVersionUrl, currentVersion?, platform?, colors?,
+   *         badgeHost?（バッジを入れるヘッダー）, badgeBefore?（その中でこの要素の前に入れる）, androidStoreUrl? }
  * config.legacyMaxVersion は文字列か { ios, android }（OS ごとに違うとき）。
    * 失敗は全部飲み込む（null を返す）。
    */
@@ -271,16 +368,17 @@
       })
       .then(function (prompt) {
         if (!prompt) return null;
-        if (prompt.kind !== 'required') {
-          try {
-            if (root.sessionStorage.getItem(SHOWN_KEY) === prompt.dismissKey) return null;
-            root.sessionStorage.setItem(SHOWN_KEY, prompt.dismissKey);
-          } catch (e) { /* 覚えられなくても出すだけ */ }
-        }
+        var tries = 0;
         var show = function () {
+          // ヘッダーは app.js が描く。まだ無ければ少し待つ（最後は右上に浮かせる）。
+          var doc = root.document;
+          if (prompt.kind !== 'required' && opts.badgeHost && !doc.querySelector(opts.badgeHost) && tries++ < 10) {
+            setTimeout(show, 200);
+            return;
+          }
           render(prompt, function () {
             return p ? startUpdate(platform, p, opts) : openStoreWithoutPlugin(platform, opts);
-          }, function () { writeDismissed(prompt.dismissKey); }, colors, opts.avoidSelector);
+          }, function () { writeDismissed(prompt.dismissKey); }, colors, opts);
         };
         if (root.document.body) show();
         else root.document.addEventListener('DOMContentLoaded', show);
