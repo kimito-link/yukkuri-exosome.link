@@ -46,3 +46,15 @@ test('app-update.js が kimito.link の窓口で App Store の公開版を見る
   assert.match(js, /https:\/\/kimito\.link\/api\/app-version\/store\/\?app=exosome/);
   assert.match(js, /market:\/\/details\?id=com\.kimito\.link\.yukkuriexosome/);
 });
+
+test('ふだんの案内は右上のアイコン＋赤いバッジ（2026-12-25 りんく、全アプリ共通の形）', () => {
+  const src = readFileSync(new URL('../src/js/app-store-update.js', import.meta.url), 'utf8');
+  assert.match(src, /'のバージョンアップしてください'/);
+  assert.equal(typeof U.renderBadge, 'function');
+  const js = readFileSync(new URL('../src/js/app-update.js', import.meta.url), 'utf8');
+  assert.match(js, /badge: \{ host: '\.app-brand', before: '\.app-brand__account', appName: 'ゆっくりエクソソーム' \}/);
+});
+
+test('「何が良くなったか」の一言に打ち間違いの括弧を残さない', () => {
+  for (const r of conf.releases) assert.doesNotMatch(r.note, /（。|\(。/);
+});
