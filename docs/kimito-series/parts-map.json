@@ -1,0 +1,311 @@
+{
+  "_README": [
+    "kimito.link シリーズ全アプリの「部品の地図」。同じ役目の部品が、どのリポのどこにあるかを1か所に書く。",
+    "人も AI も、部品を直す前にここを見る。正本（canonical）を直し、写し（copies）は自動同期か、地図の手順で揃える。",
+    "status の意味: synced = 決まりと計算（copies）を正本から自動同期で配っている / hand-copy = 手で写していて、ずれうる / separate = アプリごとに別々に作っている / none = まだ無い。shells は各技術で持つ画面（同期しない。正本の値を受け取って並べるだけにする）",
+    "plan は統一の予定（2026-12-24 りんく「機能ごとに統一」）。owner は今その機能を直しているスレッド。そこが終わるまで、ここから二重に直さない。",
+    "パスは各リポのルートからの相対パス。このリポ（kimitolink-linktree）のパスは shared/kimito-hub/parts-map.test.ts が実在を見張る。"
+  ],
+  "repos": {
+    "kimitolink-linktree": {
+      "name": "kimito.link（本家）",
+      "tech": "Next.js + Capacitor"
+    },
+    "surechigai-romi.link": {
+      "name": "すれ違ひ通信",
+      "tech": "Expo（Web も Expo Router）"
+    },
+    "doin-challenge.com": {
+      "name": "動員ちゃれんじ",
+      "tech": "Expo（Web も Expo Router）"
+    },
+    "yukkuri-exosome.link": {
+      "name": "ゆっくりエクソソーム",
+      "tech": "静的 HTML + 素の JS + Capacitor"
+    },
+    "kimito-link-voice.com": {
+      "name": "Kimito Link Voice",
+      "tech": "Express + 素の JS + Capacitor"
+    },
+    "web-ios-android": {
+      "name": "キット（金型）",
+      "tech": "templates/ を AI が手で写す"
+    }
+  },
+  "features": [
+    {
+      "id": "sibling-catalog",
+      "role": "姉妹サービスの一覧（名前・ひとこと・URL・ストアの住所）",
+      "status": "hand-copy",
+      "canonical": {
+        "repo": "kimitolink-linktree",
+        "paths": [
+          "app.config.json",
+          "shared/kimito-hub/kimito-sibling-apps-list.ts",
+          "shared/kimito-hub/kimito-sibling-apps.js"
+        ]
+      },
+      "copies": {
+        "kimitolink-linktree": [
+          "shared/kimito-hub/kimito-passport.js",
+          "lib/hub/hub-cors.ts",
+          "app/(auth)/layout.tsx"
+        ],
+        "surechigai-romi.link": [
+          "apps/web/lib/auth-brand.config.ts",
+          "store-assets/team-apps.json"
+        ],
+        "doin-challenge.com": [
+          "lib/sibling-services.ts",
+          "store-assets/team-apps.json"
+        ],
+        "yukkuri-exosome.link": [
+          "src/js/kimito-passport.js"
+        ],
+        "kimito-link-voice.com": [
+          "js/modules/kimito-passport.js",
+          "lp/index.html"
+        ]
+      },
+      "plan": "名簿の正本は kimito-sibling-apps-list.ts / .js（2026-12-24、姉妹へ自動同期）。残りの手写し（動員 lib/sibling-services.ts・すれ違ひ auth-brand.config.ts・team-apps.json・パスポートの SIBLINGS）をこの名簿に寄せる。",
+      "owner": null
+    },
+    {
+      "id": "in-app-browser-notice",
+      "role": "X・LINE などの中のブラウザで開いた人に、ふだんのブラウザで開き直す案内",
+      "status": "synced",
+      "canonical": {
+        "repo": "kimitolink-linktree",
+        "paths": [
+          "shared/kimito-hub/in-app-browser.ts",
+          "shared/kimito-hub/in-app-browser-notice.js"
+        ]
+      },
+      "copies": {
+        "surechigai-romi.link": [
+          "lib/in-app-browser.ts"
+        ],
+        "doin-challenge.com": [
+          "lib/in-app-browser.ts"
+        ],
+        "yukkuri-exosome.link": [
+          "src/js/in-app-browser-notice.js"
+        ],
+        "kimito-link-voice.com": [
+          "js/modules/in-app-browser-notice.js"
+        ]
+      },
+      "plan": "済み（2026-12-24）。判定は正本から全リポへ自動同期。画面（shells）は各技術で持つ。",
+      "owner": null,
+      "shells": {
+        "kimitolink-linktree": [
+          "lib/util/in-app-browser.ts",
+          "components/InAppBrowserNotice.tsx"
+        ],
+        "surechigai-romi.link": [
+          "components/auth/in-app-browser-notice.tsx",
+          "apps/web/components/AuthPageShell.tsx"
+        ],
+        "doin-challenge.com": [
+          "components/auth/in-app-browser-notice.tsx"
+        ]
+      }
+    },
+    {
+      "id": "app-update-prompt",
+      "role": "古い版のアプリの人に、ストアでの更新を案内する（りんくの共通ルール 12-22）",
+      "status": "separate",
+      "canonical": {
+        "repo": "web-ios-android",
+        "paths": [
+          "templates/app-update/update-core.mjs"
+        ]
+      },
+      "copies": {
+        "kimitolink-linktree": [
+          "lib/native/app-update.ts",
+          "components/AppUpdatePrompt.tsx",
+          "config/app-update.json",
+          "app/api/app-version/store/route.ts"
+        ],
+        "surechigai-romi.link": [
+          "lib/notifications/native-store-update.ts",
+          "modules/play-in-app-update/"
+        ],
+        "doin-challenge.com": [
+          "lib/app-update/store-update.ts",
+          "components/providers/store-update-prompt.tsx",
+          "public/app-update.json"
+        ],
+        "yukkuri-exosome.link": [
+          "src/js/app-store-update.js",
+          "src/js/app-update.js",
+          "src/app-update.json"
+        ],
+        "kimito-link-voice.com": [
+          "js/modules/app-update/update-core.mjs",
+          "js/modules/app-update/voice-update.mjs"
+        ]
+      },
+      "plan": "版の比べ方・「あとで」の覚え方・ストア公開の確かめ方を1つの中身（update-core）にし、画面だけ各技術で持つ。",
+      "owner": "古い版の人にアプリ更新を案内する"
+    },
+    {
+      "id": "person-display",
+      "role": "人の札（アイコン・名前・@ID・フォロワー数、押すと kimito.link のプロフィールへ）",
+      "status": "hand-copy",
+      "canonical": {
+        "repo": "web-ios-android",
+        "paths": [
+          "templates/person-chip/person-link.mjs"
+        ]
+      },
+      "copies": {
+        "kimitolink-linktree": [
+          "components/XPersonChip.tsx",
+          "lib/x/x-profile-link.ts",
+          "scripts/app/check-person-display.mjs"
+        ],
+        "surechigai-romi.link": [
+          "lib/x/person-link.ts",
+          "components/molecules/person-identity.tsx",
+          "scripts/check-person-display.mjs"
+        ],
+        "doin-challenge.com": [
+          "components/molecules/followers-chip.tsx",
+          "components/organisms/participant-face-wall.tsx"
+        ],
+        "yukkuri-exosome.link": [
+          "src/js/person-link.js",
+          "scripts/check-person-display.mjs"
+        ],
+        "kimito-link-voice.com": [
+          "js/modules/person-link.js",
+          "scripts/check-person-display.mjs"
+        ]
+      },
+      "plan": "行き先と表示の決まり（person-link）を1つの中身にして自動同期し、札の見た目だけ各技術で持つ。",
+      "owner": "ランキングの自分の重複表示を直す"
+    },
+    {
+      "id": "followers",
+      "role": "共通アカウントに残っている X のフォロワー数の読み方（X を読み直さない）",
+      "status": "synced",
+      "canonical": {
+        "repo": "kimitolink-linktree",
+        "paths": [
+          "shared/kimito-hub/kimito-followers.ts"
+        ]
+      },
+      "copies": {
+        "surechigai-romi.link": [
+          "lib/kimito-followers.ts"
+        ],
+        "doin-challenge.com": [
+          "lib/kimito-followers.ts"
+        ],
+        "yukkuri-exosome.link": [
+          "src/js/kimito-passport.js"
+        ],
+        "kimito-link-voice.com": [
+          "js/modules/kimito-passport.js"
+        ]
+      },
+      "plan": "済み。",
+      "owner": null
+    },
+    {
+      "id": "kimito-entry",
+      "role": "本家 kimito.link への入口（マイページへのリンク・入口カード・あなたのページ）",
+      "status": "synced",
+      "canonical": {
+        "repo": "kimitolink-linktree",
+        "paths": [
+          "shared/kimito-hub/kimito-dashboard-link.tsx",
+          "shared/kimito-hub/kimito-dashboard-link.js",
+          "shared/kimito-hub/kimito-home-card.js",
+          "shared/kimito-hub/kimito-passport.js"
+        ]
+      },
+      "copies": {
+        "surechigai-romi.link": [
+          "components/auth/kimito-dashboard-link.tsx"
+        ],
+        "doin-challenge.com": [
+          "components/auth/kimito-dashboard-link.tsx"
+        ],
+        "yukkuri-exosome.link": [
+          "src/js/kimito-dashboard-link.js",
+          "src/js/kimito-home-card.js",
+          "src/js/kimito-passport.js"
+        ],
+        "kimito-link-voice.com": [
+          "js/modules/kimito-dashboard-link.js",
+          "js/modules/kimito-home-card.js",
+          "js/modules/kimito-passport.js"
+        ]
+      },
+      "plan": "済み。",
+      "owner": null
+    },
+    {
+      "id": "app-invite",
+      "role": "Web の人をアプリへ誘うかどうかと行き先（ログイン後のスマホ Web に1回・30日あける）",
+      "status": "synced",
+      "canonical": {
+        "repo": "kimitolink-linktree",
+        "paths": [
+          "shared/kimito-hub/kimito-app-invite.ts",
+          "shared/kimito-hub/kimito-app-invite.js"
+        ]
+      },
+      "copies": {
+        "doin-challenge.com": [
+          "lib/kimito-app-invite.ts"
+        ],
+        "kimito-link-voice.com": [
+          "js/modules/kimito-app-invite.js"
+        ]
+      },
+      "shells": {
+        "kimitolink-linktree": [
+          "components/AppInvite.tsx"
+        ],
+        "doin-challenge.com": [
+          "components/molecules/app-invite-sheet.tsx"
+        ],
+        "kimito-link-voice.com": [
+          "app/index.html",
+          "schedule/index.html"
+        ]
+      },
+      "plan": "済み（2026-12-25）。決まりは正本から動員（.ts）・Voice（.js、画面つき）へ自動同期。すれ違ひ・エクソソームはアプリだけの利点が今は無いので配らない（利点ができたら sync-targets に足す）。",
+      "owner": null
+    },
+    {
+      "id": "x-login",
+      "role": "X でログイン（Clerk）と、アプリ⇔Web のログインのつながり",
+      "status": "separate",
+      "canonical": {
+        "repo": "web-ios-android",
+        "paths": [
+          "templates/web/auth-mode/"
+        ]
+      },
+      "copies": {
+        "kimitolink-linktree": [
+          "components/AuthPageShell.tsx"
+        ],
+        "surechigai-romi.link": [
+          "components/auth/auth-page-shell.tsx",
+          "lib/auth/native-redirect.ts"
+        ],
+        "doin-challenge.com": [
+          "components/auth/auth-page-shell.tsx"
+        ]
+      },
+      "plan": "今回は触らない。ログインの正本は CLAUDE.md の CLERK_X_LOGIN_PLAYBOOK。各アプリの直しが落ち着いてから考える。",
+      "owner": "アプリと Web のログインのつながり点検"
+    }
+  ]
+}

@@ -68,7 +68,7 @@
             tagline: '歩いた足あとが消えずに残る。すれ違った推しやクリエイターと出会い、思い出の場所をたどれる。',
             appUrl: 'https://surechigai.kimito.link/',
             iconUrl: 'https://surechigai.kimito.link/pwa-icon-512.png',
-            iosAppStoreUrl: '',
+            iosAppStoreUrl: 'https://apps.apple.com/jp/app/id6796909175',
             playStoreUrl: 'https://play.google.com/store/apps/details?id=com.kimito.link.surechigai'
         },
         {
@@ -96,7 +96,7 @@
             appUrl: 'https://voice.kimito.link/',
             iconUrl: 'https://voice.kimito.link/images/pwa/icon-512.png',
             iosAppStoreUrl: 'https://apps.apple.com/jp/app/kimito-link-voice/id6809058070',
-            playStoreUrl: ''
+            playStoreUrl: 'https://play.google.com/store/apps/details?id=com.kimito.link.voice'
         }
     ];
 

@@ -1,0 +1,40 @@
+{
+  "reviewedSha": "e7d771692ca765def016bbf59b0bcde642da47bf",
+  "base": "b81f1c26de328e0b4ac95325364fdc168438a31d",
+  "at": "2026-12-25T04:33:02+00:00",
+  "fixedBy": "claude",
+  "what": "本家 kimito.link の shared/kimito-hub の正本（kimito-passport.js・in-app-browser-notice.js・parts-map.json）をこのリポへ自動同期した差分",
+  "why": "シリーズ共通の部品を1つの正本から配り、手写しのずれをなくす",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".cross-review/sync-3a323f5a.json",
+    ".cross-review/sync-ccaf85c0.json",
+    "docs/kimito-series/parts-map.json",
+    "src/js/in-app-browser-notice.js",
+    "src/js/kimito-passport.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 2h46m)"
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 5,
+      "log": "20261225-132744-review-codex.log",
+      "status": "unavailable",
+      "reason": "rc=1 arted\"} {\"type\":\"error\",\"message\":\"Your workspace is out of credits. Add credits to continue.\"} {\"type\":\"turn.failed\",\"error\":{\"message\":\"Your workspace is out of credits. Add credits to continue.\"}}"
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 316,
+      "log": "20261225-132744-review-grok.log",
+      "status": "ran",
+      "findings": []
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

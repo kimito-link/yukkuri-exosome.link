@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "ccaf85c028e687ba8ebb41b09c821dd50b9bdf01",
+  "base": "30f22154b5f0fd7232136999c7019013a6311999",
+  "at": "2026-12-25T02:39:17+00:00",
+  "fixedBy": "claude",
+  "what": "部品の地図 app-invite を synced に、sync-targets の衝突解消",
+  "why": "姉妹へ配る宛先と地図を一致させるため",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "本家 kimito-link/kimitolink-linktree の .cross-review/20261225-ccaf85c0.json の写し。同じ中身を shared/kimito-hub/ から同期したため、本家でのレビューをこのリポのパスに読み替えて載せた（scripts/hub/sync-evidence.mjs）。",
+  "files": [
+    "docs/kimito-series/parts-map.json"
+  ],
+  "source": {
+    "repo": "kimito-link/kimitolink-linktree",
+    "record": ".cross-review/20261225-ccaf85c0.json",
+    "syncedAt": "8c059a72523f5d26da1bb2b4f029f66696a3b138"
+  }
+}
