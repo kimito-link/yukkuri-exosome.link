@@ -1,0 +1,74 @@
+{
+  "reviewedSha": "453d6686dcb363116a4e2a9cbdcefef41e369d7f",
+  "base": "79bb1cdb",
+  "at": "2026-12-26T14:47:36+00:00",
+  "fixedBy": "cursor",
+  "what": "シリーズの仲間をさがすで kimito.link の公開検索受け口 /api/public-page/search を使って部分一致とフォロワー数に対応し、grok レビュー指摘5件を反映",
+  "why": "動員・すれ違ひ通信・君斗りんくボイスと同じ無料の出どころ（kimito.link 公開登録者）で部分一致検索を連動させるため",
+  "focus": "有料 X Search や Clerk 秘密鍵を使っていないか、レース・エラー表示・URL検証・履歴保存(followersCount)・404フォールバック・アプリ内挙動",
+  "files": [
+    "functions/api/kimito-public-person.js",
+    "src/css/people-search.css",
+    "src/js/me.js",
+    "src/js/people-search.js",
+    "src/js/x-account-search-history.js",
+    "src/people/index.html",
+    "test/people-search.test.mjs"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 592,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/js/people-search.js",
+          "line": 241,
+          "reason": "未配備の /api/public-page/search は CORS 見出しの無い HTML 404 を返すため fetch が reject し、完全一致フォールバックに入らない。",
+          "handled": "直した: searchRemote が not_found でも error でも、完全一致 @ID なら ../api/kimito-public-person へフォールバックするよう修正した"
+        },
+        {
+          "severity": "中",
+          "file": "src/js/people-search.js",
+          "line": 68,
+          "reason": "初期 fetchProfiles（フォロワー数なし）の結果が known の followersCount を null で覆い、保存済みのフォロワー数が消える。",
+          "handled": "直した: 起動時に localStorage の最近見た人を known へ先に引き継ぎ、フォロワー数なしの応答で上書きしないよう修正した"
+        },
+        {
+          "severity": "中",
+          "file": "src/js/x-account-search-history.js",
+          "line": 63,
+          "reason": "rememberRecentPerson が同じ @ID をフォロワー数なしで覚え直すと、以前保存した整数が null で上書きされる。",
+          "handled": "直した: 既存レコードにフォロワー数があり新しい値が null のときは既存の値を引き継ぐよう修正した（テスト追加）"
+        },
+        {
+          "severity": "中",
+          "file": "src/js/people-search.js",
+          "line": 359,
+          "reason": "初期 fetchProfiles 完了後に検索結果が表示中だと、非公開・退会と分かった人が候補に残り履歴へ戻り得る。",
+          "handled": "直した: applyCheck が除外した人（gone）を返し、入力中に gone があれば update() で候補を描き直すよう修正した"
+        },
+        {
+          "severity": "低",
+          "file": "src/js/people-search.js",
+          "line": 331,
+          "reason": "フォールバックの fetchProfiles が失敗しても空結果として resolve し「見つかりませんでした」になる。",
+          "handled": "直した: fetchProfiles が ok: true/false を返すようにし、失敗時は失敗案内を出すよう修正した"
+        }
+      ]
+    },
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity 週間枠切れ（2026-12-29 18:31 JST 回復予定のため未実行）"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "Codex クレジット切れのため未実行"
+    }
+  ],
+  "note": "grok レビューの指摘5件をすべて修正し、node --test 8件と幅 390 / 1280 の Playwright 実地確認を通した。"
+}
