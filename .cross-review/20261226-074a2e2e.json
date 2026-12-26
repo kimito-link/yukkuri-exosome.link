@@ -1,0 +1,44 @@
+{
+  "reviewedSha": "074a2e2e01d125af9438181498485edfff97c577",
+  "base": "e4d4903f8e5f2cdbbf9263663f9fae586e481e16",
+  "at": "2026-12-26T22:32:00+00:00",
+  "fixedBy": "Grok",
+  "what": "デザイン仕様のトークン追加と、ユーザー画面の余白・文字・タップ・コントラストの不整合直し",
+  "why": "曖昧な形容詞ではなく、公式デザインシステムの設計ルールで画面を揃える依頼",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    "src/css/app.css",
+    "src/css/boost.css",
+    "src/css/check.css",
+    "src/css/garden.css",
+    "src/css/lp-clinic.css",
+    "src/css/lp.css",
+    "src/css/onboarding.css",
+    "src/css/present.css",
+    "src/css/selfcare.css",
+    "src/css/style.css",
+    "src/css/today.css",
+    "src/me/index.html",
+    "test/design-system.test.mjs",
+    "test/home-first-view.test.mjs"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この作業環境に Antigravity / neon の呼び出し口が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この作業環境に Codex の呼び出し口が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "直した AI (Grok) と同じ系統なので頼まない"
+    }
+  ],
+  "note": "決まり7。使えたレビュー役が無い（neon と Codex はこの環境に無く、Grok は直した AI と同系統）。代わりに差分を読んだ。下タブの構成、アプリ表示のストアバッジと LINE の隠し、写真の端末内保存、メモ画面の文言は変えていない。開いている #88 の対象ファイル（boost/index.html、boost.js、today.js、lp/index.html）は触っていない。lp-clinic.css は CRLF のまま。メディアクエリは iOS 15 向けに min-width / max-width を維持した。",
+  "handled": []
+}
