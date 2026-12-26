@@ -265,18 +265,19 @@
      */
     function fetchProfiles(usernames) {
         var names = usernames.map(key).filter(function (u, i, arr) { return u && arr.indexOf(u) === i; });
-        if (!names.length) return Promise.resolve({ people: {}, checked: [], open: [] });
+        if (!names.length) return Promise.resolve({ ok: true, people: {}, checked: [], open: [] });
         return fetch(PROFILE_URL + '?u=' + names.map(encodeURIComponent).join(','), { credentials: 'omit' })
             .then(function (res) { return res.ok ? res.json() : null; })
             .then(function (body) {
-                if (!body) return { people: {}, checked: [], open: [] };
+                if (!body) return { ok: false, people: {}, checked: [], open: [] };
                 return {
+                    ok: true,
                     people: body.people && typeof body.people === 'object' ? body.people : {},
                     checked: Array.isArray(body.checked) ? body.checked : [],
                     open: Array.isArray(body.open) ? body.open : []
                 };
             })
-            .catch(function () { return { people: {}, checked: [], open: [] }; });
+            .catch(function () { return { ok: false, people: {}, checked: [], open: [] }; });
     }
 
     function applyCheck(result) {
@@ -294,6 +295,7 @@
             if (!isOpen) gone.push(k);
         });
         if (gone.length) H.forgetRecentPeople(gone);
+        return gone;
     }
 
     function update() {
@@ -313,16 +315,16 @@
                 renderCandidates(q, merged, 'done');
                 return;
             }
-            if (res.status === 'not_found') {
-                var exact = PL.normalizeXUsername(q);
-                var exactKey = exact ? key(exact) : '';
-                var needExact = !!exact && exact.length >= 2 && pageState[exactKey] !== false && !local.some(function (p) { return key(p.username) === exactKey; });
-                if (!needExact) {
-                    renderCandidates(q, localCandidates(q), 'done');
-                    return;
-                }
+            var exact = PL.normalizeXUsername(q);
+            var exactKey = exact ? key(exact) : '';
+            var canExactFallback = !!exact && exact.length >= 2 && pageState[exactKey] !== false && !local.some(function (p) { return key(p.username) === exactKey; });
+            if (canExactFallback) {
                 fetchProfiles([exact]).then(function (result) {
                     if (my !== seq) return;
+                    if (!result.ok) {
+                        renderCandidates(q, localCandidates(q), 'error');
+                        return;
+                    }
                     applyCheck(result);
                     var list = localCandidates(q);
                     var p = result.people[exactKey];
@@ -332,7 +334,7 @@
                 });
                 return;
             }
-            renderCandidates(q, localCandidates(q), 'error');
+            renderCandidates(q, localCandidates(q), res.status === 'not_found' ? 'done' : 'error');
         });
     }
 
@@ -351,12 +353,17 @@
         }
     });
 
-    // 最初は打つ前の「最近の検索」。最近見た人とシリーズの3人の公開ページの有無と、写真・表示名を先に読む。
+    // 最初は打つ前の「最近の検索」。保存済みのフォロワー数を known へ先に引き継ぎ、公開ページの有無と写真・表示名を読む。
+    H.loadRecentPeople().forEach(rememberKnown);
     renderRecents();
     var initial = H.loadRecentPeople().map(function (p) { return p.username; }).concat(SERIES_PEOPLE.map(function (p) { return p.username; }));
     fetchProfiles(initial).then(function (result) {
-        applyCheck(result);
-        if (!normalizeQuery(input.value)) renderRecents();
+        var gone = applyCheck(result);
+        if (!normalizeQuery(input.value)) {
+            renderRecents();
+        } else if (gone.length) {
+            update();
+        }
     });
 })();
 

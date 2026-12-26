@@ -110,3 +110,11 @@ test('部分一致検索: kimito.link の公開検索受け口を使い、フォ
   assert.doesNotMatch(js, /CLERK_SECRET_KEY|sk_live_|sk_test_/);
 });
 
+
+test('同じ人をフォロワー数なしで覚え直しても、保存済みのフォロワー数は消さない', () => {
+  globalThis.localStorage = fakeStorage();
+  H.rememberRecentPerson({ username: 'streamerfunch', name: '君斗りんく', followersCount: 1234 });
+  H.rememberRecentPerson({ username: 'streamerfunch', name: '君斗りんく', followersCount: null });
+  assert.equal(H.loadRecentPeople()[0]?.followersCount, 1234);
+});
+

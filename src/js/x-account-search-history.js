@@ -60,7 +60,12 @@
         if (!next) return loadRecentPeople();
         next.seenAt = Date.now();
         var key = next.username.toLowerCase();
-        var merged = [next].concat(loadRecentPeople().filter(function (p) { return p.username.toLowerCase() !== key; })).slice(0, MAX_PEOPLE);
+        var existing = loadRecentPeople();
+        var prev = existing.filter(function (p) { return p.username.toLowerCase() === key; })[0];
+        if (next.followersCount === null && prev && prev.followersCount !== null) {
+            next.followersCount = prev.followersCount;
+        }
+        var merged = [next].concat(existing.filter(function (p) { return p.username.toLowerCase() !== key; })).slice(0, MAX_PEOPLE);
         writeList(PEOPLE_KEY, merged);
         return merged;
     }
