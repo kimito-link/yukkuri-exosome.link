@@ -90,3 +90,23 @@ test('用語集の検索は残っている', () => {
   assert.match(g, /id="glossary-search"/);
   assert.match(gj, /currentSearch = e\.target\.value/);
 });
+
+test('最近見た人のフォロワー数は 0 以上の整数だけ覚え、それ以外は null にする', () => {
+  globalThis.localStorage = fakeStorage();
+  H.rememberRecentPerson({ username: 'streamerfunch', name: '君斗りんく', followersCount: 1234.9 });
+  H.rememberRecentPerson({ username: 'yukkurikonta', name: 'こん太', followersCount: -5 });
+  H.rememberRecentPerson({ username: 'tanunee_yukkuri', name: 'たぬ姉' });
+  const list = H.loadRecentPeople();
+  assert.equal(list.find((p) => p.username === 'streamerfunch')?.followersCount, 1234);
+  assert.equal(list.find((p) => p.username === 'yukkurikonta')?.followersCount, null);
+  assert.equal(list.find((p) => p.username === 'tanunee_yukkuri')?.followersCount, null);
+});
+
+test('部分一致検索: kimito.link の公開検索受け口を使い、フォロワー数と失敗案内を出し、Clerk の鍵は置かない', () => {
+  const js = fs.readFileSync(new URL('../src/js/people-search.js', import.meta.url), 'utf8');
+  assert.match(js, /https:\/\/kimito\.link\/api\/public-page\/search/);
+  assert.match(js, /formatFollowers\(cleanFollowersCount\(p\.followersCount\)\)/);
+  assert.match(js, /候補を読み込めませんでした/);
+  assert.doesNotMatch(js, /CLERK_SECRET_KEY|sk_live_|sk_test_/);
+});
+

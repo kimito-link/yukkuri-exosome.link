@@ -27,6 +27,10 @@
         return /^[A-Za-z0-9_]{1,15}$/.test(s) ? s : '';
     }
 
+    function cleanFollowersCount(raw) {
+        return typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 ? Math.floor(raw) : null;
+    }
+
     function asPerson(raw) {
         if (!raw || typeof raw !== 'object') return null;
         var username = cleanUsername(raw.username);
@@ -35,6 +39,7 @@
             username: username,
             name: typeof raw.name === 'string' && raw.name.trim() ? raw.name : username,
             profileImage: typeof raw.profileImage === 'string' ? raw.profileImage : '',
+            followersCount: cleanFollowersCount(raw.followersCount),
             seenAt: typeof raw.seenAt === 'number' ? raw.seenAt : 0
         };
     }
@@ -95,3 +100,4 @@
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     if (typeof window !== 'undefined') window.YEAccountSearchHistory = api;
 })();
+
