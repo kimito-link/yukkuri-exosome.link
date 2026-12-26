@@ -112,7 +112,7 @@ body.app-mode {
     color: #0f172a;
 }
 /* 範囲の書き方を読めない古い端末（iOS 16.3 以前）では、この決まりごと読み飛ばされて札が出ないだけ（崩れない）。 */
-@media (min-width: 640px) {
+@media (min-width: 640px) { /* slop-ok: iOS 15 対象で Safari 16.4 未満は範囲の書き方を読めないため */
     .app-brand__followers:not([hidden]) { display: inline-flex; }
 }
 

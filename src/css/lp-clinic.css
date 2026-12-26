@@ -110,10 +110,10 @@
 .lp-fv__note { margin-top: 8px; font-size: .74rem; }
 @keyframes lp-fv-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes lp-fv-pass { 0%, 100% { transform: none; } 50% { transform: translateX(6px) scale(1.12); } }
-@media (max-width: 760px) {
+@media (max-width: 760px) { /* slop-ok: iOS 15 対象で Safari 16.4 未満は範囲の書き方を読めないため */
   .lp-fv__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 }
-@media (max-width: 640px) {
+@media (max-width: 640px) { /* slop-ok: iOS 15 対象で Safari 16.4 未満は範囲の書き方を読めないため */
   .lp-clinic-page .lp-hero { padding-top: 20px; }
   .lp-clinic-page .lp-fv { padding: 0 14px; }
   .lp-fv__sub { margin-bottom: 14px; font-size: .84rem; }

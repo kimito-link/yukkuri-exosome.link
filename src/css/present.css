@@ -684,7 +684,7 @@
     gap: 12px;
 }
 
-@media (min-width: 640px) {
+@media (min-width: 640px) { /* slop-ok: iOS 15 対象で Safari 16.4 未満は範囲の書き方を読めないため */
     .plan-compare__grid {
         grid-template-columns: 1fr 1fr;
     }
