@@ -16,6 +16,8 @@
  *   Android（TWA＝Chrome そのものなので問題ない）は今までどおり。
  * ★ticket と state の値は画面にもログにも出さない。
  * ★部品（Proxy）を Promise の解決値にしない（then が「ネイティブ呼び出し」に化けて await が終わらない）。
+ * ★シートを閉じた（cancelled / closed）ときも、失敗したときも、案内を出して行き止まりにしない（2026-12-26）。
+ *   X のアプリに横取りされるとシートに Clerk の生の JSON が出て、✕ で閉じるしかなく、閉じた後に何も出なかった。
  */
 (function () {
   'use strict';
@@ -72,6 +74,21 @@
 
   // ★Google も同じシートで kimito.link のログイン画面ごと開く（auto=x なし＝そこで選べる。2026-12-25、本家 #711 と同じ）。
   var GOOGLE_BUTTON_SELECTOR = '.cl-socialButtonsBlockButton__google, .cl-socialButtonsIconButton__google';
+  var APPLE_BUTTON_SELECTOR = [
+    '.cl-socialButtonsBlockButton__apple',
+    '.cl-socialButtonsIconButton__apple',
+    "button[data-provider='apple']"
+  ].join(', ');
+  var METHOD_SELECTOR = { x: X_BUTTON_SELECTOR, google: GOOGLE_BUTTON_SELECTOR, apple: APPLE_BUTTON_SELECTOR };
+  var METHOD_LABEL = { x: 'Xで続ける', google: 'Googleで続ける', apple: 'Appleで続ける' };
+  var NOTICE_ID = 'ye-native-x-error';
+  var DEMO_LABEL = 'デモアカウントでログイン';
+  var NOTICE_COPY = {
+    failedTitle: 'ログインを完了できませんでした。',
+    closedTitle: 'ログインはまだ完了していません。',
+    xBody: 'X のアプリに切り替わると、ログインが途中で止まることがあります。もう一度押すと、この画面の中で X の「アプリを承認」が出て進めます。続くときは、ほかの方法で入れます。',
+    otherBody: 'もう一度押すか、ほかの方法で入れます。'
+  };
 
   function startUrl(state, auto) {
     return HUB_START + '?state=' + encodeURIComponent(state) + (auto === false ? '' : '&auto=x') +
@@ -157,8 +174,164 @@
       });
   }
 
+  /** 閉じた（cancelled / closed）は静かな案内。それ以外の未完了は失敗の案内。 */
+  function incompleteNotice(result, method) {
+    var closed = result && (result.kind === 'cancelled' || result.kind === 'closed');
+    var m = method === 'google' || method === 'apple' ? method : 'x';
+    return {
+      kind: closed ? 'cancelled' : 'failed',
+      method: m,
+      reason: (result && result.reason) ? String(result.reason) : ''
+    };
+  }
+
+  function computedStyle(el) {
+    try {
+      if (typeof window.getComputedStyle === 'function') return window.getComputedStyle(el) || {};
+    } catch (e) { /* style を見る */ }
+    return (el && el.style) || {};
+  }
+
+  /** 画面で見えているか。自分か祖先が display:none / visibility:hidden なら見えていない。案内の中は数えない。 */
+  function isUsable(el) {
+    if (!el || typeof el.closest !== 'function') return false;
+    if (el.closest('#' + NOTICE_ID)) return false;
+    var n = el;
+    while (n) {
+      var st = computedStyle(n);
+      if (st.display === 'none' || st.visibility === 'hidden') return false;
+      n = n.parentElement;
+    }
+    return true;
+  }
+
+  function findMethodButton(method) {
+    var sel = METHOD_SELECTOR[method];
+    var doc = window.document;
+    if (!sel || !doc || typeof doc.querySelectorAll !== 'function') return null;
+    var nodes = doc.querySelectorAll(sel);
+    for (var i = 0; i < nodes.length; i++) {
+      if (isUsable(nodes[i])) return nodes[i];
+    }
+    return null;
+  }
+
+  /** ログイン画面の「デモアカウントでログイン」。このリポに入口が無く、画面にも無ければ null（案内にも出さない）。 */
+  function findDemoButton() {
+    var doc = window.document;
+    if (!doc || typeof doc.querySelectorAll !== 'function') return null;
+    var nodes = doc.querySelectorAll('button');
+    for (var i = 0; i < nodes.length; i++) {
+      var text = nodes[i].textContent || '';
+      if (text.indexOf(DEMO_LABEL) !== -1 && isUsable(nodes[i])) return nodes[i];
+    }
+    return null;
+  }
+
+  function dismissLoginNotice() {
+    try {
+      var doc = window.document;
+      var old = doc && typeof doc.getElementById === 'function' && doc.getElementById(NOTICE_ID);
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+    } catch (e) { /* 消せなくても先へ */ }
+  }
+
+  function makeButton(doc, text, css, onClick) {
+    var btn = doc.createElement('button');
+    btn.type = 'button';
+    btn.textContent = text;
+    btn.style.cssText = css;
+    btn.addEventListener('click', onClick);
+    return btn;
+  }
+
   /**
-   * Clerk の標準のログイン画面はそのままに、「Xで続ける」の押下だけを先に受け取ってシートへ回す。
+   * シートを閉じた・失敗したときの案内。既存の案内は消してから出す（二重にしない）。
+   * やり直しもほかの方法も、ログイン画面にある本物のボタンを click する（自前でログインしない）。
+   */
+  function showLoginNotice(notice) {
+    var doc = window.document;
+    if (!doc || !doc.body || typeof doc.createElement !== 'function') return null;
+    dismissLoginNotice();
+    var failed = notice && notice.kind === 'failed';
+    var method = notice && METHOD_LABEL[notice.method] ? notice.method : 'x';
+    var box = doc.createElement('div');
+    box.id = NOTICE_ID;
+    box.setAttribute('role', failed ? 'alert' : 'status');
+    box.style.cssText = 'position:fixed;left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));' +
+      'z-index:2147483647;margin:0 auto;max-width:28rem;max-height:calc(100dvh - 2rem);overflow-y:auto;' +
+      '-webkit-overflow-scrolling:touch;padding:16px;border-radius:16px;border:1px solid rgb(220 210 200);' +
+      'background:rgb(255 255 255);color:rgb(46 38 34);font-size:.9rem;line-height:1.7;' +
+      'box-shadow:0 12px 40px rgb(46 38 34 / 0.12);';
+    var title = doc.createElement('p');
+    title.style.cssText = 'margin:0;font-weight:700;color:' + (failed ? 'rgb(164 48 40)' : 'rgb(46 38 34)') + ';';
+    title.textContent = failed ? NOTICE_COPY.failedTitle : NOTICE_COPY.closedTitle;
+    var text = doc.createElement('p');
+    text.style.cssText = 'margin:4px 0 0;';
+    text.textContent = method === 'x' ? NOTICE_COPY.xBody : NOTICE_COPY.otherBody;
+    box.appendChild(title);
+    box.appendChild(text);
+
+    function press(next) {
+      dismissLoginNotice();
+      var target = findMethodButton(next);
+      if (target && typeof target.click === 'function') target.click();
+    }
+
+    var stack = doc.createElement('div');
+    stack.style.cssText = 'margin-top:12px;';
+    var againCss = 'display:block;width:100%;box-sizing:border-box;min-height:48px;padding:12px 16px;border:0;border-radius:12px;' +
+      'background:rgb(0 66 123);color:rgb(255 255 255);font:inherit;font-size:1rem;font-weight:700;line-height:1.4;';
+    var otherCss = 'display:block;width:100%;box-sizing:border-box;min-height:44px;margin-top:8px;padding:10px 16px;' +
+      'border:1px solid rgb(220 210 200);border-radius:12px;background:rgb(255 255 255);color:rgb(46 38 34);' +
+      'font:inherit;font-size:.95rem;font-weight:700;line-height:1.4;';
+    if (findMethodButton(method)) {
+      stack.appendChild(makeButton(doc, 'もう一度（' + METHOD_LABEL[method] + '）', againCss, function () { press(method); }));
+    }
+    var order = ['apple', 'google', 'x'];
+    for (var i = 0; i < order.length; i++) {
+      if (order[i] === method) continue;
+      if (!findMethodButton(order[i])) continue;
+      stack.appendChild(makeButton(doc, METHOD_LABEL[order[i]], otherCss, (function (m) {
+        return function () { press(m); };
+      })(order[i])));
+    }
+    box.appendChild(stack);
+
+    var demo = findDemoButton();
+    if (demo) {
+      box.appendChild(makeButton(doc, DEMO_LABEL,
+        'display:inline;min-height:44px;margin-top:8px;padding:0;border:0;background:none;color:rgb(74 55 48);' +
+        'font:inherit;font-size:.85rem;font-weight:700;text-decoration:underline;text-align:left;',
+        function () {
+          // 先に案内を消してから探す。案内の中の同じ文言を押して、自分を押し続けない。
+          dismissLoginNotice();
+          var live = findDemoButton();
+          if (live && typeof live.scrollIntoView === 'function') {
+            try { live.scrollIntoView({ block: 'center' }); } catch (e) { /* 動けばよい */ }
+          }
+          if (live && typeof live.click === 'function') live.click();
+        }));
+    }
+    box.appendChild(makeButton(doc, '閉じる',
+      'display:inline;min-height:44px;margin-top:8px;padding:0;border:0;background:none;color:rgb(74 55 48);' +
+      'font:inherit;font-size:.9rem;font-weight:700;text-decoration:underline;text-align:left;',
+      function () { dismissLoginNotice(); }));
+    doc.body.appendChild(box);
+    return box;
+  }
+
+  function reportIncomplete(handlers, result, method) {
+    var notice = incompleteNotice(result, method);
+    showLoginNotice(notice);
+    if (notice.kind === 'failed' && handlers && typeof handlers.onFailed === 'function') {
+      handlers.onFailed(notice.reason || '');
+    }
+  }
+
+  /**
+   * Clerk の標準のログイン画面はそのままに、「Xで続ける」と「Googleで続ける」の押下だけを先に受け取ってシートへ回す。
+   * 閉じたとき（cancelled / closed）も失敗したときも案内を出す。
    * @param {() => Promise<object>} loadClerk
    * @param {{ onSignedIn: () => void, onFailed: (reason: string) => void }} handlers
    * @returns {() => void} 取り外す関数
@@ -174,11 +347,16 @@
       e.stopPropagation();
       if (busy) return;
       busy = true;
+      var method = x ? 'x' : 'google';
       signIn(loadClerk, google ? { autoX: false } : undefined).then(function (result) {
-        if (result.kind === 'signed-in') handlers.onSignedIn();
-        else if (result.kind === 'failed') handlers.onFailed(result.reason);
+        if (result && result.kind === 'signed-in') {
+          dismissLoginNotice();
+          handlers.onSignedIn();
+        } else {
+          reportIncomplete(handlers, result, method);
+        }
       }, function (error) {
-        handlers.onFailed('unexpected: ' + errorText(error));
+        reportIncomplete(handlers, { kind: 'failed', reason: 'unexpected: ' + errorText(error) }, method);
       }).then(function () { busy = false; });
     }
     doc.addEventListener('click', onClick, true);
@@ -193,6 +371,8 @@
     isCancel: isCancel,
     findXButton: findXButton,
     findGoogleButton: findGoogleButton,
+    incompleteNotice: incompleteNotice,
+    showLoginNotice: showLoginNotice,
     signIn: signIn,
     attachInterceptor: attachInterceptor
   };
