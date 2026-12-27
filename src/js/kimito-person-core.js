@@ -38,14 +38,16 @@
 
   var FOLLOWERS_UNKNOWN = 'フォロワー未取得';
 
+  /** 数字の部分だけ。1万以上は「1.2万」（小数1桁、切り捨て）、未満は「1,234」。丸い札の数字に使う。 */
+  function formatFollowersCount(n) {
+    if (n >= 10000) return (Math.floor(n / 1000) / 10).toLocaleString('ja-JP') + '万';
+    return Math.floor(n).toLocaleString('ja-JP');
+  }
+
   /** 1万以上は「フォロワー 1.2万人」（小数1桁、切り捨て）、未満は「フォロワー 1,234人」。取れていなければ「フォロワー未取得」。 */
   function formatFollowers(n) {
     if (typeof n !== 'number' || !isFinite(n) || n < 0) return FOLLOWERS_UNKNOWN;
-    if (n >= 10000) {
-      var man = Math.floor(n / 1000) / 10;
-      return 'フォロワー ' + man.toLocaleString('ja-JP') + '万人';
-    }
-    return 'フォロワー ' + Math.floor(n).toLocaleString('ja-JP') + '人';
+    return 'フォロワー ' + formatFollowersCount(n) + '人';
   }
 
   var DEMO_BADGE = '【デモ】';
@@ -70,6 +72,7 @@
     kimitoProfileHref: kimitoProfileHref,
     kimitoPersonHref: kimitoPersonHref,
     FOLLOWERS_UNKNOWN: FOLLOWERS_UNKNOWN,
+    formatFollowersCount: formatFollowersCount,
     formatFollowers: formatFollowers,
     DEMO_BADGE: DEMO_BADGE,
     DEMO_PEOPLE: DEMO_PEOPLE,

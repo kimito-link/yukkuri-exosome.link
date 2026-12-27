@@ -352,7 +352,8 @@ function showBrandFollowers(base) {
             const f = user && api && api.readFollowers ? api.readFollowers(user.publicMetadata) : null;
             if (!f) { el.hidden = true; el.textContent = ''; return; }
             const num = document.createElement('strong');
-            num.textContent = Number(f.count).toLocaleString('ja-JP');
+            // 1万以上は「1.2万」（12-27 りんく決定・全アプリ共通）。決まりは本家同期の kimito-passport.js が持つ。
+            num.textContent = api.formatFollowersCount ? api.formatFollowersCount(f.count) : Number(f.count).toLocaleString('ja-JP');
             el.textContent = '';
             el.appendChild(num);
             el.appendChild(document.createTextNode('フォロワー'));
