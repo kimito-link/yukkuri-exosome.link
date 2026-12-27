@@ -186,6 +186,11 @@
         var androidStoreUrl = hint.version
             ? 'intent://update#Intent;scheme=yukkuriexosome;package=com.kimito.link.yukkuriexosome;S.browser_fallback_url=' + encodeURIComponent(playUrl) + ';end'
             : 'market://details?id=com.kimito.link.yukkuriexosome';
+        // 先にシリーズ共通の決まり（kimito-app-update-core.js）を読み、そのあと app-store-update.js を読む
+        var core = document.createElement('script');
+        core.src = ROOT + 'js/kimito-app-update-core.js';
+        core.defer = true;
+        core.onload = function () { document.head.appendChild(s); };
         var s = document.createElement('script');
         s.src = ROOT + 'js/app-store-update.js';
         s.defer = true;
@@ -206,7 +211,7 @@
                 badge: { host: '.app-brand', before: '.app-brand__account', appName: 'ゆっくりエクソソーム' }
             });
         };
-        document.head.appendChild(s);
+        document.head.appendChild(core);
     }
 
     captureShellHint();

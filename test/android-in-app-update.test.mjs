@@ -41,6 +41,9 @@ function run({ search = '', session = {}, referrer = '' } = {}) {
   };
   vm.createContext(ctx);
   vm.runInContext(SRC, ctx);
+  // 先にシリーズ共通の決まり（kimito-app-update-core.js）を読み、読めてから app-store-update.js を読む
+  const core = appended.find((el) => /kimito-app-update-core\.js$/.test(el.src || ''));
+  if (core && core.onload) core.onload();
   const s = appended.find((el) => /app-store-update\.js$/.test(el.src || ''));
   if (!s) return { opts: null, win };
   let opts = null;
@@ -109,4 +112,27 @@ test('TWA にアプリ内更新の入口と起動前の Play の確認がある'
   assert.match(launcher, /"ye_play"/);
   assert.match(launcher, /removeCallbacks\(launchOnTimeout\)/);
   assert.match(launcher, /getQueryParameter\("ye_shell"\) == null/);
+});
+
+test('共通の決まり（kimito-app-update-core.js）を app-store-update.js より先に読む', () => {
+  const appended = [];
+  const win = { sessionStorage: storage(), localStorage: storage() };
+  const ctx = {
+    window: win, sessionStorage: win.sessionStorage, localStorage: win.localStorage,
+    location: { search: '?ye_shell=android&ye_shell_ver=0.3.0&ye_play=available', pathname: '/', hash: '', href: 'https://exosome.kimito.link/' },
+    history: { state: null, replaceState() {} },
+    URLSearchParams, URL, Promise, String, Math, parseInt, isNaN, encodeURIComponent,
+    navigator: {}, fetch: () => Promise.reject(new Error('offline')),
+    document: {
+      currentScript: { src: 'https://exosome.kimito.link/js/app-update.js' }, referrer: '',
+      head: { appendChild: (el) => appended.push(el) }, body: { appendChild() {} },
+      getElementById: () => null, querySelector: () => null,
+      createElement: () => ({ setAttribute() {}, addEventListener() {} }), addEventListener() {},
+    },
+  };
+  vm.createContext(ctx);
+  vm.runInContext(SRC, ctx);
+  assert.deepEqual(appended.map((el) => el.src), ['https://exosome.kimito.link/js/kimito-app-update-core.js']);
+  appended[0].onload();
+  assert.equal(appended[1].src, 'https://exosome.kimito.link/js/app-store-update.js');
 });

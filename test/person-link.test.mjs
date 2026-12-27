@@ -11,7 +11,7 @@ const require = createRequire(import.meta.url);
 const { xProfileHref, personCard, formatFollowers, detectShell, kimitoProfileHref, DEMO_PEOPLE, DEMO_BADGE, isDemoUsername, fetchKimitoPages } = require('../src/js/person-link.js');
 
 test('kimito.link のページは小文字・末尾 /。X の URL は x.com だけ（Capacitor の Android だけ X アプリ）', () => {
-    assert.equal(kimitoProfileHref('@Kimito_Link'), 'https://kimito.link/kimito_link');
+    assert.equal(kimitoProfileHref('@Kimito_Link'), 'https://kimito.link/kimito_link/'); // 共通の決まり（kimito-person-core）で末尾 / が付く
     assert.equal(xProfileHref('kimito_link'), 'https://x.com/kimito_link');
     assert.equal(xProfileHref('kimito_link', 'capacitor-android'), 'twitter://user?screen_name=kimito_link');
     assert.equal(xProfileHref('bad name'), null);
@@ -26,7 +26,7 @@ test('自分の札: ページがあれば kimito.link、無ければ押せずに
     const base = { iconUrl: 'https://pbs.twimg.com/a.jpg', name: 'りんく', username: 'kimito_link', followers: 1520, isSelf: true };
     const has = personCard({ ...base, hasKimitoPage: true });
     assert.deepEqual(has.missing, []);
-    assert.equal(has.href, 'https://kimito.link/kimito_link');
+    assert.equal(has.href, 'https://kimito.link/kimito_link/');
     assert.equal(has.createPage, false);
     const none = personCard({ ...base, hasKimitoPage: false });
     assert.equal(none.clickable, false);
