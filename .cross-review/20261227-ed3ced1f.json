@@ -31,7 +31,7 @@
           "file": ".cross-review/20261227-2f98ce18.json",
           "line": 31,
           "reason": "全8件の `handled` が空のままで、95行目に明記された修正・見送り結果の記録要件を満たしていません。",
-          "handled": ""
+          "handled": "直した（61a7b52: 20261227-2f98ce18.json の handled を埋めた）"
         }
       ]
     },
