@@ -1,0 +1,49 @@
+{
+  "reviewedSha": "ed3ced1fd00a231f4dc7a968cb9701f76f7d581a",
+  "base": "70aa60b959c8d3ab2b9b3613b53de2a08a22c873",
+  "at": "2026-12-27T07:49:34+00:00",
+  "fixedBy": "claude",
+  "what": "更新案内の一言の作り方を release-note-line.mjs に分け、括弧を「。」の前に外す・入れ子・全角半角混在・空なら書かない",
+  "why": "前回の別AIレビューの指摘（codex・grok）を直した",
+  "focus": "前回の指摘が全部直っているか、新しいずれが無いか",
+  "files": [
+    ".cross-review/20261227-2f98ce18.json",
+    "scripts/release-bump.mjs",
+    "scripts/release-note-line.mjs",
+    "test/release-note-line.test.mjs"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 49h53m)"
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 91,
+      "log": "20261227-163756-review-codex.log",
+      "fenced": false,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "低",
+          "file": ".cross-review/20261227-2f98ce18.json",
+          "line": 31,
+          "reason": "全8件の `handled` が空のままで、95行目に明記された修正・見送り結果の記録要件を満たしていません。",
+          "handled": ""
+        }
+      ]
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 695,
+      "log": "20261227-163756-review-grok.log",
+      "fenced": true,
+      "status": "ran",
+      "findings": []
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
