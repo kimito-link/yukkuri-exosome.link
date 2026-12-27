@@ -1,0 +1,96 @@
+{
+  "reviewedSha": "2f98ce18f1ebd3d59573601649598ce3cb8b0fa0",
+  "base": "70aa60b959c8d3ab2b9b3613b53de2a08a22c873",
+  "at": "2026-12-27T07:36:31+00:00",
+  "fixedBy": "claude",
+  "what": "release-bump.mjs で更新案内の一言を作るとき、括弧の補足を外してから60字で切る（#133 から取り込み）",
+  "why": "60字で切ると「（」だけ残り「直しました（。」になった（0.2.2）",
+  "focus": "括弧の除去の正規表現、末尾の開き括弧の除去、空文字になったときの扱い",
+  "files": [
+    "scripts/release-bump.mjs"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 50h02m)"
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 54,
+      "log": "20261227-162824-review-codex.log",
+      "fenced": false,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "scripts/release-bump.mjs",
+          "line": 146,
+          "reason": "括弧除去後の `first` が空でも検査されないため、先頭文が「（iPhone）」だけの場合に更新案内として `。` が登録されます。",
+          "handled": ""
+        },
+        {
+          "severity": "低",
+          "file": "scripts/release-bump.mjs",
+          "line": 145,
+          "reason": "`。` で分割してから括弧を除去するため、「改善しました（詳細。設定不要です）」のように補足内に句点があると閉じ括弧が失われ、`改善しました（詳細。` が残ります。",
+          "handled": ""
+        },
+        {
+          "severity": "低",
+          "file": "scripts/release-bump.mjs",
+          "line": 145,
+          "reason": "正規表現は括弧内の括弧を許さないため、「改善（iOS（最新版）対応）」では内側だけが除去され、補足の外側が `改善（iOS対応）` として残ります。",
+          "handled": ""
+        }
+      ]
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 485,
+      "log": "20261227-162824-review-grok.log",
+      "fenced": true,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "scripts/release-bump.mjs",
+          "line": 145,
+          "reason": "`line.split('。')[0]` のあとで `/（[^（）]*）|\\([^()]*\\)/g` を掛けるため、括弧内の `。` より後ろの閉じ `）` は first に入らず対が消えない。146行の `.replace(/[（(「『]+$/, '')` は末尾の開き括弧だけを消す。`不具合を直しました（詳細は次のとおり。iPhone のみ）。` は `不具合を直しました（詳細は次のとおり。` になり、開き括弧が残ったまま releases に書かれる。",
+          "handled": ""
+        },
+        {
+          "severity": "中",
+          "file": "scripts/release-bump.mjs",
+          "line": 146,
+          "reason": "括弧除去と末尾の開き括弧除去で空になっても `+ '。'` した note を書く。143行の `if (line)` は除去前の原文だけを見る。全文が `（白い画面を直しました）。` のとき note は `。` になる。`src/js/app-store-update.js:61` の `String(r.note || '').trim()` は `。` を残し、350行の `if (prompt.note)` でその `。` を案内文として出す。",
+          "handled": ""
+        },
+        {
+          "severity": "中",
+          "file": "scripts/release-bump.mjs",
+          "line": 145,
+          "reason": "`/（[^（）]*）|\\([^()]*\\)/g` は同じ種類の括弧の入れ子に一致せず、`replace` は結果を再走査しない。`直しました（対象（iPhone）のみ）` は内側の `（iPhone）` だけ消え、`直しました（対象のみ）。` が残る。残った外側が60字を超えると `slice(0, 60)` がその括弧の途中で切れる。",
+          "handled": ""
+        },
+        {
+          "severity": "低",
+          "file": "scripts/release-bump.mjs",
+          "line": 145,
+          "reason": "開きが全角で閉じが半角の `（iPhone)` は `（[^（）]*）` にも `\\([^()]*\\)` にも一致しない。60字以内で末尾が `)` だと146行の `/[（(「『]+$/` も一致せず、括弧の補足が残る。",
+          "handled": ""
+        },
+        {
+          "severity": "低",
+          "file": "scripts/release-bump.mjs",
+          "line": 146,
+          "reason": "`.replace(/[（(「『]+$/, '')` のあと `trim` が無い。末尾が `（` の `本文 （` は `（` だけ消えて空白が残り `本文 。` になる。60字目が空白で直前が `（` のときは末尾が開き括弧ではないので `$` は一致せず、`（` が残ったまま `。` が付く。",
+          "handled": ""
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

@@ -15,6 +15,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { releaseNoteLine } from './release-note-line.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(__dirname, '..');
@@ -140,10 +141,9 @@ if (fs.existsSync(APP_UPDATE) && fs.existsSync(NOTES)) {
   const lines = fs.readFileSync(NOTES, 'utf8').replace(/\r\n/g, '\n').split('\n').map((l) => l.trim()).filter(Boolean);
   const pick = lines.find((l) => /^[・\-*]/.test(l)) || lines[0];
   const line = pick && pick.replace(/^[・\-*\s]+/, '').replace(/\p{Extended_Pictographic}|\uFE0F/gu, '').trim();
-  if (line) {
-    // 括弧の補足（（iPhone）など）は外す。60字で切ると「（」だけ残り「直しました（。」になった（0.2.2）。
-    const first = line.split('。')[0].replace(/（[^（）]*）|\([^()]*\)/g, '').trim();
-    const note = first.slice(0, 60).replace(/[（(「『]+$/, '') + '。';
+  // 括弧の補足を外して60字までにする（作り方は scripts/release-note-line.mjs）。外すと空なら書かない。
+  const note = releaseNoteLine(line);
+  if (note) {
     const conf = JSON.parse(fs.readFileSync(APP_UPDATE, 'utf8'));
     conf.releases = [{ version: toVersion, note }, ...(conf.releases || []).filter((r) => r.version !== toVersion)].slice(0, 10);
     fs.writeFileSync(APP_UPDATE, JSON.stringify(conf, null, 2) + '\n');
