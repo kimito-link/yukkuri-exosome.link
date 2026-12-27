@@ -141,7 +141,9 @@ if (fs.existsSync(APP_UPDATE) && fs.existsSync(NOTES)) {
   const pick = lines.find((l) => /^[・\-*]/.test(l)) || lines[0];
   const line = pick && pick.replace(/^[・\-*\s]+/, '').replace(/\p{Extended_Pictographic}|\uFE0F/gu, '').trim();
   if (line) {
-    const note = line.split('。')[0].slice(0, 60) + '。';
+    // 括弧の補足（（iPhone）など）は外す。60字で切ると「（」だけ残り「直しました（。」になった（0.2.2）。
+    const first = line.split('。')[0].replace(/（[^（）]*）|\([^()]*\)/g, '').trim();
+    const note = first.slice(0, 60).replace(/[（(「『]+$/, '') + '。';
     const conf = JSON.parse(fs.readFileSync(APP_UPDATE, 'utf8'));
     conf.releases = [{ version: toVersion, note }, ...(conf.releases || []).filter((r) => r.version !== toVersion)].slice(0, 10);
     fs.writeFileSync(APP_UPDATE, JSON.stringify(conf, null, 2) + '\n');
