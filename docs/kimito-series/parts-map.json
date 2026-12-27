@@ -117,27 +117,45 @@
     {
       "id": "app-update-prompt",
       "role": "古い版のアプリの人に、ストアでの更新を案内する（りんくの共通ルール 12-22）",
-      "status": "separate",
+      "status": "synced",
       "canonical": {
-        "repo": "web-ios-android",
+        "repo": "kimitolink-linktree",
         "paths": [
-          "templates/app-update/update-core.mjs"
+          "shared/kimito-hub/kimito-app-update-core.ts",
+          "shared/kimito-hub/kimito-app-update-core.js"
         ]
       },
       "copies": {
+        "surechigai-romi.link": [
+          "lib/kimito-app-update-core.ts"
+        ],
+        "doin-challenge.com": [
+          "lib/kimito-app-update-core.ts"
+        ],
+        "yukkuri-exosome.link": [
+          "src/js/kimito-app-update-core.js"
+        ],
+        "kimito-link-voice.com": [
+          "js/modules/kimito-app-update-core.js"
+        ]
+      },
+      "plan": "「出すか・ふつうか・必須か」と版の比べ方は kimito-app-update-core.ts / .js（2026-12-27、姉妹へ自動同期）。本家 lib/native/app-update.ts はこれを使う形にした。姉妹4つは同期 PR が入ったあと、各アプリの判定（shells の先頭のファイル）をこの中身に置き換える。画面（右上のアイコンと赤い印・更新必須の全画面）・ストアへの問い合わせ・「あとで」の覚え方は各アプリが持つ。キットの templates/app-update/update-core.mjs はシリーズ外も含む金型で、決まりは同じ（必須は理由の記入も要る）。",
+      "owner": null,
+      "shells": {
         "kimitolink-linktree": [
           "lib/native/app-update.ts",
           "components/AppUpdatePrompt.tsx",
-          "config/app-update.json",
-          "app/api/app-version/store/route.ts"
+          "components/AppUpdateBadge.tsx",
+          "config/app-update.json"
         ],
         "surechigai-romi.link": [
+          "shared/store-update.ts",
           "lib/notifications/native-store-update.ts",
-          "modules/play-in-app-update/"
+          "components/molecules/header-update-todo.tsx"
         ],
         "doin-challenge.com": [
           "lib/app-update/store-update.ts",
-          "components/providers/store-update-prompt.tsx",
+          "components/molecules/header-update-badge.tsx",
           "public/app-update.json"
         ],
         "yukkuri-exosome.link": [
@@ -149,24 +167,39 @@
           "js/modules/app-update/update-core.mjs",
           "js/modules/app-update/voice-update.mjs"
         ]
-      },
-      "plan": "版の比べ方・「あとで」の覚え方・ストア公開の確かめ方を1つの中身（update-core）にし、画面だけ各技術で持つ。",
-      "owner": "古い版の人にアプリ更新を案内する"
+      }
     },
     {
       "id": "person-display",
       "role": "人の札（アイコン・名前・@ID・フォロワー数、押すと kimito.link のプロフィールへ）",
-      "status": "hand-copy",
+      "status": "synced",
       "canonical": {
-        "repo": "web-ios-android",
+        "repo": "kimitolink-linktree",
         "paths": [
-          "templates/person-chip/person-link.mjs"
+          "shared/kimito-hub/kimito-person-core.ts",
+          "shared/kimito-hub/kimito-person-core.js"
         ]
       },
       "copies": {
+        "surechigai-romi.link": [
+          "lib/kimito-person-core.ts"
+        ],
+        "doin-challenge.com": [
+          "lib/kimito-person-core.ts"
+        ],
+        "yukkuri-exosome.link": [
+          "src/js/kimito-person-core.js"
+        ],
+        "kimito-link-voice.com": [
+          "js/modules/kimito-person-core.js"
+        ]
+      },
+      "plan": "@ID の形・kimito.link の行き先・フォロワー数の見せ方・見本の人は kimito-person-core.ts / .js（2026-12-27、姉妹へ自動同期）。12-27 りんく決定: フォロワー数は全アプリで1万以上「1.2万人」。本家 lib/x/x-profile-link.ts はこれを使う形にした。姉妹4つは同期 PR が入ったあと、各アプリの person-link（shells の先頭）の同じ関数をこの中身に置き換える。X の URL は各アプリの `person-link: canonical` の1ファイルに残す（キットの check-person-display.mjs の決まり）。札の見た目・サービスの人のページは各アプリ。キットの templates/person-chip/person-link.mjs は金型で、決まりは同じ。",
+      "owner": null,
+      "shells": {
         "kimitolink-linktree": [
-          "components/XPersonChip.tsx",
           "lib/x/x-profile-link.ts",
+          "components/XPersonChip.tsx",
           "scripts/app/check-person-display.mjs"
         ],
         "surechigai-romi.link": [
@@ -175,7 +208,8 @@
           "scripts/check-person-display.mjs"
         ],
         "doin-challenge.com": [
-          "components/molecules/followers-chip.tsx",
+          "lib/x-profile.ts",
+          "components/molecules/twitter-user-card.tsx",
           "components/organisms/participant-face-wall.tsx"
         ],
         "yukkuri-exosome.link": [
@@ -186,9 +220,7 @@
           "js/modules/person-link.js",
           "scripts/check-person-display.mjs"
         ]
-      },
-      "plan": "行き先と表示の決まり（person-link）を1つの中身にして自動同期し、札の見た目だけ各技術で持つ。",
-      "owner": "ランキングの自分の重複表示を直す"
+      }
     },
     {
       "id": "followers",
