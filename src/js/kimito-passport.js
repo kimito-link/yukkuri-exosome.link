@@ -391,7 +391,7 @@
             var chips = el(doc, 'p', 'kimito-passport__chips');
             var chip = el(doc, 'span', 'kimito-passport__chip');
             chip.setAttribute('data-kimito-followers', '');
-            chip.appendChild(el(doc, 'strong', 'kimito-passport__chipvalue', d.followers.count.toLocaleString('ja-JP')));
+            chip.appendChild(el(doc, 'strong', 'kimito-passport__chipvalue', formatFollowersCount(d.followers.count)));
             chip.appendChild(doc.createTextNode(TEXT.followers));
             chips.appendChild(chip);
             box.appendChild(chips);
@@ -558,6 +558,16 @@
         }, WAIT_POLL_MS);
     }
 
+    /**
+     * 札の数字。1万以上は「1.2万」、未満は「1,234」（12-27 りんく決定「全アプリで1万以上は 1.2万人」）。
+     * kimito-person-core の formatFollowersCount の写し（このファイルは単体で読み込まれるため）。
+     * kimito-followers.test.ts が食い違いを見張る。
+     */
+    function formatFollowersCount(n) {
+        if (n >= 10000) return (Math.floor(n / 1000) / 10).toLocaleString('ja-JP') + '万';
+        return Math.floor(n).toLocaleString('ja-JP');
+    }
+
     var api = {
         resolve: resolveKimitoPassport,
         render: render,
@@ -566,6 +576,7 @@
         buildShareUrl: buildShareUrl,
         readHub: readHub,
         readFollowers: readFollowers,
+        formatFollowersCount: formatFollowersCount,
         FOLLOWERS_MAX_AGE_DAYS: FOLLOWERS_MAX_AGE_DAYS,
         SIBLINGS: SIBLINGS,
         TEXT: TEXT
