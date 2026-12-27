@@ -7,6 +7,7 @@ import vm from 'node:vm';
 
 const require = createRequire(import.meta.url);
 const U = require('../src/js/app-store-update.js');
+const CORE_SRC = readFileSync(new URL('../src/js/kimito-app-update-core.js', import.meta.url), 'utf8');
 const conf = JSON.parse(readFileSync(new URL('../src/app-update.json', import.meta.url), 'utf8'));
 const withNote = { ...conf, releases: [{ version: '0.2.2', note: '記録の画面が軽くなりました。' }] };
 
@@ -113,7 +114,11 @@ function setup({ storeVersion = '0.2.2', current = '0.2.1', withHeader = true, d
     open: (u) => opened.push(u),
     setTimeout, clearTimeout, Promise,
   };
-  vm.runInNewContext(SRC, { window: win, globalThis: win, setTimeout, clearTimeout, Promise });
+  // 画面と同じく、先にシリーズ共通の決まり（kimito-app-update-core.js）を読む
+  const sandbox = { window: win, globalThis: win, setTimeout, clearTimeout, Promise };
+  vm.createContext(sandbox);
+  vm.runInContext(CORE_SRC, sandbox);
+  vm.runInContext(SRC, sandbox);
   const api = win.KimitoAppUpdate;
   const run = () => api.start({ platform: 'ios', currentVersion: current, iosAppId: '1', configUrl: 'c', storeVersionUrl: 'store',
     badge: { host: '.app-brand', before: '.app-brand__account', appName: 'ゆっくりエクソソーム' } });

@@ -39,15 +39,14 @@
   var UPDATE_AVAILABLE = 2; // AppUpdateAvailability.UPDATE_AVAILABLE
   var ROOT_ID = 'kimito-app-update';
 
-  /** "1.0.10" と "1.0.9" を数字で比べる。a が新しければ正。 */
+  // 「出すか・必須か」と版の比べ方はシリーズ共通の js/kimito-app-update-core.js（本家 kimito.link から自動同期）。
+  // app-update.js がこのファイルより先に読む。Node（テスト）では require で読む。
+  var core = root.KimitoAppUpdateCore ||
+    (typeof module === 'object' && module.exports && typeof require === 'function' ? require('./kimito-app-update-core.js') : null);
+
+  /** "1.0.10" と "1.0.9" を数字で比べる。a が新しければ正。★正本は kimito-app-update-core.js */
   function compareVersions(a, b) {
-    var pa = String(a || '').split('.');
-    var pb = String(b || '').split('.');
-    for (var i = 0; i < Math.max(pa.length, pb.length); i++) {
-      var d = (parseInt(pa[i], 10) || 0) - (parseInt(pb[i], 10) || 0);
-      if (d !== 0) return d;
-    }
-    return 0;
+    return core ? core.compareKimitoVersions(a, b) : 0;
   }
 
   function findNote(config, platform, versionName, versionCode) {
@@ -75,11 +74,18 @@
     var key = platform === 'ios'
       ? 'ios:' + (info.availableVersionName || '')
       : 'android:' + (info.availableVersionCode || '');
-    var min = minimumOf(config, platform);
-    var required = !!min && compareVersions(info.currentVersionName, min) < 0;
-    if (!required && dismissed === key) return null;
+    if (!core) return null; // 共通の決まりが読めないときは出さない（アプリはふつうに使える）
+    var kind = core.decideKimitoUpdate({
+      currentVersion: info.currentVersionName,
+      // iOS は公開中の版名が分かる。Android（Play のアプリ内更新）は「新しい版あり」だけ分かる
+      storeVersion: platform === 'ios' ? (info.availableVersionName || null) : null,
+      storeHasNewer: true,
+      minimumVersion: minimumOf(config, platform),
+      dismissed: dismissed === key
+    });
+    if (kind === 'none') return null;
     return {
-      kind: required ? 'required' : 'optional',
+      kind: kind,
       dismissKey: key,
       note: findNote(config, platform, info.availableVersionName, info.availableVersionCode),
       legacy: false
@@ -96,13 +102,17 @@
     if (legacy && typeof legacy === 'object') legacy = legacy[platform];
     var current = currentVersion || legacy || '';
     if (!current) return null;
-    // 版が分からないときは「legacyMaxVersion 以下」なので、ストアがそれより新しければ必ず古い。
-    if (compareVersions(storeVersion, current) <= 0) return null;
+    if (!core) return null;
     var key = platform + ':' + storeVersion;
-    var min = minimumOf(config, platform);
-    var required = !!min && (currentVersion ? compareVersions(currentVersion, min) < 0 : compareVersions(min, current) > 0);
-    if (!required && dismissed === key) return null;
-    return { kind: required ? 'required' : 'optional', dismissKey: key, note: findNote(config, platform, storeVersion, null), legacy: true };
+    // 版が分からないときは「legacyMaxVersion 以下」なので、上限を渡せば比べ方がそのまま正しくなる
+    var kind = core.decideKimitoUpdate({
+      currentVersion: current,
+      storeVersion: storeVersion,
+      minimumVersion: minimumOf(config, platform),
+      dismissed: dismissed === key
+    });
+    if (kind === 'none') return null;
+    return { kind: kind, dismissKey: key, note: findNote(config, platform, storeVersion, null), legacy: true };
   }
 
   function withTimeout(promise, ms) {
