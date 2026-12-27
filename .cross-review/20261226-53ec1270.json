@@ -1,0 +1,74 @@
+{
+  "reviewedSha": "53ec1270d18253b39d26f3e4ee5f0f5bdd6caf04",
+  "base": "2d6782bfc64a0ca46a0d775ee6f40c684a9375a9",
+  "at": "2026-12-25T23:26:14+00:00",
+  "fixedBy": "claude",
+  "what": "更新案内を右上のアイコン＋赤いバッジに（押すと「ゆっくりエクソソームのバージョンアップしてください」と［あとで］［更新する］）。src/js/app-store-update.js の renderBadge・opts.badge、src/js/app-update.js、src/app-update.json、test/app-store-update.test.mjs",
+  "why": "りんくの全アプリ共通の形（ココナラ右上のやることリストが見本）にそろえるため",
+  "focus": "アプリの WebView（iOS Capacitor・Android TWA）で押せるか・閉じられるか、更新必須の画面が今までどおりか、版の確認に失敗してもアプリが使えるか、あとでの扱い",
+  "files": [
+    "src/app-update.json",
+    "src/js/app-store-update.js",
+    "src/js/app-update.js",
+    "test/app-store-update.test.mjs"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "model": "gemini-4-neon-high",
+      "seconds": 402,
+      "log": "20261226-081359-review-neon.log",
+      "fenced": false,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "src/js/app-store-update.js",
+          "line": 305,
+          "reason": "common.js:711 が全ページで app-update.js を起動する一方、Me やホームから遷移できる記事・規約・LP・紹介ページ（src/basics/what-is-exosome/index.html、src/about/index.html、src/lp/index.html、src/guide/index.html 等）には .app-brand が存在しないため、waitForHost タイムアウト後に !host フォールバックで top:8px / right:8px / z-index:10001 に 44×44px のボタンが固定表示され、.site-header 右端のリンクや .lp-top__login・.present-top__app に重なってタップを妨げる。",
+          "handled": "直した: ヘッダー（.app-brand）の無いページには置かない（浮かせるフォールバックを消した）。/lp/ で出ないことを Playwright で確認、テスト「ヘッダーの無いページでは何も出さない」"
+        },
+        {
+          "severity": "中",
+          "file": "test/app-store-update.test.mjs",
+          "line": 50,
+          "reason": "追加されたテストがソース文字列の正規表現一致と typeof U.renderBadge の確認にとどまり、opts.badge 指定時の start() 動作（「あとで」後にアイコンのみ残して赤いバッジを消す quiet 遷移、新版での再表示、prompt.kind === 'required' 時に従来の全画面 render() へフォールバックすること）や renderBadge() の開閉・pointerdown 外側タップ・あとで押下を実際に実行して検証していない。",
+          "handled": "直した: 小さな偽の DOM で start() を動かすテスト6件を足した（勝手に開かない・押すと文言・更新するで App Store・あとでで赤いバッジだけ消える・外タップと Esc で閉じる・閉じた版はアイコンだけで新版はまた赤・最新版/確認失敗/ヘッダー無しで出ない・更新必須は画面全体）"
+        },
+        {
+          "severity": "低",
+          "file": "src/js/app-store-update.js",
+          "line": 444,
+          "reason": "start() は「失敗は全部飲み込む」契約で末尾に .catch を置いているが、showBadge 内で renderBadge() が返す Promise を返さず .catch も付けておらず、waitForHost（270〜280行）の setTimeout 内にも try/catch がないため、セレクタ不正や DOM 例外時に未処理の Promise 拒否や未捕捉例外になる。",
+          "handled": "直した: showBadge を try で囲み renderBadge の Promise に .catch、waitForHost の querySelector を try で囲んだ"
+        },
+        {
+          "severity": "低",
+          "file": "src/js/app-store-update.js",
+          "line": 317,
+          "reason": "赤いバッジの dot に box-sizing:border-box・height:18px・border:2px solid #fff を指定しているため内側高さは 14px だが、line-height に 18px（font:700 11px/18px）を指定しており、数字の「1」が中央より下にずれる（11px/14px が内側高さに一致する）。",
+          "handled": "直した: line-height を 14px にした"
+        }
+      ]
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 169,
+      "log": "20261226-081359-review-codex.log",
+      "fenced": false,
+      "status": "ran",
+      "findings": []
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 733,
+      "log": "20261226-081358-review-grok.log",
+      "fenced": true,
+      "status": "ran",
+      "findings": []
+    }
+  ],
+  "note": "指摘の直しは同じ4ファイルの中だけ（新しいファイルなし）"
+}

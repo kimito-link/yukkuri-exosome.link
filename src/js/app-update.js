@@ -201,7 +201,9 @@
                 configUrl: ROOT + 'app-update.json',
                 storeVersionUrl: 'https://kimito.link/api/app-version/store/?app=exosome',
                 colors: { text: '#2e2622', accent: '#2e2622' },
-                avoidSelector: '.app-tabs'
+                avoidSelector: '.app-tabs',
+                // ふだんの案内は右上（アカウントの左）のアイコン＋赤いバッジ（2026-12-25 りんく、全アプリ共通の形）
+                badge: { host: '.app-brand', before: '.app-brand__account', appName: 'ゆっくりエクソソーム' }
             });
         };
         document.head.appendChild(s);
