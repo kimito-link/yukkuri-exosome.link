@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "58423e77814034ed04e8c319759145280cc5c4bb",
+  "base": "b81f1c26de328e0b4ac95325364fdc168438a31d",
+  "at": "2026-12-25T04:15:46+00:00",
+  "fixedBy": "claude",
+  "what": "iOS アプリの X ログインをログイン用シートで通す",
+  "why": "WKWebView 内の X の Google ログインが Safari に飛んで真っ白で止まるため",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".github/workflows/ios-appstore-release.yml",
+    "scripts/app/native/SignInWithApplePlugin.swift",
+    "scripts/app/patch-apple-sign-in-spm.mjs",
+    "src/js/auth.js",
+    "src/js/native-x-sheet.js",
+    "test/ios-native-x-sheet.test.mjs"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

@@ -83,17 +83,135 @@
         });
     }
 
+    /* ───────────────────────────────────────────────────────────────────
+     * 記録の持ち主（2026-12-23 全アプリ点検で発見）
+     *
+     * ★実損の型: A がログインして記録 → ログアウト（記録は端末に残る）→ 同じ端末で B が
+     *   ログイン → sync() が端末の記録を「今ログインしている B」のアカウントへ送っていた。
+     *   A の健康の記録が B のアカウントに混ざる。
+     *
+     * ★直し方: 端末の記録に「誰の記録か」の印（ye_records_owner = Clerk のユーザーID）を付ける。
+     *   印と今の人が違うときは、端末の記録を送らずに「前の人の預かり」（ye_records_stash_<ID>）へ
+     *   そのまま移し、画面からは外す。消さない（まだ送れていない日があっても失わない）。
+     *   前の人がまたログインしたら、預かりを端末へ戻してから突き合わせる。
+     * ★印が無い記録（ログインせずに付けた記録・この直しより前の記録）は、最初にログインした人のものにする
+     *   （今までどおり。ゲストで付けてからログインする流れを壊さない）。
+     * ★印と預かりは YEStorage.set を通さない（ゲストの関所に止められると、移したのに印が残らない）。
+     * ─────────────────────────────────────────────────────────────────── */
+    var OWNER_KEY = 'ye_records_owner';
+    var STASH_PREFIX = 'ye_records_stash_';
+
+    function readRaw(key) {
+        try { var raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+    }
+    function writeRaw(key, value) {
+        try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; }
+    }
+
+    function recordsOwner() {
+        var v = readRaw(OWNER_KEY);
+        return typeof v === 'string' && v ? v : null;
+    }
+
+    /** 端末の記録キー（ye_<種類>_<日付>）を全部挙げる。 */
+    function localRecordKeys() {
+        var keys = [];
+        for (var i = 0; i < localStorage.length; i++) {
+            var raw = localStorage.key(i);
+            if (!raw || raw.indexOf('ye_') !== 0) continue;
+            var key = raw.slice(3);
+            var idx = key.lastIndexOf('_');
+            if (idx < 0) continue;
+            if (SYNC_PREFIXES.indexOf(key.slice(0, idx)) < 0) continue;
+            if (!DATE_RE.test(key.slice(idx + 1))) continue;
+            keys.push(raw);
+        }
+        return keys;
+    }
+
+    /**
+     * 端末の記録を前の持ち主の預かりへ移す。
+     * ★預かりに書けたことを確かめてから端末のキーを外す（容量不足で書けなければ何も外さない）。
+     * @returns {boolean} 移せたら true
+     */
+    function stashLocalRecords(ownerId) {
+        var keys = localRecordKeys();
+        if (keys.length === 0) return true;
+        var stashKey = STASH_PREFIX + ownerId;
+        var stash = readRaw(stashKey) || {};
+        for (var i = 0; i < keys.length; i++) {
+            var raw = localStorage.getItem(keys[i]);
+            if (raw === null) continue;
+            if (!Object.prototype.hasOwnProperty.call(stash, keys[i])) stash[keys[i]] = raw; // 預かりにある分を古い端末の値で上書きしない
+        }
+        if (!writeRaw(stashKey, stash)) return false;
+        for (var j = 0; j < keys.length; j++) localStorage.removeItem(keys[j]);
+        return true;
+    }
+
+    /** 自分の預かりがあれば端末へ戻す（端末に同じキーがあるときは端末を優先）。 */
+    function restoreStash(userId) {
+        var stashKey = STASH_PREFIX + userId;
+        var stash = readRaw(stashKey);
+        if (!stash || typeof stash !== 'object') return false;
+        for (var k in stash) {
+            if (!Object.prototype.hasOwnProperty.call(stash, k)) continue;
+            if (localStorage.getItem(k) !== null) continue;
+            try { localStorage.setItem(k, stash[k]); } catch (e) { return false; } // 戻しきれなければ預かりは残す
+        }
+        localStorage.removeItem(stashKey);
+        return true;
+    }
+
+    /**
+     * 今ログインしている人に端末の記録を合わせる。
+     * @returns {{ok:boolean, switched:boolean}} ok=false のときは送受信しない
+     */
+    function claimLocalRecords(userId) {
+        var owner = recordsOwner();
+        var switched = false;
+        if (owner && owner !== userId) {
+            if (!stashLocalRecords(owner)) return { ok: false, switched: false };
+            switched = true;
+        }
+        if (owner !== userId && !writeRaw(OWNER_KEY, userId)) return { ok: false, switched: switched };
+        if (restoreStash(userId)) switched = true;
+        return { ok: true, switched: switched };
+    }
+
+    /** 端末の記録が今ログインしている人のものか（送る前の確かめ）。印が無ければ未確認なので送らない。 */
+    function ownsLocalRecords() {
+        if (typeof YEAuth === 'undefined' || !YEAuth.getUserId) return Promise.resolve(false);
+        return YEAuth.getUserId().then(function (uid) {
+            return !!uid && recordsOwner() === uid;
+        });
+    }
+
     /**
      * サーバーとローカルを突き合わせる。
      * - サーバーにしか無い日付 → ローカルへ書く（機種変更・2台目の初回）
      * - ローカルにしか無い日付 → サーバーへ送る
      * - 両方にある日付 → 触らない（サーバーの内容が正。日付キー単位の後勝ち）
+     * ★先に claimLocalRecords で持ち主を合わせる。前の人の記録は送らない。
      */
     function sync() {
-        if (typeof YEAuth === 'undefined' || !YEAuth.isSignedIn()) {
+        if (typeof YEAuth === 'undefined' || !YEAuth.isSignedIn() || !YEAuth.getUserId) {
             return Promise.resolve({ skipped: true });
         }
 
+        return YEAuth.getUserId().then(function (uid) {
+            if (!uid) return { skipped: true };
+            var claim = claimLocalRecords(uid);
+            if (!claim.ok) return { skipped: true };
+            return syncOwned().then(function (result) {
+                result = result || {};
+                result.switched = claim.switched;
+                return result;
+            });
+        });
+    }
+
+    function syncOwned() {
         var local = collectLocalDays();
 
         return authedFetch('GET').then(function (res) {
@@ -134,13 +252,17 @@
         if (typeof YEAuth === 'undefined' || !YEAuth.isSignedIn()) {
             return Promise.resolve({ skipped: true });
         }
-        var date = getTodayKey();
-        var local = collectLocalDays();
-        if (!local[date]) return Promise.resolve({ skipped: true });
+        return ownsLocalRecords().then(function (owns) {
+            // ★持ち主が今の人でなければ送らない（次の sync() が持ち主を合わせてから送る）。
+            if (!owns) return { skipped: true };
+            var date = getTodayKey();
+            var local = collectLocalDays();
+            if (!local[date]) return { skipped: true };
 
-        var days = {};
-        days[date] = JSON.stringify(local[date]);
-        return authedFetch('POST', { days: days }).catch(function () {
+            var days = {};
+            days[date] = JSON.stringify(local[date]);
+            return authedFetch('POST', { days: days });
+        }).catch(function () {
             return { failed: true }; // 黙って諦める。次の機会に送る。
         });
     }
@@ -217,8 +339,12 @@
                 return Promise.resolve({ skipped: true });
             }
 
-            return YEAuth.getSyncToken().then(function (token) {
-                if (!token) return { skipped: true }; // 未ログイン。何もしない。
+            // ★前の人の記録の日数を今の人のパスポートに出さない（持ち主が合っているときだけ送る）。
+            return ownsLocalRecords().then(function (owns) {
+                if (!owns) return null;
+                return YEAuth.getSyncToken();
+            }).then(function (token) {
+                if (!token) return { skipped: true }; // 未ログイン・持ち主違い。何もしない。
                 var opts = {
                     method: 'POST',
                     // ★Cookie は送らない。受け口は credentials を許可していない。
@@ -270,6 +396,7 @@
         pushToday: pushToday,
         pushShelf: pushShelf,
         pushHubSummary: pushHubSummary,
-        _collectLocalDays: collectLocalDays // 検証用
+        _collectLocalDays: collectLocalDays, // 検証用
+        _claimLocalRecords: claimLocalRecords // 検証用
     };
 })();

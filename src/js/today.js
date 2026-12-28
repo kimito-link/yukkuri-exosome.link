@@ -623,8 +623,8 @@ const TodayScreen = {
         if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) return '';
         // ホーム画面に置いたウェブアプリ・TWA で開いている人にも出さない（もう入っている）。
         if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return '';
-        const APPLE = 'https://apps.apple.com/jp/app/id6775201794';
-        const PLAY = 'https://play.google.com/store/apps/details?id=com.kimito.link.yukkuriexosome';
+        const APPLE = 'https://apps.apple.com/jp/app/id6775201794?ct=yukkuri_exosome_web_top&mt=8';
+        const PLAY = 'https://play.google.com/store/apps/details?id=com.kimito.link.yukkuriexosome&referrer=utm_source%3Dyukkuri_exosome_web%26utm_medium%3Dtop%26utm_campaign%3Dweb_install';
         const ua = (navigator.userAgent || '');
         const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
         const isAndroid = /Android/.test(ua);
@@ -694,7 +694,7 @@ const TodayScreen = {
 
     /** からだに合図（セルフケア項目）をホームから直接つける */
     toggleCare(id) {
-        // ゲストは書けない。ログインを開くだけにする
+        // 3日間が終わったゲストは書けない。ログインを開くだけにする
         // （saveTodayData まで進むと、保存されていないのに「+10 EP」と出てしまう）。
         if (!yeCanRecord({ start: true })) {
             // 3日間が終わったゲスト: 押したものはタブの中に預け、ログインして戻ったら replayPendingCare がつける。
@@ -779,6 +779,9 @@ const TodayScreen = {
                 ${this.exploreHtml()}
                 ${this.downloadHtml()}
 
+                <!-- 姉妹アプリへの入口（全アプリ共通の部品 js/kimito-sibling-apps.js）。アプリの中では、その OS のストアのページを開く。 -->
+                <div class="t-sibling-apps" data-kimito-sibling-apps data-kimito-self="exosome" style="margin-top:16px"></div>
+
                 ${yeIsAppShell() ? '' : `<!-- LINE公式アカウント導線 -->
                 <div class="line-connect" id="line-add-qr">
                     <div class="line-connect__chip">LINE公式アカウント</div>
@@ -803,6 +806,7 @@ const TodayScreen = {
 
         this.paintBodyMap(st);
         this.bind(root);
+        if (window.KimitoSiblingApps) window.KimitoSiblingApps.render();
 
         // 写真の枚数（IndexedDB）はあとから入れる
         if (typeof getAllPhotos === 'function') {

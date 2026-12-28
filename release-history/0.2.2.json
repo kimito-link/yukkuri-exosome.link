@@ -1,0 +1,12 @@
+{
+  "version": "0.2.2",
+  "bumped_from": "0.2.1",
+  "bumped_at": "2026-12-25T04:56:50.613Z",
+  "release_notes": "X でログインするとき、X の画面で「Google でログイン」を選ぶと白い画面のまま止まることがあったのを直しました（iPhone）。ログインはアプリの上に出るログイン用の画面で行い、終わると自動でアプリに戻ります。",
+  "gate_blackscreen_check_run_id": null,
+  "gate_blackscreen_check_result": null,
+  "gate_blackscreen_luma": null,
+  "released_at": null,
+  "released_git_sha": null,
+  "released_by": null
+}

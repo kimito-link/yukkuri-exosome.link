@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "809251c16e0711a917136994a3bf2840814e2943",
+  "base": "747edc1a6ef4a97d62c2eb7c0ba90b40406d5aa4",
+  "at": "2026-12-27T09:04:25+00:00",
+  "fixedBy": "claude",
+  "what": "更新の案内の「出さない/ふつう/必須」の決まりを shared/kimito-hub/kimito-app-update-core.ts と .js にまとめ（姉妹リポへ同期）、lib/native/app-update.ts をそれを使う形にした",
+  "why": "シリーズ共通の決まりを1か所にして、姉妹アプリと判定がずれないようにするため",
+  "focus": "以前の decideUpdatePrompt / decideLegacyPrompt と動きが変わっていないか（意図した変更は「最低限の版がストアに無いときは必須にしない」だけ）。kimito-app-update-core.ts と .js の決まりが同じか（版の比較・境界値・null/未取得の扱い）",
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 48h30m)"
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 230,
+      "log": "20261227-180031-review-grok.log",
+      "fenced": true,
+      "status": "unavailable",
+      "reason": "rc=1 覧を読み、判定の変化をコードで確認します。  差分の判定を、直す前の実装と呼び出し側の実データに突き合わせて確認します。Error: Internal error: {   \"message\": \"API error (status 402 Payment Required): Grok Build usage balance exhausted\",   \"http_status\": 402 }"
+    }
+  ],
+  "note": "本家 kimito-link/kimitolink-linktree の .cross-review/20261227-809251c1.json の写し。同じ中身を shared/kimito-hub/ から同期したため、本家でのレビューをこのリポのパスに読み替えて載せた（scripts/hub/sync-evidence.mjs）。",
+  "files": [
+    "src/js/kimito-app-update-core.js"
+  ],
+  "source": {
+    "repo": "kimito-link/kimitolink-linktree",
+    "record": ".cross-review/20261227-809251c1.json",
+    "syncedAt": "d8cfe11574e2451dda42134a7ae91be59ab02e9f"
+  }
+}

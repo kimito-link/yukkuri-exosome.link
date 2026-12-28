@@ -1,0 +1,38 @@
+{
+  "reviewedSha": "3d605bd9a3695f9e852f393a61999289fdaa0bad",
+  "base": "9ff94663efcb35ec330c7b7120d8f4ad722c5d56",
+  "at": "2026-12-23T23:17:10+00:00",
+  "fixedBy": "claude",
+  "what": "/start/ の見本をゆっくり3人の【デモ】に。タイムラインの見本は架空の @konta_mihon 等をやめて3人の本物の @ID、札は【デモ】、本人の行は @ID を作らない（@you をやめる）。ランキングの見本は（見本）→【デモ】、人はアイコン・名前・@ID・フォロワー未取得で、押すと kimito.link のページ。test/start-demo-people.test.mjs を追加",
+  "why": "りんく 2026-12-23「存在しない人や架空の @ID を出さない。見本はゆっくり3人を使い【デモ】と付ける」「押すと kimito.link のページ」「フォロワー数が無いときはフォロワー未取得」",
+  "focus": "アプリの中（iOS の Capacitor）での開き方、ログイン中の判定、innerHTML を使っていないか、見本が本物の人数や順位に混ざらないか",
+  "files": [
+    "src/css/start.css",
+    "src/js/start.js",
+    "test/start-demo-people.test.mjs"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 130h20m)"
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 7,
+      "log": "C:\\Users\\info\\AppData\\Local\\llm-proxy\\runs\\20261224-081008-review-codex.log",
+      "status": "unavailable",
+      "reason": "rc=1 Your workspace is out of credits. Add credits to continue."
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 421,
+      "log": "C:\\Users\\info\\AppData\\Local\\llm-proxy\\runs\\20261224-081008-review-grok.log",
+      "status": "ran",
+      "findings": []
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

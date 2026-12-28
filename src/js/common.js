@@ -713,3 +713,54 @@ function bootYeAppUpdate() {
     s.setAttribute('data-ye-app-update', '');
     document.head.appendChild(s);
 }
+
+
+/**
+ * アプリ（iOS の Capacitor シェル）の中で「新しいタブで開く」リンクを押したとき、Safari に出さない（2026-12-23）。
+ *
+ * ★なぜ要るか: Capacitor の WKWebView は新しいタブを開けず、target=_blank を Safari に渡す
+ *   （@capacitor/ios 8.7.2 WebViewDelegationHandler.swift の createWebViewWith → UIApplication.open）。
+ *   Safari はアプリとログインが別なので、「Me → kimito.link マイページ」やランキング参加を押すと、
+ *   ログイン済みなのに未ログインの kimito.link が開いていた（全アプリ点検で見つけた）。
+ *   本家 kimito.link（components/NativeSameOriginLinks.tsx）と同じく、document の click を1か所で拾う。
+ * ★アプリ自身のページ（exosome.kimito.link）は、いつでもアプリの中で開く。
+ * ★kimito.link（共通アカウント・ランキング）は、アプリの中で開くとログインが引き継がれる（Clerk が同じ）。
+ *   ただしアプリへ戻る手段が要るので、横スワイプで戻れるシェル（YeBridgeViewController が
+ *   ye_shell_back=1 を入れる版）のときだけアプリの中で開く。古いシェルでは今までどおり外で開く。
+ * ★X・LINE・ストアなど、それ以外は今までどおりアプリの外で開く。
+ * ★Web（ブラウザ）と Android の TWA には window.Capacitor が無いので、何もしない。
+ */
+function yeInAppLinkHref(anchor, origin, canSwipeBack) {
+    if (!anchor || (anchor.getAttribute('target') || '').toLowerCase() !== '_blank') return null;
+    if (anchor.hasAttribute && anchor.hasAttribute('download')) return null;
+    let url;
+    try {
+        url = new URL(anchor.getAttribute('href') || '', origin);
+    } catch (e) {
+        return null;
+    }
+    if (url.protocol !== 'https:' && url.origin !== origin) return null;
+    if (url.origin === origin) return url.href;
+    const host = url.hostname;
+    if (canSwipeBack && (host === 'kimito.link' || host.endsWith('.kimito.link'))) return url.href;
+    return null;
+}
+
+(function () {
+    try {
+        const C = window.Capacitor;
+        if (!C || typeof C.isNativePlatform !== 'function' || !C.isNativePlatform()) return;
+    } catch (e) {
+        return;
+    }
+    document.addEventListener('click', function (e) {
+        if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+        let canSwipeBack = false;
+        try { canSwipeBack = sessionStorage.getItem('ye_shell_back') === '1'; } catch (err) {}
+        const href = yeInAppLinkHref(a, window.location.origin, canSwipeBack);
+        if (!href) return;
+        e.preventDefault();
+        window.location.assign(href);
+    }, true);
+})();

@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "059890f8a1fab2a085e3f057349d17d3bdd5807b",
+  "base": "caafecc412d65720e89c2b0e9d3d07d84dc06aa5",
+  "at": "2026-12-25T04:59:06+00:00",
+  "fixedBy": "claude",
+  "what": "ストアに出すための版上げ",
+  "why": "X ログインの直しを新しいアプリ版で届けるため",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    "CHANGELOG.md",
+    "package.json",
+    "release-history/0.2.2.json",
+    "release-notes/CURRENT-ja.txt",
+    "src/app-update.json",
+    "test/app-login-update-viewport.test.mjs"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
