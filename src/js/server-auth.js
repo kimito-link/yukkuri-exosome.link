@@ -18,13 +18,39 @@
     var current = { status: 'loading', user: null };
     var pending = null;
 
-    /** 殻ごとの違い（印の渡し方）はここに閉じ込める。Web・Capacitor・TWA は Cookie つき。 */
+    /**
+     * 殻ごとの違い（印の渡し方）はここに閉じ込める。Web・Capacitor・TWA とも同じ。
+     * ★Clerk がもう読めていれば、その人の印（Bearer）を付けて聞く（kimito.link の /api/hub/summary と同じ印）。
+     *   読めていなければ待たずに Cookie だけで聞く。
+     * ★Cookie だけで聞いて 401/403 が返ったときは「分からない」にする（503 に置き換える）。
+     *   Clerk の __session は短い寿命で、kimito.link 宛てに届くとは限らない（exosome.kimito.link 側で
+     *   ログインしていても 401 になりうる）。ここでゲストにすると、ログイン中の人を勝手にログアウト
+     *   扱いにしてしまう。ゲストと決めるのは、印を付けて聞いても 401/403 のときだけ。
+     *   Cookie だけでも 200 で人が返れば、それは確かな「ログイン中」として使う。
+     */
+    function clerkToken() {
+        try {
+            var c = window.Clerk;
+            if (!c || !c.loaded || !c.session || typeof c.session.getToken !== 'function') return Promise.resolve(null);
+            return Promise.resolve(c.session.getToken()).catch(function () { return null; });
+        } catch (e) { return Promise.resolve(null); }
+    }
+
     function fetchMe(opts) {
-        return fetch(ME_URL, {
-            method: 'GET',
-            credentials: 'include',
-            headers: { 'Accept': 'application/json' },
-            signal: opts && opts.signal
+        return clerkToken().then(function (token) {
+            var headers = { 'Accept': 'application/json' };
+            if (token) headers.Authorization = 'Bearer ' + token;
+            return fetch(ME_URL, {
+                method: 'GET',
+                credentials: 'include',
+                headers: headers,
+                signal: opts && opts.signal
+            }).then(function (res) {
+                if (!token && (res.status === 401 || res.status === 403)) {
+                    return new Response(null, { status: 503 });
+                }
+                return res;
+            });
         });
     }
 
@@ -44,5 +70,5 @@
         return pending;
     }
 
-    window.YEServerAuth = { resolve: resolve, getState: function () { return current; } };
+    window.YEServerAuth = { resolve: resolve, getState: function () { return current; }, _fetchMe: fetchMe };
 })();

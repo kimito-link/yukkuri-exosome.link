@@ -54,3 +54,36 @@ test('全ページで server-auth.js が auth-mode.js より前に読まれる',
     assert.ok(b >= 0 && b < a, `${f}: server-auth.js が auth-mode.js の前に無い`);
   }
 });
+
+// ★Cookie だけの 401 でログイン中の人をゲストにしない（2026-12-28）。
+import vm from 'node:vm';
+function loadServerAuth({ clerk, status }) {
+  const calls = [];
+  const window = { Clerk: clerk };
+  const ctx = {
+    window, document: { currentScript: null }, Response,
+    fetch: async (url, init) => { calls.push({ url, init }); return new Response(null, { status }); },
+  };
+  vm.runInNewContext(readFileSync('src/js/server-auth.js', 'utf8'), ctx);
+  return { api: window.YEServerAuth, calls };
+}
+const signedInClerk = { loaded: true, session: { getToken: async () => 'tok123' } };
+
+test('Clerk が読めていれば Bearer を付けて聞く', async () => {
+  const { api, calls } = loadServerAuth({ clerk: signedInClerk, status: 200 });
+  await api._fetchMe({});
+  assert.equal(calls[0].init.headers.Authorization, 'Bearer tok123');
+  assert.equal(calls[0].init.credentials, 'include');
+});
+
+test('Cookie だけで 401 なら「分からない」（ゲストにしない）', async () => {
+  const { api } = loadServerAuth({ clerk: undefined, status: 401 });
+  const r = await resolveAuthState({ fetchMe: api._fetchMe });
+  assert.equal(r.status, AUTH.UNKNOWN);
+});
+
+test('Bearer を付けても 401 ならゲスト', async () => {
+  const { api } = loadServerAuth({ clerk: signedInClerk, status: 401 });
+  const r = await resolveAuthState({ fetchMe: api._fetchMe });
+  assert.equal(r.status, AUTH.SIGNED_OUT);
+});
