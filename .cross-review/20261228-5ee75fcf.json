@@ -1,0 +1,16 @@
+{
+  "reviewedSha": "5ee75fcf5f31c35343d23947828d14f1356358a0",
+  "base": "36fac93738a7f330b254b0366ba5b4ccc8cf2b71",
+  "at": "2026-12-28T16:19:43+00:00",
+  "fixedBy": "claude",
+  "what": "_redirects に /basics/ と /basics を /articles/ への301として足した（配下の個別ページは触らない）",
+  "why": "exosome.kimito.link/basics/ が404だった（Issue #106）",
+  "focus": "配下の個別ページ（/basics/what-is-exosome/ ほか）が巻き込まれて飛ばされないか、ループしないか",
+  "files": ["_redirects"],
+  "reviewers": [
+    { "name": "neon", "status": "unavailable", "reason": "この環境に Antigravity (agy) が無い" },
+    { "name": "codex", "status": "unavailable", "reason": "この環境に Codex CLI が無い" },
+    { "name": "grok", "status": "unavailable", "reason": "この環境に Grok Build が無い" }
+  ],
+  "note": "設定2行だけの変更。wrangler pages dev で配下のページが200のままなのを確かめた（PR 本文の実地）"
+}

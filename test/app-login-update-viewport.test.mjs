@@ -50,7 +50,7 @@ test('webBuild は app-update.js と app-release.json で一致し、ストア�
   assert.match(js, /app-store-update\.js/);
   const pkg = JSON.parse(read('package.json'));
   const cfg = JSON.parse(read('app.config.json'));
-  assert.equal(pkg.version, '0.2.1');
+  assert.equal(pkg.version, '0.2.2');
   assert.equal(cfg.stores.marketingVersion, '0.2.0');
   assert.match(read('src/sw.js'), /caches\.keys\(\)/);
   assert.match(read('vercel.json'), /\/app-release\.json/);
@@ -103,7 +103,9 @@ test('掲載文はログイン必須・アプリ内課金なしで、古い「�
   assert.equal(JSON.parse(read('app.config.json')).businessModel.hasInAppPurchase, false);
   const notes = read('store-assets/drafts/release-notes-ja.txt').trim();
   assert.ok([...notes].length <= 500, 'release notes draft exceeds Play 500');
-  assert.match(read('release-notes/CURRENT-ja.txt'), /スプラッシュ/);
+  // 中身は版ごとに書き換える（0.2.2 で起動画面の文から X ログインの直しに替えた）。空でなく、ストアの上限内であることだけ見る。
+  const current = read('release-notes/CURRENT-ja.txt').trim();
+  assert.ok(current.length > 0 && [...current].length <= 500, 'release-notes/CURRENT-ja.txt');
 });
 
 test('iOS WebView パッチはテンプレートにピンチ禁止と版の受け渡しを足し、二度目は増やさない', () => {

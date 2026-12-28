@@ -55,7 +55,13 @@ export function renderSitemap(paths) {
     '<?xml version="1.0" encoding="UTF-8"?>',
     "<!-- 自動生成: node scripts/build-seo.mjs（手で書き換えない） -->",
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    ...paths.map((p) => `  <url><loc>${ORIGIN}${p}</loc></url>`),
+    // lastmod は解説記事の JSON-LD dateModified（日付の正本）だけから出す。無いページには書かない
+    // （IndexNow の週1送信 scripts/indexnow-submit.mjs が lastmod で「最近変わったページ」を選ぶ）。
+    ...paths.map((e) => {
+      const { path, lastmod } = typeof e === "string" ? { path: e } : e;
+      const lm = lastmod && /^\d{4}-\d{2}-\d{2}/.test(lastmod) ? `<lastmod>${lastmod.slice(0, 10)}</lastmod>` : "";
+      return `  <url><loc>${ORIGIN}${path}</loc>${lm}</url>`;
+    }),
     "</urlset>",
     "",
   ].join("\n");
@@ -329,9 +335,9 @@ export function plan() {
       next = fillBlock(next, "glossary-ld", renderGlossaryLd(glossary));
     }
     if (next !== cur) writes.push({ file: f, next });
-    if (!PERSONAL.has(path)) listed.push(path);
+    if (!PERSONAL.has(path)) listed.push({ path, lastmod: ld?.dateModified });
   }
-  listed.sort((a, b) => (a === "/" ? -1 : b === "/" ? 1 : a.localeCompare(b)));
+  listed.sort((a, b) => (a.path === "/" ? -1 : b.path === "/" ? 1 : a.path.localeCompare(b.path)));
   for (const [name, body] of [["sitemap.xml", renderSitemap(listed)], ["robots.txt", ROBOTS]]) {
     const f = join(SRC, name);
     if (!existsSync(f) || readFileSync(f, "utf8") !== body) writes.push({ file: f, next: body });

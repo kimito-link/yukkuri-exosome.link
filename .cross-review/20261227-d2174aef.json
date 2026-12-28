@@ -1,0 +1,28 @@
+{
+  "reviewedSha": "d2174aef554e9ba2cd70bcbf33976a0ff83302e0",
+  "base": "6277647d1472d2ae4af449e10c7fa4ae761fa189",
+  "at": "2026-12-27T10:32:37+00:00",
+  "fixedBy": "claude",
+  "what": "本家の同期（フォロワー数の札を1万以上「1.2万」）に合わせ、このアプリに残っていた札の数字・テストをそろえた",
+  "why": "12-27 りんく決定「全アプリで1万以上は 1.2万人」を札の形にも当てるため（本家 kimitolink-linktree#728）",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".cross-review/sync-d829ac54.json",
+    "src/js/app.js",
+    "src/js/kimito-passport.js",
+    "src/js/kimito-person-core.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

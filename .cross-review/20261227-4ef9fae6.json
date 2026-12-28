@@ -1,0 +1,31 @@
+{
+  "reviewedSha": "4ef9fae61d79f5f9966981983c1923e7091bb737",
+  "base": "126bda01c4fafe2f11c8939ec083cd7ec6399b19",
+  "at": "2026-12-27T10:07:41+00:00",
+  "fixedBy": "claude",
+  "what": "更新の案内の判定と人の表示の決まり（@ID・kimito.link の行き先・フォロワー数・見本）を、本家から自動同期されるシリーズ共通の中身（kimito-app-update-core・kimito-person-core）から使う形にした",
+  "why": "5アプリで別々だった決まりを1か所にそろえるため（シリーズ部品の統一 4・5、本家 kimitolink-linktree#726）",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    "src/js/app-store-update.js",
+    "src/js/app-update.js",
+    "src/js/person-link.js",
+    "src/me/index.html",
+    "test/android-in-app-update.test.mjs",
+    "test/app-store-update.test.mjs",
+    "test/person-link.test.mjs"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

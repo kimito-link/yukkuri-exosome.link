@@ -138,12 +138,19 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: Install Capacitor iOS toolchain + assets
-        run: npm install --save-dev @capacitor/cli@8 @capacitor/ios@8 @capacitor/assets@3 @capacitor/splash-screen@8 --no-audit --no-fund
+        run: npm install --save-dev @capacitor/cli@8 @capacitor/ios@8 @capacitor/assets@3 @capacitor/splash-screen@8 @capacitor-community/apple-sign-in@7.1.0 --no-audit --no-fund
 
       - name: Prepare webDir (Capacitor uses www/; server.url overrides at runtime)
         run: |
           # ゆっくりエクソソームは Vanilla なので、src/ をそのまま www/ にミラーするだけ。
           node scripts/copy-web-to-www.mjs
+
+      # 「Xで続ける」をアプリ内のログイン用シート（ASWebAuthenticationSession）で通すためのプラグイン。
+      # kimito.link・Voice と同じ差し替え（Capacitor 8 に合わせる＋シートを開く webAuth を足す）。
+      # ★WKWebView の中の X ログインは、X の「Google でログイン」で Safari に飛ばされて真っ白に止まる（2026-12-24 確定）。
+      # ★cap add ios より前。上の npm install の後に流す。
+      - name: Patch apple-sign-in plugin (in-app X login sheet)
+        run: node scripts/app/patch-apple-sign-in-spm.mjs
 
       - name: Add/copy iOS platform
         run: |
