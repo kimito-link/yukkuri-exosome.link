@@ -81,6 +81,13 @@
                     <div class="me-list__arrow">›</div>
                 </a>
             </div>
+            <div class="me-list">
+                <a href="../people/" class="me-list__item">
+                    <div class="me-list__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></div>
+                    <div class="me-list__label">シリーズの仲間をさがす</div>
+                    <div class="me-list__arrow">›</div>
+                </a>
+            </div>
 
             <!-- 統計 -->
             <h2 class="app-section-title">

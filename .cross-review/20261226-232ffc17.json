@@ -1,0 +1,41 @@
+{
+  "reviewedSha": "232ffc1709b5005edf32b4d9becb8e98464f2072",
+  "base": "e4d4903f8e5f2cdbbf9263663f9fae586e481e16",
+  "at": "2026-12-26T11:50:12+00:00",
+  "fixedBy": "grok",
+  "what": "シリーズの仲間をさがす: X 風のアカウント検索（最近の検索と候補一覧）を追加",
+  "why": "シリーズの他のアプリと同じように、名前や @ID からシリーズの人を探して kimito.link のページへ行けるようにする",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    "functions/api/kimito-public-person.js",
+    "src/css/people-search.css",
+    "src/js/me.js",
+    "src/js/people-search.js",
+    "src/js/x-account-search-history.js",
+    "src/people/index.html",
+    "test/people-search.test.mjs"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 69h41m)"
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 5,
+      "log": "20261226-205005-review-codex.log",
+      "fenced": false,
+      "status": "unavailable",
+      "reason": "Codex はクレジット切れ（Your workspace is out of credits）"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "直した AI (grok) と同じ系統なので頼まない"
+    }
+  ],
+  "note": "決まり7。使えたレビュー役が無い（Antigravity は週間枠切れで 2026-12-29 18:31 JST まで使えない・Codex はクレジット切れ・grok はこの変更を直した AI と同じ系統なので頼まない）。追加の課金はしていない。指摘は無いので handled は空。画面の確認は PR 本文の 実地: と、プレビュー・本番・アプリ内の確認待ち #138 で別に扱う。",
+  "handled": []
+}

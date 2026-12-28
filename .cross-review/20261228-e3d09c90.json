@@ -1,0 +1,16 @@
+{
+  "reviewedSha": "e3d09c90eead0f9b51b75ed8ca49ae069a59dbe8",
+  "base": "7190d05f90c21fdf9f0235556a772b97a791c85f",
+  "at": "2026-12-28T16:31:29+00:00",
+  "fixedBy": "claude",
+  "what": "people-search.js: 公開検索が通信失敗・上限（error）のときに完全一致の写しへ回して「見つかりませんでした」と出していたのを、404 のときだけ回すようにした。試験を1件足した",
+  "why": "ユーザー目線の点検で、通信失敗なのに「合う人は見つかりませんでした」と出た（PR 本文の約束と食い違う）",
+  "focus": "404・通信失敗・上限・正常の4通りで出る文が正しいか、最近の検索の残り方",
+  "files": ["src/js/people-search.js", "test/people-search.test.mjs"],
+  "reviewers": [
+    { "name": "neon", "status": "unavailable", "reason": "この環境に Antigravity (agy) が無い" },
+    { "name": "codex", "status": "unavailable", "reason": "この環境に Codex CLI が無い" },
+    { "name": "grok", "status": "unavailable", "reason": "この環境に Grok Build が無い" }
+  ],
+  "note": "1行の条件の直し。Playwright で 503 を返したときに「候補を読み込めませんでした」が出るのを確かめた"
+}

@@ -454,6 +454,9 @@ function showOnboarding(depth = 0, onDone = null) {
 /** 初回起動時の自動表示 */
 function autoShowOnboardingIfNeeded(depth = 0) {
     if (isOnboardingDone()) return false;
+    // ブラウザで開いた Web では自動で出さない（開いてすぐ画面全体をふさぐ窓は検索の評価を下げ、離脱も増やす）。
+    // アプリ（Capacitor・TWA・ホーム画面のPWA）の初回だけ。「わたし」画面からの見直しは今までどおり。
+    if (typeof yeIsAppShell !== 'function' || !yeIsAppShell()) return false;
     // すこし遅らせて、アプリシェルが先に見える状態でから出す
     setTimeout(() => showOnboarding(depth), 100);
     return true;

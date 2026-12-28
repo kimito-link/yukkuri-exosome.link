@@ -1,0 +1,16 @@
+{
+  "reviewedSha": "30ebe176053b5d7e2e2e207f19393d5bde6c2c12",
+  "base": "7190d05f90c21fdf9f0235556a772b97a791c85f",
+  "at": "2026-12-28T16:23:10+00:00",
+  "fixedBy": "claude",
+  "what": "capacitor.config.ts の allowNavigation に kimito.link と www.kimito.link を戻した（姉妹サービスは戻さない）。試験を1件足した",
+  "why": "iOS 0.2.2 で、ランキング参加・本家マイページがログインの別な Safari に出ていた。りんく 2026-12-23「Web 版を開くときはログインを引き継ぐ」",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、未ログインで本家のログイン画面に出て Google の真っ白にならないか、アプリへ戻れるか",
+  "files": ["capacitor.config.ts", "test/native-in-app-links.test.mjs"],
+  "reviewers": [
+    { "name": "neon", "status": "unavailable", "reason": "この環境に Antigravity (agy) が無い" },
+    { "name": "codex", "status": "unavailable", "reason": "この環境に Codex CLI が無い" },
+    { "name": "grok", "status": "unavailable", "reason": "この環境に Grok Build が無い" }
+  ],
+  "note": "12-24 に grok が「本家がアプリ内に開いて戻れない」と指摘して外した2行を戻す。戻れない件は同じ版から入った横スワイプで戻る（patch-ios-webview.mjs）で解消。未ログインの本家ログイン画面は auth.js の guardKimitoLoginLinksInIosShell が先にアプリのログインを開く"
+}
