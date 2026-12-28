@@ -71,9 +71,20 @@ const config: CapacitorConfig = {
     //   （surechigai./doin./voice.kimito.link）の Web 版がこのアプリの中に出て、
     //   エクソソームのタブも戻る手段も無い画面に閉じ込められていた。一覧に無い行き先は
     //   iOS は Safari、Android はそのアプリかブラウザで開く。
+    // ★2026-12-28 kimito.link と www.kimito.link を戻した。iOS 0.2.2 で、ランキング参加・本家マイページが
+    //   ログインの別な Safari に出て、未ログインの kimito.link が開いていた（Capacitor は一覧に無いと
+    //   UIApplication.open で外へ出す: WebViewDelegationHandler.swift decidePolicyFor）。
+    //   りんく 2026-12-23「Web 版を開くときはログインを引き継ぐ」に合わせ、アプリの中で開いて
+    //   Clerk のログイン（.kimito.link のクッキー）をそのまま使う。上の 12-24 の「戻れない」は、
+    //   同じ版から入った横スワイプで戻る（scripts/patch-ios-webview.mjs・ye_shell_back）で解消している。
+    //   未ログインで本家のログイン画面へ行くリンクは auth.js の guardKimitoLoginLinksInIosShell が先に
+    //   このアプリのログインを開く（Google の真っ白を避ける）。姉妹サービス（surechigai. など）は
+    //   その守りが無いので戻さず、今までどおり外で開く。
     allowNavigation: [
       'exosome.kimito.link',
       '*.exosome.kimito.link',
+      'kimito.link',
+      'www.kimito.link',
       'clerk.kimito.link',    // Clerk Frontend API
       'accounts.kimito.link', // Clerk のアカウント画面
       'x.com',
