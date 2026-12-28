@@ -1,0 +1,57 @@
+{
+  "reviewedSha": "48397d05b92c54c2f412014a8eabdd7b90e86eae",
+  "base": "7190d05f90c21fdf9f0235556a772b97a791c85f",
+  "at": "2026-12-28T20:44:52+00:00",
+  "fixedBy": "claude",
+  "what": "ログイン中かを kimito.link の /api/me（サーバーの答え）で決める。Cookie だけの 401 はゲストにしない",
+  "why": "アプリで Clerk の読み込みが遅い・失敗すると、ログイン中の人にゲストの入口が出るため（キット 26_WEB_APP_PARITY）",
+  "focus": "ログイン (ログイン中の人を勝手にゲストにしないか・記録が消えないか)、アプリの画面に Web 版用の作りが残っていないか",
+  "files": [
+    "src/about/index.html",
+    "src/advice/index.html",
+    "src/articles/index.html",
+    "src/basics/vs-stem-cell/index.html",
+    "src/basics/vs-supernatant/index.html",
+    "src/basics/what-is-exosome/index.html",
+    "src/beauty-sim/index.html",
+    "src/boost/index.html",
+    "src/characters/index.html",
+    "src/check/index.html",
+    "src/cinema/index.html",
+    "src/clock/index.html",
+    "src/garden/index.html",
+    "src/glossary/index.html",
+    "src/index.html",
+    "src/js/auth-mode.js",
+    "src/js/auth-state.mjs",
+    "src/js/server-auth.js",
+    "src/line/index.html",
+    "src/me/index.html",
+    "src/quiz/index.html",
+    "src/selfcare/index.html",
+    "src/shelf/index.html",
+    "src/start/index.html",
+    "src/treatment/choose/index.html",
+    "src/treatment/types/index.html",
+    "src/turnover/index.html",
+    "test/server-auth.test.mjs"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "クラウドのセッションで作業しており、このレビュアーの CLI が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "クラウドのセッションで作業しており、このレビュアーの CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "クラウドのセッションで作業しており、このレビュアーの CLI が無い"
+    }
+  ],
+  "note": "別AIレビューはクラウドでは回せないため unavailable で記録。"
+}
