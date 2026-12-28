@@ -1,0 +1,16 @@
+{
+  "reviewedSha": "2e47f72aaa52cd73762e9636e00cb23854b35bc3",
+  "base": "7190d05f90c21fdf9f0235556a772b97a791c85f",
+  "at": "2026-12-28T16:26:34+00:00",
+  "fixedBy": "claude",
+  "what": "メモ（旧 Boost）の絵文字を線画にし英語の効果札を外す・アプリ表示ではホームと LP のストア案内を出さない。今の main（ストアリンクの出所の印）とのぶつかりを、両方を残す形で直した",
+  "why": "効果を連想させる表記を減らす・アプリの中で自分自身のダウンロードを勧めない（PR 88）",
+  "focus": "アプリ表示の見分け（Capacitor・ye_shell・standalone・android-app://）、ブラウザではストア案内が今までどおり出るか、出所の印（ct=/referrer=）が残っているか",
+  "files": ["src/boost/index.html", "src/js/boost.js", "src/js/today.js", "src/lp/index.html", "test/boost-store.test.mjs"],
+  "reviewers": [
+    { "name": "neon", "status": "unavailable", "reason": "この環境に Antigravity (agy) が無い" },
+    { "name": "codex", "status": "unavailable", "reason": "この環境に Codex CLI が無い" },
+    { "name": "grok", "status": "unavailable", "reason": "この環境に Grok Build が無い" }
+  ],
+  "note": "Playwright でスマホ・PC×ブラウザ・アプリ表示を開いて確かめた（PR 本文）"
+}
