@@ -620,9 +620,8 @@ const TodayScreen = {
     },
 
     downloadHtml() {
-        if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) return '';
-        // ホーム画面に置いたウェブアプリ・TWA で開いている人にも出さない（もう入っている）。
-        if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return '';
+        // アプリ表示（Capacitor・TWA（ye_shell）・ホーム画面のウェブアプリ）では出さない（もう入っている。外部のストアへも案内しない）。
+        if (yeIsAppShell()) return '';
         const APPLE = 'https://apps.apple.com/jp/app/id6775201794?ct=yukkuri_exosome_web_top&mt=8';
         const PLAY = 'https://play.google.com/store/apps/details?id=com.kimito.link.yukkuriexosome&referrer=utm_source%3Dyukkuri_exosome_web%26utm_medium%3Dtop%26utm_campaign%3Dweb_install';
         const ua = (navigator.userAgent || '');
