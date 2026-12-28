@@ -85,24 +85,18 @@
         }, 5000);
     }
 
-    function boot() {
-        if (typeof YEAuth === 'undefined') {
-            // ★auth.js が読まれていない画面。member 扱いにしない（fail-closed）。
-            if (window.console) console.error('[auth-mode] auth.js が読み込まれていません');
-            setMode('guest');
-            return;
-        }
-
+    function checkLocalSession(serverSaysIn) {
         if (getMode() !== 'member') return; // guest はそのまま。裏取り不要。
 
-        if (!hasLiveClerkCookie()) {
+        if (!serverSaysIn && !hasLiveClerkCookie()) {
             // <head> スニペットは member と見たが、その後 cookie が失効した極小の隙間。
             setMode('guest');
             return;
         }
 
         // 裏で実セッションを確かめる。切れていればトースト＋guestへ（リダイレクトしない）。
-        YEAuth.ensureSession().then(function (ok) {
+        var check = serverSaysIn ? Promise.resolve(true) : YEAuth.ensureSession();
+        check.then(function (ok) {
             if (ok) {
                 // ★同期で記録の持ち主を今の人に合わせてから、利用サマリ（パスポート）を送る（2026-12-23）。
                 //   並べて走らせると、前の人の記録の日数が今の人のダッシュボードに出る。
@@ -118,6 +112,47 @@
                 showSessionExpiredToast();
             }
         });
+    }
+
+    function boot() {
+        if (typeof YEAuth === 'undefined') {
+            // ★auth.js が読まれていない画面。member 扱いにしない（fail-closed）。
+            if (window.console) console.error('[auth-mode] auth.js が読み込まれていません');
+            setMode('guest');
+            return;
+        }
+
+        // ★サーバーの答え（YEServerAuth）を最優先にそろえる。signed-in なら member、
+        //   signed-out（401/403）なら guest。unknown は何も変えず従来の確認に任せる
+        //   （ゲストの入口を勝手に出さない）。アプリで Clerk の読み込みが遅い・cookie が無くても、
+        //   ログイン中の人が guest にならない。
+        if (!window.YEServerAuth) { checkLocalSession(false); return; }
+        YEServerAuth.resolve().then(function (r) {
+            var st = r.state.status;
+            if (st === 'signed-in') {
+                if (getMode() !== 'member') {
+                    setMode('member'); // 先に member にする（関所は member なら通す）
+                    YEStorage.set('auth_signed_in', true);
+                    // 画面は guest で描いた後なので1回だけ描き直す（記録は localStorage に残っている）。
+                    try {
+                        if (!sessionStorage.getItem('ye_auth_reloaded')) {
+                            sessionStorage.setItem('ye_auth_reloaded', '1');
+                            location.reload();
+                            return;
+                        }
+                    } catch (e) { /* sessionStorage が使えなければ描き直さない */ }
+                }
+                checkLocalSession(true);
+            } else if (st === 'signed-out') {
+                if (getMode() === 'member') {
+                    YEStorage.remove('auth_signed_in');
+                    setMode('guest');
+                    showSessionExpiredToast();
+                }
+            } else { // unknown: ゲストにしない。従来の確認に任せる
+                checkLocalSession(false);
+            }
+        }).catch(function () { checkLocalSession(false); });
     }
 
     if (document.readyState === 'loading') {
