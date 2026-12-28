@@ -23,7 +23,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
 
 test('未ログインの最初の画面: 1分チェックと施術イメージを、ログインなしで押せる大きいボタンにしている', () => {
   const hero = body(today, 'guestHeroHtml() {', 'guestHtml() {');
-  assert.match(hero, /href="check\/"/);
+  assert.match(hero, /href="start\/"/);
   assert.match(hero, /href="beauty-sim\/"/);
   assert.match(hero, /<h1 class="t-fv__title">/);
   assert.match(hero, /ログイン不要/);
@@ -86,7 +86,7 @@ test('未ログインのときだけEPバーを隠す。上の余白も一緒に
 
 test('最初のボタンは指で押せる大きさ（高さ64px以上）', () => {
   assert.match(css, /\.t-fv__cta \{[^}]*min-height: 64px/s);
-  assert.match(css, /\.t-guest__login \{[^}]*min-height: 44px/s);
+  assert.match(css, /\.t-guest__login \{[^}]*min-height: (44px|var\(--tap-min\))/s);
 });
 
 // ------------------------------------------------------------------

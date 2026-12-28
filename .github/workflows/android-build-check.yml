@@ -1,0 +1,42 @@
+# Android（TWA）のアプリ本体が組み立てられるかだけを確かめる（署名・提出はしない）。
+#
+# android-twa/ を変える PR で、ストアに出す前に Java のまちがいや依存の取りこぼしに気づくため。
+# 署名鍵を使わない debug ビルドなので Secrets は要らない。
+name: android-build-check
+
+on:
+  pull_request:
+    paths:
+      - "android-twa/**"
+      - ".github/workflows/android-build-check.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: android-build-check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  assemble-debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0"
+      - name: Build debug APK
+        working-directory: android-twa
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew --no-daemon assembleDebug
+          ls -l app/build/outputs/apk/debug/

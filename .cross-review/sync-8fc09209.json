@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "8fc09209a82dad517f22e029c30822847459db93",
+  "base": "7929f329a20d41a6c04b8eaf2bf000e1a27a041a",
+  "at": "2026-12-25T05:10:28+00:00",
+  "fixedBy": "claude",
+  "what": "shared/kimito-hub/parts-map.json の sibling-catalog を synced に変え、copies を各姉妹の名簿ファイルに書き直し、shells を追加。README.md の地図の表も更新",
+  "why": "動員の一覧を名簿から読む形にした（別リポの変更）ので部品の地図を実態に合わせる",
+  "focus": "copies・shells に挙げたパスが各姉妹リポに本当にあるか・status を synced にしてよいか（パスポートの SIBLINGS の写しが残る）・parts-map.json を読む検査や同期スクリプトのスキーマ（shells という新しいキー）を壊さないか",
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 2h12m)"
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 471,
+      "log": "20261225-140231-review-grok.log",
+      "status": "ran",
+      "findings": []
+    }
+  ],
+  "note": "本家 kimito-link/kimitolink-linktree の .cross-review/20261225-8fc09209.json の写し。同じ中身を shared/kimito-hub/ から同期したため、本家でのレビューをこのリポのパスに読み替えて載せた（scripts/hub/sync-evidence.mjs）。",
+  "files": [
+    "docs/kimito-series/parts-map.json"
+  ],
+  "source": {
+    "repo": "kimito-link/kimitolink-linktree",
+    "record": ".cross-review/20261225-8fc09209.json",
+    "syncedAt": "aee739b4d2a8b42a71a106b5d2a7066929f3b192"
+  }
+}

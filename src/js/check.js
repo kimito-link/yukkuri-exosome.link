@@ -293,7 +293,8 @@ const CheckScreen = {
 
     renderResult() {
         const r = checkScore(this.kind, this.answers);
-        const guest = typeof yeIsGuest === 'function' ? yeIsGuest() : !yeIsMemberMode();
+        // ログインなしで記録できる3日間が残っているゲストは、ログインを挟まずホームで記録できる。
+        const guest = typeof yeRecordOpen === 'function' ? !yeRecordOpen() : !yeIsMemberMode();
         const startBtn = guest
             ? `<button type="button" class="btn btn--primary" id="check-login">ログインして記録をはじめる</button>`
             : `<a class="btn btn--primary" href="../">ホームで記録する</a>`;

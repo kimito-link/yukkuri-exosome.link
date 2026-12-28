@@ -83,6 +83,118 @@
         }
     ];
 
+    // ---------- 施術といっしょに、毎日のケア（ロンジェビティ） ----------
+    // 書き方は .claude/skills/longevity（言えることは強く、言えないことは言わない）。
+    // 段: A=くらべた試験がある / B=関連の報告（因果ではない）/ C=研究中（動物・小規模が中心）。効能語（若返る・効く 等）は使わない。
+    // 出典: uv=Hughes ほか Ann Intern Med 2013（日焼け止めの毎日使用のランダム化比較、4.5年）
+    //       smoke=喫煙と顔のしわの関連（Kadunce ほか Ann Intern Med 1991 など観察研究）
+    //       heal=Møller ほか Lancet 2002（手術前の禁煙で傷の合併症が減ったランダム化比較）
+    //       hair=Su・Chen Arch Dermatol 2007（喫煙と男性型脱毛の関連、横断研究）
+    var CARE = {
+        uv: { grade: 'A', title: '日焼け止めを毎日ぬる',
+            text: '日焼け止めを毎日ぬった人たちは、ぬりたいときだけの人たちより、4年半後の肌の光による老化の進み方がゆるやかだった、という比較試験があります。' },
+        smoke: { grade: 'B', title: 'たばこを控える',
+            text: 'たばこを吸う人ほど顔のしわが多い傾向が、観察研究で報告されています（関連であって、たばこだけが原因と言い切れるわけではありません）。' },
+        heal: { grade: 'A', title: '施術の前後はたばこを控える',
+            text: 'たばこは傷の治りを遅らせることが知られていて、手術の前に禁煙すると傷のトラブルが減った、という比較試験があります。' },
+        hair: { grade: 'B', title: '髪のことは、生活習慣だけで決めつけない',
+            text: 'たばこを吸う男性で薄毛が進みやすい関連が報告されています。ただしAGAは生活習慣を整えるだけで止めるのは難しいと考えられているので、気になったら早めに医師へ。' }
+    };
+    var CARE_GRADE = { A: 'くらべた試験あり', B: '関連の報告', C: '研究中' };
+    var MENU_CARE = {
+        // キーは MENUS の id と同じにする（違うと「この施術で気をつけたいこと」が黙って出ない）。
+        // エラ・脇・肩のボトックスは、根拠のある毎日のケアが無いので載せない（無理に作らない）。
+        'mesogun': ['uv', 'smoke'], 'botox-face': ['uv', 'smoke'],
+        'aga-oral': ['hair'], 'mesogun-scalp': ['hair']
+    };
+
+    // 体の土台（どの施術でも出す）。kimito.link のランキングと同じ「睡眠・歩数・ファスティング」。
+    // 出典: sleep=Spiegel ほか Ann Intern Med 2004（寝不足でレプチン低下・グレリン上昇、介入研究）
+    //             Axelsson ほか BMJ 2010（寝不足の顔写真は疲れて見えると評価された、小規模の実験）
+    //       walk=Paluch ほか Lancet Public Health 2022（歩数と死亡の関連、15コホートのメタ解析）
+    //       つながり（HTML側）=Holt-Lunstad ほか PLoS Med 2010（社会的つながりと死亡、148研究のメタ解析）
+    //       fast=オートファジーと空腹時間の研究は多くが酵母・動物（スキル第2〜3節）。長さは競わせない。
+    var BASE_CARE = [
+        { key: 'sleep', grade: 'A', title: '眠る',
+            text: '寝不足が続くと、満腹のサイン（レプチン）が下がって空腹のサイン（グレリン）が上がり、翌日に食べ過ぎやすくなることが分かっています。寝不足の日の顔は、ほかの人から「疲れて見える」と評価されやすかったという小さな実験もあります。',
+            link: '../', linkText: 'このアプリで睡眠を記録する' },
+        { key: 'walk', grade: 'B', title: '歩く',
+            text: '1日の歩数が多い人ほど、亡くなるリスクが低い傾向が、たくさんの観察研究をまとめた分析で報告されています（60歳以上は6,000〜8,000歩、60歳未満は8,000〜10,000歩あたりで頭打ち）。関連であって、歩けば必ず、という話ではありません。',
+            link: 'kimito', linkText: 'kimito.link で歩数を記録する' },
+        { key: 'fast', grade: 'C', title: 'ファスティング（空腹の時間）',
+            text: '空腹の時間とオートファジー（細胞の中の古い部品を分解して再利用するしくみ）の話は、多くが酵母や動物の研究です。ヒトで何時間から起きるかは分かっていません。施術の前後や、持病・服薬があるときは医師に相談してからにしてね。',
+            link: 'kimito', linkText: 'kimito.link で記録した日を数える' }
+    ];
+
+    /** この端末に記録された直近7日の睡眠のうち、7時間以上の日数（記録がなければ null） */
+    function recentSleepDays() {
+        if (typeof YEStorage === 'undefined') return null;
+        var n = 0, any = false;
+        for (var i = 0; i < 7; i++) {
+            var d = new Date(); d.setDate(d.getDate() - i);
+            var key = 'sleep_' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+            var rec = YEStorage.get(key, null);
+            if (rec && rec.minutes) { any = true; if (rec.minutes >= 420) n++; }
+        }
+        return any ? n : null;
+    }
+
+    function careItem(c) {
+        var li = document.createElement('li');
+        li.className = 'bs-care__item';
+        var head = document.createElement('p');
+        head.className = 'bs-care__title';
+        var tag = document.createElement('span');
+        tag.className = 'bs-care__grade bs-care__grade--' + c.grade;
+        tag.textContent = CARE_GRADE[c.grade];
+        head.appendChild(document.createTextNode(c.title));
+        head.appendChild(tag);
+        var body = document.createElement('p');
+        body.className = 'bs-care__text';
+        body.textContent = c.text;
+        li.appendChild(head); li.appendChild(body);
+        if (c.key === 'sleep') {
+            var days = recentSleepDays();
+            if (days !== null) {
+                var mine = document.createElement('p');
+                mine.className = 'bs-care__mine';
+                mine.textContent = 'あなたの記録：この1週間で7時間以上眠れた日は ' + days + '日';
+                li.appendChild(mine);
+            }
+        }
+        if (c.link) {
+            var a = document.createElement('a');
+            a.className = 'bs-care__link';
+            a.textContent = c.linkText;
+            // 'kimito' は kimito.link の記録ページ。URL は HTML の data-kimito-href に置く
+            // （このファイルには外部 URL を書かない決まり。test/sejutsu-image.test.mjs）
+            var base = $('bs-care-list');
+            var kimito = c.link === 'kimito' && base ? base.getAttribute('data-kimito-href') : '';
+            a.href = kimito || c.link;
+            if (kimito) {
+                a.target = '_blank'; a.rel = 'noopener';
+                a.setAttribute('data-ref-link', '');
+                if (typeof RefPartner !== 'undefined' && RefPartner.getKimitoUrlWithRef) a.href = RefPartner.getKimitoUrlWithRef(kimito);
+            }
+            li.appendChild(a);
+        }
+        return li;
+    }
+
+    function renderCare() {
+        var extra = $('bs-care-extra');
+        if (extra) {
+            extra.innerHTML = '';
+            (state.menu ? (MENU_CARE[state.menu.id] || []) : []).forEach(function (k) { extra.appendChild(careItem(CARE[k])); });
+            $('bs-care-extra-box').hidden = !extra.children.length;
+        }
+        var base = $('bs-care-list');
+        if (base && !base.children.length) BASE_CARE.forEach(function (c) { base.appendChild(careItem(c)); });
+    }
+
+
+
+    var TANU_PICK = 'まずは自分の写真を選ぶか、見本の顔で試してみて。写真はこの端末の中だけで加工するわ。';
     var TANU_START = '気になるところをクリックかタップしてみて。押しっぱなしにすると範囲が広がるし、なぞって選んでもいいわよ。そこで何をしたいか選ぶと、加工のイメージが見られるの。';
 
     var MAX_SIDE = 720;          // 加工する画像の長い辺（端末の負担を抑える）
@@ -101,6 +213,8 @@
           actions: [['目もとのシワを目立たなく', ['botox-face']]] },
         { id: 'crow', name: '目じり', shape: [0.74, -0.19, 0.1, 0.1], mirror: true,
           actions: [['シワを目立たなく', ['botox-face']]] },
+        { id: 'nose', name: '鼻', shape: [0, 0.16, 0.15, 0.2],
+          actions: [['毛穴を目立たなく', ['mesogun']]] }, // メニューに無いダーマペン・しみ取りは外した（押しても何も出なかった）
         { id: 'cheek', name: 'ほお', shape: [0.47, 0.15, 0.2, 0.16], mirror: true,
           actions: [['肌をなめらかに', ['mesogun']]] },
         { id: 'jaw', name: 'エラ', shape: [0.86, 0.58, 0.15, 0.2], mirror: true,
@@ -110,6 +224,19 @@
     ];
     var WHOLE_FACE = { id: 'whole', name: '顔全体',
         actions: [['肌をなめらかに', ['mesogun']]] };
+
+    // 写真の上に並べる部位のボタン（押すとその場所を囲んで「なにをする？」を出す）
+    // ★REGIONS に無い部位（合うメニューが無い所）は出さない。押しても何も起きないボタンを作らないため（下の filter）
+    var PART_BUTTONS = [
+        ['hair', '髪の毛'], ['forehead', '額'], ['glabella', '眉間'], ['eyes', '目もと'], ['crow', '目じり'], ['nose', '鼻'],
+        ['cheek', 'ほお'], ['jaw', 'エラ'], ['faceline', 'フェイスライン'], ['whole', '顔全体']
+    ];
+
+    function regionById(id) {
+        if (id === 'whole') return WHOLE_FACE;
+        for (var i = 0; i < REGIONS.length; i++) if (REGIONS[i].id === id) return REGIONS[i];
+        return null;
+    }
 
     function menuById(id) {
         for (var i = 0; i < MENUS.length; i++) if (MENUS[i].id === id) return MENUS[i];
@@ -148,8 +275,13 @@
             state.oval = ovalHint
                 ? { cx: ovalHint.cx * w, cy: ovalHint.cy * h, rx: ovalHint.rx * w, ry: ovalHint.ry * h }
                 : { cx: w / 2, cy: h * 0.46, rx: w * 0.26, ry: h * 0.27 };
+            if (ovalHint) {
+                // 見本の顔は位置がわかっているので、そのまま部位をえらぶ画面へ
+                enterView();
+            } else {
             setStep('align');
-            if (!ovalHint) autoAlign(c);
+                autoAlign(c);
+            }
         };
         img.onerror = function () {
             if (url.indexOf('blob:') === 0) URL.revokeObjectURL(url);
@@ -212,10 +344,14 @@
             });
             var face = list[0];
             var o = face && face.keypoints && face.keypoints.length >= 4 ? ovalFromKeypoints(face.keypoints, state.w, state.h) : null;
-            if (!o) { showMessage('顔を自動で見つけられなかったの。枠を指で動かして合わせてね。'); return; }
+            if (!o) { showMessage('顔を自動で見つけられなかったの。枠を動かして、目と口に合わせてね。'); return; }
             state.oval = o;
+            if (state.step === 'align' && !state.alignTouched) {
+                enterView('顔の位置は自動で合わせたわ。加工がずれるときは、下の「枠をあわせ直す」で直せるわよ。');
+            } else {
             if (state.step === 'align') drawAlign();
-            showMessage('顔の位置を自動で合わせたわ。ずれていたら指で動かしてね。');
+                showMessage('顔の位置を自動で合わせたわ。ずれていたら枠を動かしてね。');
+            }
         }).catch(function () {
             if (seq !== alignSeq) return;
             showMessage(null);
@@ -236,18 +372,40 @@
             var c = $(id); if (c) { c.width = 1; c.height = 1; }
         });
         setStep('pick');
+        renderMenuInfo();
     }
 
     // ---------- 画面の切り替え ----------
 
-    function setStep(step) {
+    function setStep(step, opts) {
+        var prev = state.step;
         state.step = step;
+        var active = null;
         document.querySelectorAll('[data-bs-step]').forEach(function (el) {
             el.hidden = el.getAttribute('data-bs-step') !== step;
+            if (!el.hidden) active = el;
         });
-        if (step === 'align') drawAlign();
+        // お知らせは、いま見ている段のカードの中（見出しの下）に出す。ページの下に出しても気づかれない
+        var msg = $('bs-msg');
+        if (msg && active) {
+            var anchor = active.querySelector('.bs-hint') || active.querySelector('h2');
+            if (anchor && anchor.nextSibling !== msg) anchor.parentNode.insertBefore(msg, anchor.nextSibling);
+        }
+        if (step === 'align') { state.alignTouched = false; drawAlign(); }
         if (step === 'view') render();
-        showMessage(null);
+        showMessage(opts && opts.message ? opts.message : null);
+        // 段が変わったら、そのカードの頭を画面に入れる（PCで写真の下まで流れたままにならないように）
+        if (active && prev && prev !== step && active.scrollIntoView) {
+            var top = active.getBoundingClientRect().top;
+            if (top < 0 || top > window.innerHeight * 0.4) active.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        }
+    }
+
+    // 部位をえらぶ画面へ（位置あわせのあと、または位置が自動で決まったとき）
+    function enterView(message) {
+        state.sel = null; state.mask = null; state.region = null; state.action = null;
+        if (state.menu && state.menu.kind !== 'card') state.menu = null;
+        setStep('view', { message: message });
     }
 
     function showMessage(text) {
@@ -308,6 +466,7 @@
             c.setPointerCapture(e.pointerId);
             var p = toImg(e);
             dragging = { x: p.x, y: p.y, cx: state.oval.cx, cy: state.oval.cy };
+            state.alignTouched = true;
         });
         c.addEventListener('pointermove', function (e) {
             if (!dragging) return;
@@ -322,6 +481,7 @@
         var size = $('bs-oval-size');
         if (size) size.addEventListener('input', function () {
             if (!state.oval) return;
+            state.alignTouched = true;
             var rx = (parseInt(size.value, 10) / 100) * state.w;
             state.oval.ry = state.oval.ry * (rx / state.oval.rx);
             state.oval.rx = rx;
@@ -687,7 +847,44 @@
         g.clearRect(0, 0, c.width, c.height);
         if (live) { state.sel = live; state.showMark = true; }
         // えらんだ後は印を消して、加工の結果が見えるようにする
-        if (state.showMark) paintSelection(g, 'rgb(232 106 140 / 30%)');
+        if (state.showMark && state.sel) {
+            // えらんだ場所にフォーカス: まわりを暗くして、えらんだ場所だけ明るく残す
+            g.fillStyle = 'rgb(20 14 12 / 42%)';
+            g.fillRect(0, 0, c.width, c.height);
+            g.globalCompositeOperation = 'destination-out';
+            paintSelection(g, '#000');
+            g.globalCompositeOperation = 'source-over';
+            paintSelection(g, 'rgb(232 106 140 / 16%)');
+        }
+        renderPartButtons();
+    }
+
+    function renderPartButtons() {
+        var cur = state.sel && state.sel.type === 'region' && state.region ? state.region.id : null;
+        document.querySelectorAll('[data-bs-part]').forEach(function (b) {
+            b.setAttribute('aria-pressed', b.getAttribute('data-bs-part') === cur ? 'true' : 'false');
+        });
+    }
+
+    // 部位のボタンから選ぶ（写真をタップしたのと同じ流れ。左右がある部位は両側を囲む）
+    function selectPart(id) {
+        var r = regionById(id);
+        if (!r || !state.oval) return;
+        // 説明だけのメニュー（脇・肩）を見ている間は写真が隠れていて、「なにをする？」が出せない。写真に戻してから選ぶ
+        if (state.menu && state.menu.kind === 'card') { state.menu = null; render(); }
+        if (state.mode !== 'mark') setMode('mark');
+        state.region = r;
+        state.sel = { type: 'region', region: r, u: 1 };
+        state.showMark = true;
+        drawMarkOverlay();
+        var stage = $('bs-stage');
+        var sr = stage.getBoundingClientRect();
+        var o = state.oval;
+        var cu = r.shape ? (r.mirror ? Math.abs(r.shape[0]) : r.shape[0]) : 0;
+        var cv = r.shape ? r.shape[1] + r.shape[3] : 0.3;
+        var x = sr.left + (o.cx + cu * o.rx) / state.w * sr.width;
+        var y = sr.top + (o.cy + cv * o.ry) / state.h * sr.height;
+        showPopup(x, y);
     }
 
     function showPopup(clientX, clientY) {
@@ -732,6 +929,7 @@
 
     // 「おでこ：シワを目立たなく」と、そのやり方の候補
     function renderChoice() {
+        renderPartButtons();
         var box = $('bs-choice');
         if (!box) return;
         if (!state.region || !state.action || !state.menu) { box.hidden = true; return; }
@@ -775,9 +973,11 @@
         if (info) info.hidden = !m;
         var strengthRow0 = $('bs-strength-row');
         if (!m) {
-            $('bs-tanu-text').textContent = TANU_START;
+            $('bs-tanu-text').textContent = state.step === 'view' ? TANU_START : TANU_PICK;
             if (strengthRow0) strengthRow0.hidden = true;
             document.querySelectorAll('[data-bs-menu]').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+            renderConsult();
+            renderCare();
             return;
         }
         $('bs-menu-name').textContent = m.name;
@@ -797,6 +997,7 @@
         var strengthRow = $('bs-strength-row');
         if (strengthRow) strengthRow.hidden = m.kind === 'card';
         renderConsult();
+        renderCare();
     }
 
     // ---------- 医師への相談（ブラウザのときだけ LINE の入口を足す） ----------
@@ -977,6 +1178,19 @@
         document.querySelectorAll('[data-bs-mode]').forEach(function (b) {
             b.addEventListener('click', function () { setMode(b.getAttribute('data-bs-mode')); });
         });
+        var parts = $('bs-parts');
+        if (parts) {
+            PART_BUTTONS.filter(function (pb) { return regionById(pb[0]); }).forEach(function (pb) {
+                var b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'bs-part';
+                b.setAttribute('data-bs-part', pb[0]);
+                b.setAttribute('aria-pressed', 'false');
+                b.textContent = pb[1];
+                b.addEventListener('click', function () { selectPart(pb[0]); });
+                parts.appendChild(b);
+            });
+        }
         $('bs-mirror').addEventListener('change', function (e) {
             state.mirror = e.target.checked;
             drawMarkOverlay();
@@ -987,18 +1201,19 @@
         });
     }
 
-    // 見本の顔（AIで作った実在しない人）。oval は枠の初期位置 [cx, cy, rx, ry]（画像の幅・高さに対する割合）
+    // 見本の顔（AIで作った実在しない人）。oval は枠の位置 [cx, cy, rx, ry]（画像の幅・高さに対する割合）。
+    // 値は同梱の顔検出（autoAlign と同じ計算）で出したもの
     var SAMPLES = [
-        { sex: '女性', age: '20代', src: '../images/beauty-sim/sample-woman-20.jpg', oval: [0.525, 0.504, 0.345, 0.296] },
-        { sex: '女性', age: '30代', src: '../images/beauty-sim/sample-woman-30.jpg', oval: [0.503, 0.499, 0.333, 0.306] },
-        { sex: '女性', age: '40代', src: '../images/beauty-sim/sample-woman.jpg', oval: [0.51, 0.47, 0.33, 0.33] },
-        { sex: '女性', age: '50代', src: '../images/beauty-sim/sample-woman-50.jpg', oval: [0.495, 0.488, 0.313, 0.29] },
-        { sex: '女性', age: '60代', src: '../images/beauty-sim/sample-woman-60.jpg', oval: [0.503, 0.457, 0.317, 0.309] },
-        { sex: '男性', age: '20代', src: '../images/beauty-sim/sample-man-20.jpg', oval: [0.505, 0.514, 0.338, 0.296] },
-        { sex: '男性', age: '30代', src: '../images/beauty-sim/sample-man-30.jpg', oval: [0.503, 0.52, 0.333, 0.299] },
-        { sex: '男性', age: '40代', src: '../images/beauty-sim/sample-man.jpg', oval: [0.5, 0.51, 0.34, 0.33] },
-        { sex: '男性', age: '50代', src: '../images/beauty-sim/sample-man-50.jpg', oval: [0.525, 0.505, 0.321, 0.303] },
-        { sex: '男性', age: '60代', src: '../images/beauty-sim/sample-man-60.jpg', oval: [0.517, 0.494, 0.342, 0.309] }
+        { sex: '女性', age: '20代', src: '../images/beauty-sim/sample-woman-20.jpg', oval: [0.528, 0.513, 0.345, 0.291] },
+        { sex: '女性', age: '30代', src: '../images/beauty-sim/sample-woman-30.jpg', oval: [0.51, 0.51, 0.33, 0.289] },
+        { sex: '女性', age: '40代', src: '../images/beauty-sim/sample-woman.jpg', oval: [0.48, 0.48, 0.354, 0.307] },
+        { sex: '女性', age: '50代', src: '../images/beauty-sim/sample-woman-50.jpg', oval: [0.499, 0.494, 0.319, 0.279] },
+        { sex: '女性', age: '60代', src: '../images/beauty-sim/sample-woman-60.jpg', oval: [0.5, 0.47, 0.329, 0.293] },
+        { sex: '男性', age: '20代', src: '../images/beauty-sim/sample-man-20.jpg', oval: [0.508, 0.527, 0.317, 0.284] },
+        { sex: '男性', age: '30代', src: '../images/beauty-sim/sample-man-30.jpg', oval: [0.512, 0.524, 0.338, 0.296] },
+        { sex: '男性', age: '40代', src: '../images/beauty-sim/sample-man.jpg', oval: [0.501, 0.517, 0.364, 0.33] },
+        { sex: '男性', age: '50代', src: '../images/beauty-sim/sample-man-50.jpg', oval: [0.529, 0.512, 0.343, 0.305] },
+        { sex: '男性', age: '60代', src: '../images/beauty-sim/sample-man-60.jpg', oval: [0.518, 0.501, 0.353, 0.306] }
     ];
 
     function renderSamples() {
@@ -1048,12 +1263,9 @@
             });
         });
         renderSamples();
-        $('bs-align-ok').addEventListener('click', function () {
-            state.sel = null; state.mask = null; state.region = null; state.action = null;
-            if (state.menu && state.menu.kind !== 'card') state.menu = null;
-            setStep('view');
-        });
-        $('bs-realign').addEventListener('click', function () { setStep('align'); });
+        $('bs-align-ok').addEventListener('click', function () { enterView(); });
+        // 自分で合わせ直しに来たので、あとから終わった自動の位置あわせで部位選択へ戻さない
+        $('bs-realign').addEventListener('click', function () { setStep('align'); state.alignTouched = true; });
         mountWebConsult();
         document.querySelectorAll('[data-bs-clear]').forEach(function (b) {
             b.addEventListener('click', clearPhoto);

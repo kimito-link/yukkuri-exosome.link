@@ -472,8 +472,9 @@ const TodayScreen = {
 
     /**
      * ログインしていない人の最初の画面。
-     * ・何が得られるかを1文で（5問で、次にやってみるセルフケアが1つ見つかる）
-     * ・ログインなしでそのまま押せるボタンを2つ（1分チェック／施術イメージ）
+     * ・何が得られるかを1文で（がんばりたいことを選ぶと、まずやることが見つかる）
+     * ・ログインなしでそのまま押せるボタンを2つ（何をがんばりたい？ start/ ／施術イメージ）
+     *   5問の check/ は下の入口（startHtml）に置く。2026-12-22 りんくOK
      * ・りんくは小さく添えるだけ。EPバー・日付・あいさつは、ログインした人だけに出す。
      * ・料金・LINE・外部購入の言葉はここに置かない（アプリ版でもそのまま出る場所のため）
      */
@@ -486,12 +487,12 @@ const TodayScreen = {
                         <div class="t-fv__char">${characterPicture(getImagePath('rink', 'smileOpen', 0), { alt: ch.name, width: 76, extra: 'fetchpriority="high"' })}</div>
                         <div class="t-fv__copy">
                             <h1 class="t-fv__title">登録なしで、<br>1分から試せます</h1>
-                            <p class="t-fv__lead">5問に答えると、次にやってみるセルフケアが1つ見つかるよ。</p>
+                            <p class="t-fv__lead">がんばりたいことを選ぶと、まずやることが見つかるよ。</p>
                         </div>
                     </div>
-                    <a class="t-fv__cta" href="check/">
-                        <span class="t-fv__cta-main">1分チェックをはじめる</span>
-                        <span class="t-fv__cta-sub">5問・ログイン不要</span>
+                    <a class="t-fv__cta" href="start/">
+                        <span class="t-fv__cta-main">何をがんばりたい？ 1分チェック</span>
+                        <span class="t-fv__cta-sub">美容・運動・睡眠・ファスティング・ログイン不要</span>
                     </a>
                     <a class="t-fv__cta t-fv__cta--sub" href="beauty-sim/">
                         <span class="t-fv__cta-main">自分の写真で施術イメージを見る</span>
@@ -502,11 +503,20 @@ const TodayScreen = {
         `;
     },
 
-    /** ログインのお願いは、試したあとに1行だけ（上のヘッダーにもログインがある） */
+    /**
+     * ログインのお願いは、試したあとに1行だけ（上のヘッダーにもログインがある）。
+     * ログインなしで記録できる3日間（common.js yeGuestTrial）の残りに合わせて言い方を変える。
+     */
     guestHtml() {
+        const t = yeGuestTrial();
+        const lead = t.ended
+            ? 'ログインすると、記録をそのまま引き継いで続けられます'
+            : t.started
+                ? `ログインなしで記録できるのはあと${t.daysLeft}日。記録は端末の中だけ`
+                : '3日間はログインなしで記録できます。記録は端末の中だけ';
         return `
             <p class="t-guest guest-only">
-                <span class="t-guest__lead">記録を残すときにログイン</span>
+                <span class="t-guest__lead">${lead}</span>
                 <button type="button" class="t-guest__login" id="today-guest-login">ログイン</button>
             </p>
         `;
@@ -534,19 +544,28 @@ const TodayScreen = {
     /**
      * 1分チェック・ケア棚・料金表・施術イメージの入口。寄り道の下に埋もれて見つからなかったので、上に出す。
      * ・ログイン中: 1分チェック／ケア棚／プレミアム／施術イメージ（2×2）
-     * ・未ログイン: 1分チェックと施術イメージは上の大きいボタンにあるので、ここは残りの入口
+     * ・未ログイン: 何をがんばりたい？と施術イメージは上の大きいボタンにあるので、ここは5問チェックと残りの入口
+     * ・ログイン中は上に「何をがんばりたい？」（start/）の横長ボタンを1つ
      * ・アプリ: 料金の入口（プレミアム）は出さず、入門に差し替える
      */
     startHtml() {
         const app = yeIsAppShell();
-        const check  = { href: 'check/', icon: 'check', title: '1分チェック', desc: '5問で次の1つ' };
+        const check  = { href: 'check/', icon: 'check', title: '5問セルフケア', desc: '次にやることを1つ' };
         const shelf  = { href: 'shelf/', icon: 'shelf', title: 'わたしのケア棚', desc: '続けてる習慣' };
         const price  = { href: 'price/', icon: 'ticket', title: 'プレミアム', desc: '無料とのちがい' };
         const basics = { href: 'basics/what-is-exosome/', icon: 'book', title: 'エクソソームって何？', desc: '3分で読める入門' };
         const beauty = { href: 'beauty-sim/', icon: 'camera', title: '施術イメージ', desc: '写真は端末の中だけ' };
+        const glossary = { href: 'glossary/', icon: 'book', title: '用語集', desc: 'ことばをやさしく' };
         const second = app ? basics : price;
-        const items = yeIsGuest() ? [shelf, second] : [check, shelf, second, beauty];
-        return `
+        const guestFourth = app ? glossary : basics;
+        const items = yeIsGuest() ? [check, shelf, second, guestFourth] : [check, shelf, second, beauty];
+        // 何をがんばりたい？（start/）: 未ログインは上の大きいボタンにあるので、ログイン中だけここに出す
+        const goal = yeIsGuest() ? '' : `
+            <a class="t-fv__cta t-goal" href="start/">
+                <span class="t-fv__cta-main">何をがんばりたい？ 1分チェック</span>
+                <span class="t-fv__cta-sub">美容・運動・睡眠・ファスティングの仲間とつづける</span>
+            </a>`;
+        return `${goal}
             <nav class="t-start" aria-label="ここから試せること">
                 ${items.map(t => `
                     <a class="t-start__item" href="${t.href}">
@@ -603,8 +622,8 @@ const TodayScreen = {
     downloadHtml() {
         // アプリ表示（Capacitor・TWA（ye_shell）・ホーム画面のウェブアプリ）では出さない（もう入っている。外部のストアへも案内しない）。
         if (yeIsAppShell()) return '';
-        const APPLE = 'https://apps.apple.com/jp/app/id6775201794';
-        const PLAY = 'https://play.google.com/store/apps/details?id=com.kimito.link.yukkuriexosome';
+        const APPLE = 'https://apps.apple.com/jp/app/id6775201794?ct=yukkuri_exosome_web_top&mt=8';
+        const PLAY = 'https://play.google.com/store/apps/details?id=com.kimito.link.yukkuriexosome&referrer=utm_source%3Dyukkuri_exosome_web%26utm_medium%3Dtop%26utm_campaign%3Dweb_install';
         const ua = (navigator.userAgent || '');
         const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
         const isAndroid = /Android/.test(ua);
@@ -674,9 +693,12 @@ const TodayScreen = {
 
     /** からだに合図（セルフケア項目）をホームから直接つける */
     toggleCare(id) {
-        // ゲストは書けない。ログインを開くだけにする
+        // 3日間が終わったゲストは書けない。ログインを開くだけにする
         // （saveTodayData まで進むと、保存されていないのに「+10 EP」と出てしまう）。
-        if (yeIsGuest()) {
+        if (!yeCanRecord({ start: true })) {
+            // 3日間が終わったゲスト: 押したものはタブの中に預け、ログインして戻ったら replayPendingCare がつける。
+            if (typeof yePendingWrites !== 'undefined') yePendingWrites.holdAction('today-care', id);
+            if (typeof yeTrialEndedNotice === 'function') yeTrialEndedNotice();
             if (typeof YEAuth !== 'undefined' && YEAuth.openSignIn) YEAuth.openSignIn().catch(() => {});
             return;
         }
@@ -690,6 +712,26 @@ const TodayScreen = {
         this.paintBodyMap(st);
         const care = document.getElementById('today-care');
         if (care) care.innerHTML = this.careChipsHtml(st);
+    },
+
+    /**
+     * ログイン前に押した「からだに合図」を、ログイン後にふだんの保存処理でつける。
+     * ★つけるだけ。すでについている項目は触らない（toggle で外してしまわない）。
+     */
+    replayPendingCare() {
+        if (yeIsGuest() || typeof yePendingWrites === 'undefined') return;
+        const ids = yePendingWrites.takeActions('today-care').filter(id => typeof id === 'string');
+        if (!ids.length) return;
+        checkedItems = new Set(loadTodayData());
+        const add = ids.filter(id => !checkedItems.has(id));
+        if (!add.length) return;
+        add.forEach(id => checkedItems.add(id));
+        saveTodayData();
+        const st = this.refresh();
+        this.paintBodyMap(st);
+        const care = document.getElementById('today-care');
+        if (care) care.innerHTML = this.careChipsHtml(st);
+        yePendingWrites.notice();
     },
 
     openSection(id, scroll) {
@@ -709,7 +751,7 @@ const TodayScreen = {
         injectAppShell('today', 0);
 
         // 累計の利用日数（Garden のバッジが読む）。以前のホームと同じ数え方。
-        if (!yeIsGuest()) {
+        if (yeCanRecord()) {
             const today = getTodayKey();
             if (YEStorage.get('app_last_active', null) === today && YEStorage.get('app_total_days_counted', null) !== today) {
                 YEStorage.set('app_total_days', YEStorage.get('app_total_days', 0) + 1);
@@ -736,6 +778,9 @@ const TodayScreen = {
                 ${this.exploreHtml()}
                 ${this.downloadHtml()}
 
+                <!-- 姉妹アプリへの入口（全アプリ共通の部品 js/kimito-sibling-apps.js）。アプリの中では、その OS のストアのページを開く。 -->
+                <div class="t-sibling-apps" data-kimito-sibling-apps data-kimito-self="exosome" style="margin-top:16px"></div>
+
                 ${yeIsAppShell() ? '' : `<!-- LINE公式アカウント導線 -->
                 <div class="line-connect" id="line-add-qr">
                     <div class="line-connect__chip">LINE公式アカウント</div>
@@ -760,6 +805,7 @@ const TodayScreen = {
 
         this.paintBodyMap(st);
         this.bind(root);
+        if (window.KimitoSiblingApps) window.KimitoSiblingApps.render();
 
         // 写真の枚数（IndexedDB）はあとから入れる
         if (typeof getAllPhotos === 'function') {
@@ -893,5 +939,8 @@ const TodayScreen = {
 };
 
 if (typeof document !== 'undefined') {
-    document.addEventListener('DOMContentLoaded', () => TodayScreen.render());
+    document.addEventListener('DOMContentLoaded', () => {
+        TodayScreen.render();
+        TodayScreen.replayPendingCare();
+    });
 }

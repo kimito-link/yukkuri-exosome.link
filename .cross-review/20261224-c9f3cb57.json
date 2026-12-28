@@ -1,0 +1,25 @@
+{
+  "reviewedSha": "c9f3cb572c257e2bce123218ebd8bcfe7d3b9774",
+  "base": "e43fc2ff461d03e95765ece371c286353238cbc0",
+  "at": "2026-12-24T14:45:44+00:00",
+  "fixedBy": "claude",
+  "what": "Android TWA の［更新する］で Play のアプリ内更新を開く: UpdateActivity（yukkuri-exosome://update→即時更新、だめなら Play）、LauncherActivity（起動前に Play のアプリ内更新 API を見て ye_play を起動 URL に付ける）、app-update.js（PR #96 の app-store-update.js に渡す androidStoreUrl を intent:// に、ye_play=none なら案内しない、Web の再読み込みの言葉を『画面が新しくなりました/読み込み直す』に）",
+  "why": "プロジェクトの決まり『Android は Google Play のアプリ内更新を使う。使えないときは Play のページを開く』に合わせるため（PR #96 は Play のページを開く形）",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".github/workflows/android-build-check.yml",
+    "android-twa/app/build.gradle",
+    "android-twa/app/src/main/AndroidManifest.xml",
+    "android-twa/app/src/main/java/com/kimito/link/yukkuriexosome/LauncherActivity.java",
+    "android-twa/app/src/main/java/com/kimito/link/yukkuriexosome/UpdateActivity.java",
+    "features.json",
+    "src/css/style.css",
+    "src/js/app-update.js",
+    "test/android-in-app-update.test.mjs"
+  ],
+  "reviewers": [
+    { "name": "neon", "status": "unavailable", "reason": "Antigravity の枠切れ (あと 115h04m)" },
+    { "name": "grok", "model": "grok-build", "seconds": 1152, "status": "ran", "findings": [] }
+  ],
+  "note": "前の版（claude/project-thread-1a4rk0-v1）で grok が出した UpdateActivity の作り直しの指摘（2026-12-24）の直しは、この版にもそのまま入っている（STATE_FLOW_STARTED）"
+}

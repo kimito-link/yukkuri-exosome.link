@@ -95,8 +95,9 @@ const App = {
 
     /** EPを追加（レベルアップ検知あり） */
     addEP(amount, source = '') {
-        // ★ゲストは記録しない（関所に当たってログインモーダルが開くのを防ぐ）。
-        if (yeIsGuest()) return null;
+        // ★記録できないゲストは記録しない（関所に当たってログインモーダルが開くのを防ぐ）。
+        //   ログインなしの3日間の中なら EP も貯まる（common.js yeCanRecord）。
+        if (!yeCanRecord()) return null;
         if (amount <= 0) return null;
         const before = this.getEP();
         const after = before + amount;
@@ -186,7 +187,8 @@ const App = {
     checkIn() {
         // ★ゲストは記録しない。ここは injectAppShell から全ページで呼ばれるので、
         //   止めないと「開いた瞬間にログインを求められる」ことになる。
-        if (yeIsGuest()) return { newDay: false };
+        //   ログインなしの3日間の中だけは数える（3日間を始めるのはタップした記録だけ）。
+        if (!yeCanRecord()) return { newDay: false };
         const today = getTodayKey();
         const last = YEStorage.get('app_last_active', null);
         if (last === today) return { newDay: false };
@@ -335,6 +337,40 @@ const TAB_ICONS = {
  * @param {string} activeTab - 'today'|'care'|'quiz'|'garden'|'me'
  * @param {number} depth - パス階層
  */
+/**
+ * 帯のフォロワー数の札を描く。数の読み方（30日より古い・日付なしは出さない）は本家の写し
+ * js/kimito-passport.js の readFollowers をそのまま使う（ここで決まりを作り直さない）。
+ * 読めなくても札が出ないだけで、ほかは止まらない。
+ */
+function showBrandFollowers(base) {
+    const el = document.getElementById('app-brand-followers');
+    if (!el) return;
+    const draw = () => {
+        try {
+            const user = window.Clerk && window.Clerk.user;
+            const api = window.KimitoPassport;
+            const f = user && api && api.readFollowers ? api.readFollowers(user.publicMetadata) : null;
+            if (!f) { el.hidden = true; el.textContent = ''; return; }
+            const num = document.createElement('strong');
+            // 1万以上は「1.2万」（12-27 りんく決定・全アプリ共通）。決まりは本家同期の kimito-passport.js が持つ。
+            num.textContent = api.formatFollowersCount ? api.formatFollowersCount(f.count) : Number(f.count).toLocaleString('ja-JP');
+            el.textContent = '';
+            el.appendChild(num);
+            el.appendChild(document.createTextNode('フォロワー'));
+            el.hidden = false;
+        } catch (e) { el.hidden = true; }
+    };
+    if (window.KimitoPassport) { draw(); return; }
+    let tag = document.querySelector('script[src*="kimito-passport.js"]');
+    if (!tag) {
+        tag = document.createElement('script');
+        tag.src = `${base}js/kimito-passport.js`;
+        tag.async = true;
+        document.head.appendChild(tag);
+    }
+    tag.addEventListener('load', draw);
+}
+
 function injectAppShell(activeTab = 'today', depth = 0) {
     const base = getBasePath(depth);
 
@@ -358,6 +394,9 @@ function injectAppShell(activeTab = 'today', depth = 0) {
     //   描くのは js/kimito-dashboard-link.js（kit templates/web/auth-mode/ のバイト一致コピー）。
     //   ログイン中だけ <a> を描き、未ログインは空のまま。member-only は <head> の
     //   data-auth 確定スニペット＋ style.css の規約でペイント前から隠れる。
+    // ★アプリの中（yeIsAppShell）では置かない（2026-12-23）。kimito.link は allowNavigation に
+    //   あるのでアプリの中で本家が開き、iPhone には戻るボタンが無く帰れなかった。
+    //   アカウントの管理は右の UserButton とマイページの「アカウントの管理」がアプリ内で開く。
     const brandEl = document.createElement('header');
     brandEl.className = 'app-brand';
     brandEl.innerHTML = `
@@ -367,9 +406,12 @@ function injectAppShell(activeTab = 'today', depth = 0) {
             <span class="app-brand__combo-name">ゆっくりエクソソーム</span>
         </a>
         <button type="button" class="guest-only app-brand__login" id="app-brand-login">ログイン</button>
-        <span class="member-only app-brand__dashboard-link" data-kimito-dashboard-link
+        ${yeIsAppShell() ? '' : `<span class="member-only app-brand__dashboard-link" data-kimito-dashboard-link
               data-kimito-dashboard-label="マイページ"
-              data-kimito-dashboard-class="app-brand__dashboard-link-anchor"></span>
+              data-kimito-dashboard-class="app-brand__dashboard-link-anchor"></span>`}
+        <!-- X のフォロワー数。本家が共通アカウントに残した値を読むだけ（X は読まない）。姉妹サービスの帯と同じ小さい丸い札。
+             スマホの幅では帯に入りきらないので出さない（css/app.css。マイページの「あなたのページ」には出る）。 -->
+        <span class="member-only app-brand__followers" id="app-brand-followers" hidden></span>
         <div class="app-brand__account" id="app-brand-account"></div>
     `;
     document.body.insertBefore(brandEl, document.body.firstChild);
@@ -400,6 +442,7 @@ function injectAppShell(activeTab = 'today', depth = 0) {
         const mount = document.getElementById('app-brand-account');
         YEAuth.mountUserButton(mount).then((ok) => {
             if (ok && mount) mount.classList.add('app-brand__account--mounted');
+            if (ok) showBrandFollowers(base);
         }).catch(() => {});
     }
 

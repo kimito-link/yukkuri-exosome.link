@@ -505,9 +505,28 @@ async function ensureAgeRatingDeclaration(api, appId) {
   // Verified field set against ASC API 2026-06 — all 24 required attributes.
   let declId = null;
   try {
-    const r = await api('GET', `/v1/apps/${appId}/appInfos?include=ageRatingDeclaration&limit=5`);
-    const decl = (r.included || []).find((x) => x.type === 'ageRatingDeclarations');
-    declId = decl?.id || null;
+    // ★公開済みの版（READY_FOR_SALE など）と提出準備中の新版（PREPARE_FOR_SUBMISSION）の appInfo が並ぶことがある。
+    //   先頭の included を取ると公開済み側（編集できない）を掴み、PATCH が 409「not editable」で失敗し、
+    //   提出が socialMedia などの未回答で止まる（2026-12-25 0.2.2 で実際に起きた。本家 kimitolink-linktree の
+    //   resolveAgeRatingDeclaration と同じ直し）。準備中の appInfo を優先する。
+    const infos = await api('GET', `/v1/apps/${appId}/appInfos?limit=10&fields[appInfos]=appStoreState`);
+    const ordered = [
+      ...(infos.data || []).filter((ai) => ai.attributes?.appStoreState === 'PREPARE_FOR_SUBMISSION'),
+      ...(infos.data || []).filter((ai) => ai.attributes?.appStoreState !== 'PREPARE_FOR_SUBMISSION'),
+    ];
+    for (const ai of ordered) {
+      try {
+        const r = await api('GET', `/v1/appInfos/${ai.id}/ageRatingDeclaration`);
+        const d = Array.isArray(r?.data) ? r.data[0] : r?.data;
+        if (d?.id) {
+          declId = d.id;
+          console.log(`  age rating declaration: appInfo ${ai.id} (state=${ai.attributes?.appStoreState}) の id=${declId} を使う`);
+          break;
+        }
+      } catch (e) {
+        console.log(`  WARN: appInfo ${ai.id} の ageRatingDeclaration を取れない: ${e.message.slice(0, 120)}`);
+      }
+    }
   } catch (e) {
     console.log(`  WARN: could not fetch ageRatingDeclaration id: ${e.message.slice(0, 200)}`);
     return;
@@ -539,6 +558,8 @@ async function ensureAgeRatingDeclaration(api, appId) {
         messagingAndChat: false,
         parentalControls: false,
         profanityOrCrudeHumor: 'NONE',
+        // 2026-12 に App Store Connect が必須にした項目。SNS の機能（他人の投稿を見る・つながる）は無い。
+        socialMedia: false,
         sexualContentGraphicAndNudity: 'NONE',
         sexualContentOrNudity: 'NONE',
         unrestrictedWebAccess: false,
