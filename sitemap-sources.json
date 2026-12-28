@@ -1,0 +1,4 @@
+{
+  "//": "sitemap の各ページ → そのページの元ファイル。scripts/sitemap-lastmod.mjs が git の最終コミット日を dist/sitemap.xml の lastmod にする（Issue web-ios-android#574）。ページは src/<パス>index.html なので1行の規則で足りる。共通の css/js は入れない。",
+  "rules": [{ "match": "^/(.*)$", "sources": ["src/$1index.html"] }]
+}

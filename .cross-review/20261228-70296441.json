@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "702964419baf68fc55dc1294ed5a770b71d88e79",
+  "base": "00ea0808b4f4b6a9334fe99899388a3f0eb36572",
+  "at": "2026-12-28T20:56:13+00:00",
+  "fixedBy": "claude",
+  "what": "sitemap の lastmod を全ページとも元ファイルの git 最終コミット日にした",
+  "why": "dateModified のある5ページしか lastmod が無く、IndexNow が残り19ページを送れなかったため。誤り・抜けを探してほしい",
+  "focus": "deploy-pages.yml の checkout、build:pages の && で止まること、規則 src/$1index.html の当たり方",
+  "files": [
+    ".github/workflows/deploy-pages.yml",
+    "package.json",
+    "scripts/sitemap-lastmod.mjs",
+    "sitemap-sources.json",
+    "test/sitemap-lastmod.test.mjs"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

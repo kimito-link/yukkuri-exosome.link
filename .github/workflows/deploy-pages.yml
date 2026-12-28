@@ -42,6 +42,10 @@ jobs:
       SITE_URL: https://exosome.kimito.link
     steps:
       - uses: actions/checkout@v4
+        with:
+          # build:pages が sitemap の lastmod をページごとの最終コミット日で出すので履歴をすべて取る
+          # （浅いと scripts/sitemap-lastmod.mjs が止める。Issue web-ios-android#574）
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
