@@ -46,3 +46,12 @@ test('次の iOS ビルドで横スワイプの戻ると印を入れる', () => 
   assert.match(swift, /allowsBackForwardNavigationGestures = true/);
   assert.match(swift, /sessionStorage\.setItem\('ye_shell_back', '1'\)/);
 });
+
+test('本家 kimito.link はアプリの中で開く許可があり、姉妹サービスは外で開く（2026-12-28）', () => {
+  const cap = readFileSync(new URL('../capacitor.config.ts', import.meta.url), 'utf8');
+  const list = cap.slice(cap.indexOf('allowNavigation: ['), cap.indexOf('],', cap.indexOf('allowNavigation: [')));
+  assert.match(list, /'kimito\.link'/);
+  assert.match(list, /'www\.kimito\.link'/);
+  assert.doesNotMatch(list, /'\*\.kimito\.link'/);
+  assert.doesNotMatch(list, /surechigai|doin|voice/);
+});
