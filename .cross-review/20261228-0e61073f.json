@@ -1,7 +1,7 @@
 {
-  "reviewedSha": "48397d05b92c54c2f412014a8eabdd7b90e86eae",
+  "reviewedSha": "0e61073fb374bfe64b1e5f0ad39f53b7fe8496f6",
   "base": "7190d05f90c21fdf9f0235556a772b97a791c85f",
-  "at": "2026-12-28T20:44:52+00:00",
+  "at": "2026-12-28T20:45:30+00:00",
   "fixedBy": "claude",
   "what": "ログイン中かを kimito.link の /api/me（サーバーの答え）で決める。Cookie だけの 401 はゲストにしない",
   "why": "アプリで Clerk の読み込みが遅い・失敗すると、ログイン中の人にゲストの入口が出るため（キット 26_WEB_APP_PARITY）",
@@ -27,6 +27,7 @@
     "src/js/server-auth.js",
     "src/line/index.html",
     "src/me/index.html",
+    "src/people/index.html",
     "src/quiz/index.html",
     "src/selfcare/index.html",
     "src/shelf/index.html",
