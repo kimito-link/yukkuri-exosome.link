@@ -15,6 +15,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { releaseNoteLine } from './release-note-line.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(__dirname, '..');
@@ -131,6 +132,23 @@ if (fs.existsSync(APP_LATEST)) {
   console.log(`  app-latest.json ios/android -> ${toVersion}`);
 } else {
   console.warn('  [warn] app-latest.json が無いためスキップ');
+}
+
+// 更新案内の一言（2026-12-22 りんくの全アプリ共通ルール「何が良くなったかを一言添える」）。
+// release-notes/CURRENT-ja.txt の箇条書き（・）の最初の1文、無ければ最初の行。絵文字は外す。
+const APP_UPDATE = path.join(REPO, 'src', 'app-update.json');
+if (fs.existsSync(APP_UPDATE) && fs.existsSync(NOTES)) {
+  const lines = fs.readFileSync(NOTES, 'utf8').replace(/\r\n/g, '\n').split('\n').map((l) => l.trim()).filter(Boolean);
+  const pick = lines.find((l) => /^[・\-*]/.test(l)) || lines[0];
+  const line = pick && pick.replace(/^[・\-*\s]+/, '').replace(/\p{Extended_Pictographic}|\uFE0F/gu, '').trim();
+  // 括弧の補足を外して60字までにする（作り方は scripts/release-note-line.mjs）。外すと空なら書かない。
+  const note = releaseNoteLine(line);
+  if (note) {
+    const conf = JSON.parse(fs.readFileSync(APP_UPDATE, 'utf8'));
+    conf.releases = [{ version: toVersion, note }, ...(conf.releases || []).filter((r) => r.version !== toVersion)].slice(0, 10);
+    fs.writeFileSync(APP_UPDATE, JSON.stringify(conf, null, 2) + '\n');
+    console.log(`  src/app-update.json に更新案内の一言を追加: ${note}`);
+  }
 }
 
 if (!skipChangelog && fs.existsSync(NOTES)) {

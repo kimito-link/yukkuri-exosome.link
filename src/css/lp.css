@@ -30,6 +30,7 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    min-height: var(--tap-min);
     text-decoration: none;
     color: var(--color-text);
     font-weight: 700;
@@ -47,13 +48,13 @@
     font-family: inherit;
     font-size: .82rem;
     font-weight: 700;
-    color: var(--color-primary);
+    color: var(--color-primary-ink);
     background: rgb(255 255 255 / .8);
     border: 1.5px solid var(--color-primary);
     border-radius: var(--radius-pill);
     padding: 8px 16px;
     cursor: pointer;
-    min-height: 40px;
+    min-height: var(--tap-min);
 }
 
 /* ---- ヒーロー: 1画面完結 ----
@@ -148,9 +149,9 @@
 .lp-hero__eyebrow {
     display: inline-block;
     font-size: .72rem;
-    letter-spacing: .12em;
+    letter-spacing: .1em;
     font-weight: 700;
-    color: var(--color-primary);
+    color: var(--color-primary-ink);
     background: rgb(255 255 255 / .7);
     border: 1px solid var(--rink-border);
     border-radius: var(--radius-pill);
@@ -170,7 +171,7 @@
 }
 
 .lp-hero__em {
-    color: var(--color-primary);
+    color: var(--color-primary-ink);
 }
 
 .lp-hero__sub {
@@ -267,7 +268,7 @@
     height: 22px;
     margin-top: 3px;
     border-radius: 50%;
-    background: var(--color-primary);
+    background: var(--color-primary-strong);
     color: #fff;
     font-size: .74rem;
     font-weight: 700;
@@ -302,7 +303,7 @@
 }
 
 .lp-idbadge img { display: block; }
-.lp-idbadge strong { color: var(--color-primary); }
+.lp-idbadge strong { color: var(--color-primary-ink); }
 
 /* ---- 押した後の流れ（折りたたみ）。既存 .lp-flow を再利用 ---- */
 .lp-flow-wrap {
@@ -315,7 +316,7 @@
     cursor: pointer;
     font-size: .78rem;
     font-weight: 700;
-    color: var(--color-primary);
+    color: var(--color-primary-ink);
     list-style-position: inside;
 }
 
@@ -333,7 +334,7 @@
 }
 
 .lp-hero__family a {
-    color: var(--color-primary);
+    color: var(--color-primary-ink);
     font-weight: 700;
     text-decoration: none;
     border-bottom: 1px solid currentColor;
@@ -358,7 +359,7 @@
     padding: 12px 12px 12px 22px;
     border: none;
     border-radius: var(--radius-pill);
-    background: linear-gradient(135deg, #c9899a 0%, #b9748a 100%);
+    background: linear-gradient(135deg, var(--color-primary-strong) 0%, #734853 100%);
     color: #fff;
     font-family: inherit;
     font-size: 1.05rem;
@@ -408,7 +409,7 @@
     font-family: inherit;
     font-size: inherit;
     font-weight: 700;
-    color: var(--color-primary);
+    color: var(--color-primary-ink);
     background: none;
     border: none;
     border-bottom: 1px solid currentColor;
@@ -417,7 +418,7 @@
 }
 
 .lp-xcta__alt a {
-    color: var(--color-primary);
+    color: var(--color-primary-ink);
     font-weight: 700;
     text-decoration: none;
     border-bottom: 1px solid currentColor;
@@ -434,10 +435,12 @@
     display: inline-flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
     gap: 2px;
+    min-height: var(--tap-min);
     margin-top: 36px;
     font-size: .74rem;
-    letter-spacing: .12em;
+    letter-spacing: .1em;
     color: var(--color-text-muted);
     text-decoration: none;
 }
@@ -468,8 +471,8 @@
 }
 
 .lp-hero__note a:hover {
-    color: var(--color-primary);
-    border-bottom-color: var(--color-primary);
+    color: var(--color-primary-ink);
+    border-bottom-color: var(--color-primary-ink);
 }
 
 /* ---- セクション共通 ---- */
@@ -747,7 +750,7 @@
 }
 
 .lp-account__lead strong {
-    color: var(--color-primary);
+    color: var(--color-primary-ink);
 }
 
 .lp-account__steps {
@@ -774,7 +777,7 @@
     width: 30px;
     height: 30px;
     border-radius: 50%;
-    background: var(--color-primary);
+    background: var(--color-primary-strong);
     color: #fff;
     font-weight: 700;
     font-size: .9rem;
@@ -831,7 +834,7 @@
 a.lp-family__card:hover {
     transform: translateY(-2px);
     box-shadow: var(--shadow-md);
-    border-color: var(--color-primary);
+    border-color: var(--color-primary-ink);
     opacity: 1;
 }
 
@@ -847,7 +850,7 @@ a.lp-family__card:hover {
     letter-spacing: .1em;
     font-weight: 700;
     color: #fff;
-    background: var(--color-primary);
+    background: var(--color-primary-strong);
     border-radius: var(--radius-pill);
     padding: 3px 10px;
 }
@@ -879,7 +882,7 @@ a.lp-family__card:hover {
 .lp-family__link {
     font-size: .8rem;
     font-weight: 700;
-    color: var(--color-primary);
+    color: var(--color-primary-ink);
     margin-top: 4px;
 }
 
@@ -931,7 +934,7 @@ a.lp-family__card:hover {
     margin: 0 auto 28px;
 }
 
-.lp-world__lead strong { color: var(--color-primary); }
+.lp-world__lead strong { color: var(--color-primary-ink); }
 
 .lp-world__cards {
     display: grid;
@@ -971,7 +974,7 @@ a.lp-family__card:hover {
 }
 
 .lp-world__card a {
-    color: var(--color-primary);
+    color: var(--color-primary-ink);
     font-weight: 700;
     text-decoration: none;
     border-bottom: 1px solid currentColor;

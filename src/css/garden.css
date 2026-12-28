@@ -4,8 +4,8 @@
 
 .garden-hero {
     background: linear-gradient(135deg, #fff5e6 0%, #ffe4ec 50%, #d8f3ff 100%);
-    border-radius: 24px;
-    padding: 28px 20px;
+    border-radius: var(--radius-lg);
+    padding: 24px 16px;
     text-align: center;
     margin-bottom: 20px;
     box-shadow: var(--app-card-shadow);
@@ -186,7 +186,7 @@
     text-align: center;
     padding: 12px 8px;
     background: #fff;
-    border-radius: 14px;
+    border-radius: var(--radius-md);
     box-shadow: var(--app-card-shadow);
     transition: transform 0.2s;
     cursor: default;
@@ -208,14 +208,14 @@
 }
 
 .badge__name {
-    font-size: 0.7rem;
+    font-size: var(--text-caption);
     font-weight: 700;
     line-height: 1.2;
     color: var(--color-text);
 }
 
 .badge__desc {
-    font-size: 0.6rem;
+    font-size: var(--text-caption);
     color: var(--color-text-muted);
     margin-top: 2px;
     line-height: 1.2;
@@ -224,7 +224,7 @@
 /* レベルロード地図 */
 .level-roadmap {
     background: #fff;
-    border-radius: 20px;
+    border-radius: var(--radius-card);
     padding: 16px;
     box-shadow: var(--app-card-shadow);
     margin-top: 12px;

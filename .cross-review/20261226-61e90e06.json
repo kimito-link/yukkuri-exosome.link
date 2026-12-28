@@ -1,0 +1,36 @@
+{
+  "reviewedSha": "61e90e06eb7a80363c9d8220a7b176cd4c45d66e",
+  "base": "2d6782bfc64a0ca46a0d775ee6f40c684a9375a9",
+  "at": "2026-12-26T02:08:40+00:00",
+  "fixedBy": "Grok",
+  "what": "ログインシートを閉じた/失敗したときに案内を出す",
+  "why": "cancelled で何も出ず行き止まりだった（X アプリの横取り）",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    "src/js/auth.js",
+    "src/js/native-x-sheet.js",
+    "test/ios-native-x-sheet.test.mjs"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 79h22m)"
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 6,
+      "log": "20261226-110831-review-codex.log",
+      "status": "unavailable",
+      "reason": "rc=1 arted\"} {\"type\":\"error\",\"message\":\"Your workspace is out of credits. Add credits to continue.\"} {\"type\":\"turn.failed\",\"error\":{\"message\":\"Your workspace is out of credits. Add credits to continue.\"}}"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "直した AI (Grok) と同じ系統なので頼まない"
+    }
+  ],
+  "note": "決まり7。使えたレビュー役が無い（Antigravity 枠切れ・Codex クレジット切れ・Grok は直した AI と同系統）。代わりに Claude が差分を読んだ（本物のログインボタン／既存の start を呼ぶだけで新しいログイン処理を作っていない）。加えてこの PC の Playwright の Chromium で、この変更のファイルを読み込み、閉じた／失敗の案内が 390・1280 の両幅で画面内に出て「もう一度」が本物の X ボタンを1回押すことを確かめた。",
+  "handled": []
+}

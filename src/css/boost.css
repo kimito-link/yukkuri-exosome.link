@@ -4,8 +4,8 @@
 
 .boost-hero {
     background: linear-gradient(135deg, #ffffff 0%, #f4ede4 100%);
-    border-radius: 22px;
-    padding: 24px 20px;
+    border-radius: var(--radius-lg);
+    padding: 24px 16px;
     box-shadow: var(--app-card-shadow);
     margin-bottom: 20px;
     text-align: center;
@@ -57,7 +57,7 @@
 /* 今日のブースト記録 */
 .boost-today {
     background: #fff;
-    border-radius: 18px;
+    border-radius: var(--radius-card);
     padding: 16px;
     box-shadow: var(--app-card-shadow);
     margin-bottom: 20px;
@@ -82,7 +82,7 @@
     font-family: var(--font-serif);
     font-size: 1.4rem;
     font-weight: 700;
-    color: var(--color-primary);
+    color: var(--color-primary-ink);
     letter-spacing: 0.04em;
 }
 
@@ -139,6 +139,7 @@
 
 .boost-cat {
     flex-shrink: 0;
+    min-height: var(--tap-min);
     padding: 8px 16px;
     background: #fff;
     border: 1px solid var(--color-border);
@@ -178,8 +179,8 @@
 
 .boost-item {
     background: #fff;
-    border-radius: 16px;
-    padding: 14px 12px;
+    border-radius: var(--radius-card);
+    padding: 16px 12px;
     box-shadow: var(--app-card-shadow);
     cursor: pointer;
     transition: all 0.25s;
@@ -237,7 +238,7 @@
     padding: 2px 8px;
     background: var(--color-bg-section);
     border-radius: var(--radius-pill);
-    font-size: 0.62rem;
+    font-size: var(--text-caption);
     color: var(--color-text-muted);
     letter-spacing: 0.08em;
     margin-top: 2px;
@@ -245,7 +246,7 @@
 
 .boost-item.is-done .boost-item__tag {
     background: rgb(201 137 154 / 0.12);
-    color: var(--color-primary);
+    color: var(--color-primary-ink);
 }
 
 /* ミトコンドリア星（NMN用ボーナス演出） */
@@ -286,7 +287,7 @@
     gap: 10px;
     padding: 10px 14px;
     background: #fff;
-    border-radius: 12px;
+    border-radius: var(--radius-inner);
     box-shadow: var(--app-card-shadow);
     font-size: 0.82rem;
 }
@@ -350,7 +351,7 @@
 }
 
 .boost-toast-big__sub strong {
-    color: var(--color-primary);
+    color: var(--color-primary-ink);
     font-weight: 700;
     margin: 0 2px;
 }

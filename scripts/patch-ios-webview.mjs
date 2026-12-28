@@ -7,6 +7,9 @@
  * - ピンチ拡大を止める（横スワイプで画面が拡大してはみ出すのを、ネイティブ側でも止める）
  * - ページ読み込み前に sessionStorage へ ye_shell=ios と版を入れる
  *   （Web の「App Store に新しいバージョンがあります」が比較できる）
+ * - 横スワイプで前の画面へ戻れるようにする（2026-12-23）。アプリの中で kimito.link の画面を
+ *   開いたあと、エクソソームへ戻る手段が無かったため。戻れるシェルだと分かるよう ye_shell_back=1 も入れる
+ *   （common.js の yeInAppLinkHref が、これを見て kimito.link をアプリの中で開く）
  *
  * YE_IOS_ROOT を渡すと ios/App の代わりにそこを見る（テスト用）。
  * ディレクトリが無ければ何もしない（ローカルで ios を作っていないとき）。
@@ -29,7 +32,7 @@ import WebKit
 import Capacitor
 
 /// ゆっくりエクソソームの WKWebView。
-/// ピンチ拡大を止め、起動時にシェルの版をページへ渡す。
+/// ピンチ拡大を止め、横スワイプで戻れるようにし、起動時にシェルの版をページへ渡す。
 class YeBridgeViewController: CAPBridgeViewController {
     private var yeDidInstallShellScript = false
 
@@ -52,6 +55,7 @@ class YeBridgeViewController: CAPBridgeViewController {
         scroll.bouncesZoom = false
         scroll.alwaysBounceHorizontal = false
         scroll.showsHorizontalScrollIndicator = false
+        webView.allowsBackForwardNavigationGestures = true
         installShellScript(on: webView)
     }
 
@@ -64,6 +68,7 @@ class YeBridgeViewController: CAPBridgeViewController {
         let source = """
         try {
           sessionStorage.setItem('ye_shell', 'ios');
+          sessionStorage.setItem('ye_shell_back', '1');
           var v = \\(verLiteral);
           if (v) sessionStorage.setItem('ye_shell_ver', v);
         } catch (e) {}

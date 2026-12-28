@@ -85,6 +85,13 @@
       ]
     },
     {
+      "source": "/app-update.json",
+      "headers": [
+        { "key": "Content-Type", "value": "application/json; charset=utf-8" },
+        { "key": "Cache-Control", "value": "no-cache, must-revalidate" }
+      ]
+    },
+    {
       "source": "/app-release.json",
       "headers": [
         { "key": "Content-Type", "value": "application/json; charset=utf-8" },

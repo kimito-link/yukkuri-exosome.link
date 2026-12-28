@@ -8,7 +8,7 @@
  *   判定と言葉が本家とずれないことを shared/kimito-hub/in-app-browser-notice.test.ts が見張る。
  *
  * ★本家 kimitolink-linktree の写し。作り直していない。
- *   - 判定:   lib/util/in-app-browser.ts（isInAppBrowser / detectMobileOs / escapeStrategyFor /
+ *   - 判定:   shared/kimito-hub/in-app-browser.ts（正本。isInAppBrowser / detectMobileOs / escapeStrategyFor /
  *             buildAndroidChromeIntentUrl）
  *   - 見た目と言葉: components/InAppBrowserNotice.tsx
  *   本家を直したら、ここも同じに直す。
@@ -69,7 +69,8 @@
             return null;
         }
         if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
-        var hostAndPath = parsed.host + parsed.pathname + parsed.search;
+        // # 以降（hash）も入れる（正本 shared/kimito-hub/in-app-browser.ts と同じ。動員 #224）。
+        var hostAndPath = parsed.host + parsed.pathname + parsed.search + parsed.hash;
         var fallback = encodeURIComponent(parsed.toString());
         return 'intent://' + hostAndPath + '#Intent;scheme=' + parsed.protocol.replace(':', '') + ';' +
             'package=com.android.chrome;S.browser_fallback_url=' + fallback + ';end';

@@ -106,7 +106,8 @@
             .then(function () {
                 try {
                     var opts = window.KimitoClerkUiOptions ? window.KimitoClerkUiOptions.buildClerkLoadOptions() : {};
-                    return isIosShell() ? withoutGoogleForIosShell(opts) : opts;
+                    // ★ログインシートを開ける版では Google を出す（押すと native-x-sheet.js がシートで開く）。
+                    return isIosShell() && !canOpenLoginSheet() ? withoutGoogleForIosShell(opts) : opts;
                 } catch (e) { return {}; }
             });
     }
@@ -160,6 +161,20 @@
         return out;
     }
 
+    /**
+     * iOS アプリで、ログインシート（ASWebAuthenticationSession＝SignInWithApple の webAuth）を開ける版か。
+     * native-x-sheet.js の isAvailable と同じ見方。開ける版では Google をシートで通す（2026-12-25、本家 kimito.link #711
+     * と同じ。シートの中は本物の Safari なので Google も動く）。開けない古い版は今までどおり隠す。
+     */
+    function canOpenLoginSheet() {
+        try {
+            var c = window.Capacitor;
+            if (!c || typeof c.isNativePlatform !== 'function' || !c.isNativePlatform()) return false;
+            if (typeof c.getPlatform !== 'function' || c.getPlatform() !== 'ios') return false;
+            return typeof c.isPluginAvailable === 'function' && !!c.isPluginAvailable('SignInWithApple');
+        } catch (e) { return false; }
+    }
+
     var IOS_SHELL_LOGIN_NOTE = 'X（旧 Twitter）か Apple で続けます。アプリ内では Google ログインは使えません。';
 
     /**
@@ -184,12 +199,18 @@
 
     function hideGoogleInIosShell() {
         if (document.getElementById('ye-ios-hide-google')) return;
+        var sheetOk = canOpenLoginSheet();
         var st = document.createElement('style');
         st.id = 'ye-ios-hide-google';
-        st.textContent = IOS_GOOGLE_BUTTON_SELECTOR + ',button:has(.cl-providerIcon__google),[role="menuitem"]:has(.cl-providerIcon__google){display:none!important}';
+        // ★アカウント接続の Google はいつも隠す。ログイン画面の Google ボタン自身もアイコンを持つので、button の行から外す
+        //   （外さないとシートを開ける版でも隠れたままになる。本家で実際に起きた）。
+        st.textContent = (sheetOk ? '' : IOS_GOOGLE_BUTTON_SELECTOR + ',') +
+            'button:not(.cl-socialButtonsBlockButton__google):not(.cl-socialButtonsIconButton__google):has(.cl-providerIcon__google),[role="menuitem"]:has(.cl-providerIcon__google){display:none!important}';
         (document.head || document.documentElement).appendChild(st);
         document.addEventListener('click', function (ev) {
             if (!isGoogleAuthControl(ev.target)) return;
+            // シートを開ける版では、ログイン画面の Google は native-x-sheet.js がシートへ回す。
+            if (sheetOk && ev.target.closest && ev.target.closest(IOS_GOOGLE_BUTTON_SELECTOR)) return;
             ev.preventDefault();
             ev.stopPropagation();
             alert('アプリ内では Google ログインは使えません。X（旧 Twitter）か Apple でログインしてください。');
@@ -223,6 +244,38 @@
             ev.stopPropagation();
             openSignIn().catch(function () {});
         }, true);
+    }
+
+    /**
+     * iOS アプリの中だけ、「Xで続ける」をアプリ内のログイン用シートへ回す部品を読み、押下の横取りを付ける。
+     * 理由は js/native-x-sheet.js の冒頭（WKWebView の中の X ログインは、X の「Google でログイン」で
+     * Safari に飛ばされて真っ白に止まる）。部品が無い版・ウェブ・Android では何もしない（fail-safe）。
+     */
+    var detachNativeXSheet = null;
+    function attachNativeXSheet() {
+        if (detachNativeXSheet || !isIosShell() || !SELF_SRC) return Promise.resolve();
+        return new Promise(function (resolve) {
+            if (window.ExosomeNativeXSheet) { resolve(); return; }
+            var s = document.createElement('script');
+            s.async = true;
+            s.src = SELF_SRC.replace(/auth\.js(\?.*)?$/, 'native-x-sheet.js');
+            s.onload = function () { resolve(); };
+            s.onerror = function () { resolve(); };
+            document.head.appendChild(s);
+        }).then(function () {
+            var sheet = window.ExosomeNativeXSheet;
+            if (detachNativeXSheet || !sheet || !sheet.isAvailable()) return;
+            detachNativeXSheet = sheet.attachInterceptor(loadClerk, {
+                // セッションが入ると watchClerk が読み直す（reloadOnSessionChange）。念のためモーダルも閉じる。
+                onSignedIn: function () {
+                    try { if (window.Clerk && window.Clerk.closeSignIn) window.Clerk.closeSignIn(); } catch (e) { /* 読み直すので閉じられなくてよい */ }
+                },
+                // 案内そのものは native-x-sheet.js が出す（閉じたときも失敗したときも）。ここで古い箱を足すと二重になる。
+                onFailed: function (reason) {
+                    try { console.warn('[exosome] X のアプリ内ログインに失敗:', reason); } catch (e) { /* 何もしない */ }
+                }
+            });
+        });
     }
 
     /** Clerk SDK を <script> タグで動的に読み込む。呼ばれるまでネットワークに出ない。 */
@@ -322,7 +375,7 @@
         //   userActivation 非対応のブラウザは「タップ扱いにしない」側に倒す（fail-safe）。
         var viaTap = !!(navigator.userActivation && navigator.userActivation.isActive);
         reloadOnSessionChange = true;
-        return Promise.all([loadClerk(), loadOneTap()]).then(function (results) {
+        return Promise.all([loadClerk(), loadOneTap(), attachNativeXSheet()]).then(function (results) {
             var Clerk = results[0];
             watchClerk(Clerk);
             // signInFallbackRedirectUrl は「モーダルではなくページ遷移でログインした場合」の
@@ -386,8 +439,20 @@
      * ★すれ違ひ通信と同じく「誰として入っているか」を常時見せるために使う。
      *   Clerk を読み込んで user から表示名・ユーザー名・アイコンを取る。
      *   未ログイン・読み込み失敗時は null（呼び出し側で出さない）。
-     * @returns {Promise<{name:string, username:string|null, imageUrl:string|null}|null>}
+     * @returns {Promise<{name:string, username:string|null, imageUrl:string|null, xUsername:string|null, followers:number|null}|null>}
      */
+    /** X 連携のユーザー名（@ 無し）。無ければ null。kimito-passport.js の xUsername と同じ読み方。 */
+    function xUsernameOf(user) {
+        var accounts = (user && user.externalAccounts) || [];
+        for (var i = 0; i < accounts.length; i++) {
+            var a = accounts[i] || {};
+            var provider = String(a.provider || '');
+            var name = typeof a.username === 'string' ? a.username.trim().replace(/^@+/, '') : '';
+            if ((provider === 'x' || provider === 'twitter' || provider === 'oauth_x' || provider === 'oauth_twitter') && name) return name;
+        }
+        return null;
+    }
+
     function getUser() {
         // ★ローカルフラグ（isSignedIn）ではなく Clerk の実セッションで判定する。
         //   フラグはモーダルでログインしたタブにしか立たず、別タブ・別端末・ticket
@@ -396,10 +461,20 @@
         return loadClerk().then(function (Clerk) {
             var u = Clerk && Clerk.user;
             if (!u) return null;
+            // ★X の @ID は X 連携のユーザー名（本家の公開ページと同じ読み方）。フォロワー数は本家が毎日
+            //   publicMetadata に残した数だけ（kimito-passport.js の readFollowers）。無い・古いなら null（数を作らない）。
+            var followers = null;
+            try {
+                var KP = typeof window !== 'undefined' ? window.KimitoPassport : null;
+                var f = KP && typeof KP.readFollowers === 'function' ? KP.readFollowers(u.publicMetadata) : null;
+                if (f && typeof f.count === 'number') followers = f.count;
+            } catch (e) { followers = null; }
             return {
                 name: u.fullName || u.username || u.firstName || 'あなた',
                 username: u.username || null,
-                imageUrl: u.imageUrl || u.profileImageUrl || null
+                imageUrl: u.imageUrl || u.profileImageUrl || null,
+                xUsername: xUsernameOf(u),
+                followers: followers
             };
         }).catch(function () { return null; });
     }
