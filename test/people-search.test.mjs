@@ -118,3 +118,8 @@ test('同じ人をフォロワー数なしで覚え直しても、保存済み�
   assert.equal(H.loadRecentPeople()[0]?.followersCount, 1234);
 });
 
+
+test('公開検索が通信失敗・上限のときは、完全一致の写しへ回さず「読み込めませんでした」を出す（404 のときだけ回す）', () => {
+  const js = fs.readFileSync(new URL('../src/js/people-search.js', import.meta.url), 'utf8');
+  assert.match(js, /var canExactFallback = res\.status === 'not_found' &&/);
+});

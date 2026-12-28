@@ -317,7 +317,9 @@
             }
             var exact = PL.normalizeXUsername(q);
             var exactKey = exact ? key(exact) : '';
-            var canExactFallback = !!exact && exact.length >= 2 && pageState[exactKey] !== false && !local.some(function (p) { return key(p.username) === exactKey; });
+            // 完全一致の写しへ回すのは、公開検索の受け口がまだ無い（404）ときだけ。通信失敗・上限（error）は
+            // 「見つかりませんでした」と同じに見せず、読み込めなかったと出す（部分一致の候補があるかもしれないため）。
+            var canExactFallback = res.status === 'not_found' && !!exact && exact.length >= 2 && pageState[exactKey] !== false && !local.some(function (p) { return key(p.username) === exactKey; });
             if (canExactFallback) {
                 fetchProfiles([exact]).then(function (result) {
                     if (my !== seq) return;
