@@ -102,6 +102,7 @@
     backdrop-filter: blur(8px);
     border: 1px solid var(--color-border);
     color: var(--color-text-muted);
+    min-height: var(--tap-min);
     padding: 8px 16px;
     border-radius: var(--radius-pill);
     font-family: var(--font-serif);
@@ -367,7 +368,7 @@
 
 .onboarding__title em {
     font-style: normal;
-    color: var(--color-primary);
+    color: var(--color-primary-ink);
 }
 
 .onboarding__desc {
@@ -407,7 +408,7 @@
     position: absolute;
     left: 0;
     top: 8px;
-    color: var(--color-primary);
+    color: var(--color-primary-ink);
     font-weight: 700;
     font-size: 0.95rem;
 }
@@ -445,18 +446,36 @@
 }
 
 .onboarding__dot {
-    width: 8px;
-    height: 8px;
+    width: var(--tap-min);
+    height: var(--tap-min);
     border-radius: 50%;
-    background: rgb(167 138 107 / 0.3);
+    background: transparent;
     border: none;
     padding: 0;
     cursor: pointer;
     transition: all 0.3s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.onboarding__dot::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgb(167 138 107 / 0.3);
 }
 
 .onboarding__dot.is-active {
+    width: var(--tap-min);
+    border-radius: 4px;
+    background: transparent;
+}
+
+.onboarding__dot.is-active::before {
     width: 28px;
+    height: 8px;
     border-radius: 4px;
     background: linear-gradient(90deg, var(--color-primary), var(--color-secondary));
 }
@@ -466,8 +485,9 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    min-height: var(--tap-comfortable);
     padding: 14px 36px;
-    background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-secondary) 100%);
+    background: linear-gradient(135deg, var(--color-primary-strong) 0%, var(--color-tertiary-ink) 100%);
     color: #fff;
     border: none;
     border-radius: var(--radius-pill);

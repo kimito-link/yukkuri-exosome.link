@@ -9,19 +9,16 @@
 (function () {
     'use strict';
 
-    const KIMITO_LINK_ORIGIN = 'https://kimito.link';
+    // @ID の形・kimito.link の行き先・フォロワー数の見せ方・見本の人は、シリーズ共通の js/kimito-person-core.js
+    // （本家 kimito.link から自動同期）。ページではこのファイルより先に読む。Node（テスト）では require で読む。
+    const core = (typeof window !== 'undefined' && window.KimitoPersonCore) ||
+      (typeof module !== 'undefined' && module.exports && typeof require === 'function' ? require('./kimito-person-core.js') : null);
+    if (!core) throw new Error('person-link.js: kimito-person-core.js を先に読んでください');
 
-    /** X のユーザー名として正しい形（英数字と _、1〜15文字）。先頭の @ は外して見る。 */
-    function normalizeXUsername(raw) {
-      const s = String(raw ?? '').trim().replace(/^@+/, '');
-      return /^[A-Za-z0-9_]{1,15}$/.test(s) ? s : null;
-    }
-
-    /** その人の kimito.link のプロフィールページ（https://kimito.link/<名前>）。名前が正しくなければ null。 */
-    function kimitoProfileHref(rawSlug) {
-      const u = normalizeXUsername(rawSlug);
-      return u ? `${KIMITO_LINK_ORIGIN}/${encodeURIComponent(u.toLowerCase())}` : null;
-    }
+    const KIMITO_LINK_ORIGIN = core.KIMITO_LINK_ORIGIN;
+    const normalizeXUsername = core.normalizeXUsername;
+    /** その人の kimito.link の公開ページ（https://kimito.link/<小文字の名前>/）。名前が正しくなければ null。 */
+    const kimitoProfileHref = core.kimitoProfileHref;
 
     /**
      * その人の X のプロフィール。★人の札からは使わない（kimito.link のプロフィールページの「X で見る」だけ）。
@@ -48,36 +45,13 @@
       return 'web';
     }
 
-    const FOLLOWERS_UNKNOWN = 'フォロワー未取得';
-
-    /** フォロワー数の見せ方。取れていないときは「フォロワー未取得」（0人・「—」・作った数を出さない）。 */
-    function formatFollowers(n) {
-      if (typeof n !== 'number' || !Number.isFinite(n) || n < 0) return FOLLOWERS_UNKNOWN;
-      if (n >= 10000) {
-        const man = Math.floor(n / 1000) / 10;
-        return `フォロワー ${man.toLocaleString('ja-JP')}万人`;
-      }
-      return `フォロワー ${Math.floor(n).toLocaleString('ja-JP')}人`;
-    }
-
-    const DEMO_BADGE = '【デモ】';
-
-    /**
-     * 見本（デモ）に出してよい人。ゆっくり3人だけ（実在の X アカウント・kimito.link のページがある。2026-12-23 確認）。
-     * 存在しない人・架空の @ID は出さない。見本には DEMO_BADGE を付け、本物の人数や順位に混ぜない。
-     * フォロワー数は書かない（作った数を出さない）。画面は本物の数を取れたときだけ入れ、無ければ「フォロワー未取得」。
-     */
-    const DEMO_PEOPLE = Object.freeze([
-      Object.freeze({ key: 'rinku', name: 'ゆっくりりんく', username: 'yukkurilink', hasKimitoPage: true }),
-      Object.freeze({ key: 'konta', name: 'ゆっくりこん太', username: 'yukkurikonta', hasKimitoPage: true }),
-      Object.freeze({ key: 'tanunee', name: 'ゆっくりたぬ姉', username: 'yukkuritanunee', hasKimitoPage: true }),
-    ]);
-
-    /** 見本に出してよい @ID か（ゆっくり3人のどれか）。 */
-    function isDemoUsername(raw) {
-      const u = normalizeXUsername(raw);
-      return !!u && DEMO_PEOPLE.some((p) => p.username === u.toLowerCase());
-    }
+    const FOLLOWERS_UNKNOWN = core.FOLLOWERS_UNKNOWN;
+    /** フォロワー数の見せ方（1万以上は「フォロワー 1.2万人」）。取れていないときは「フォロワー未取得」。 */
+    const formatFollowers = core.formatFollowers;
+    const DEMO_BADGE = core.DEMO_BADGE;
+    /** 見本（デモ）に出してよい人。ゆっくり3人だけ。見本には DEMO_BADGE を付け、本物の人数や順位に混ぜない。 */
+    const DEMO_PEOPLE = core.DEMO_PEOPLE;
+    const isDemoUsername = core.isDemoUsername;
 
     /**
      * 1人分の札に出すもの。
@@ -89,8 +63,8 @@
      * demo: 見本の人。ゆっくり3人以外は missing に 'demoPerson' を入れる。
      */
     /** 本人にだけ出す「kimito.link でページを作る」の行き先（押したら作る画面へ行くだけ。ページは作らない・公開しない）。 */
-    const KIMITO_CREATE_PAGE_HREF = `${KIMITO_LINK_ORIGIN}/dashboard/`;
-    const KIMITO_CREATE_PAGE_LABEL = 'kimito.link でページを作る';
+    const KIMITO_CREATE_PAGE_HREF = core.KIMITO_CREATE_PAGE_HREF;
+    const KIMITO_CREATE_PAGE_LABEL = core.KIMITO_CREATE_PAGE_LABEL;
 
     /** 公開ページがまだ無い本人にだけ出す案内（作るメリット。2026-12-23 りんく「使うメリットもちゃんと入れて」）。 */
     const KIMITO_PAGE_PITCH = Object.freeze({
