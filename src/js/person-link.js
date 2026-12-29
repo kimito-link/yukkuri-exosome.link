@@ -92,7 +92,8 @@
       const kimito = hasKimitoPage ? kimitoProfileHref(handle) : null;
       const inApp = typeof inAppProfileHref === 'string' && inAppProfileHref ? inAppProfileHref : null;
       const card = {
-        iconUrl: typeof iconUrl === 'string' && iconUrl ? iconUrl : null,
+        // ★大きい版に（2026-12-29 iPhone「わたし」の丸がピンボケ: X の 48px をそのまま拡大していた）。
+        iconUrl: typeof iconUrl === 'string' && iconUrl ? (core.sharpAvatarUrl ? core.sharpAvatarUrl(iconUrl) : iconUrl) : null,
         name: typeof name === 'string' && name.trim() ? name.trim() : (handle ? `@${handle}` : null),
         handleLabel: handle ? `@${handle}` : null,
         followersLabel: formatFollowers(followers),

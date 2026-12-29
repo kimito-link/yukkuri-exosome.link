@@ -66,6 +66,32 @@
     return false;
   }
 
+  /**
+   * 人のアイコンをくっきりした大きい版にする（2026-12-29 iPhone のエクソソーム「わたし」で丸が
+   * ぼけていた: X ログインの Clerk 画像は X の _normal＝48px の中継で、大きく出すとピンボケ）。
+   * img.clerk.com が X のアイコンを中継していれば元の X の URL に戻し、_normal・_bigger・_mini を _400x400 に。
+   * それ以外の URL・読めない URL はそのまま返す（壊さない）。
+   */
+  function sharpAvatarUrl(raw) {
+    var url = String(raw == null ? '' : raw).trim();
+    if (!url) return '';
+    try {
+      var parsed = new URL(url);
+      if (parsed.hostname === 'img.clerk.com') {
+        var token = parsed.pathname.replace(/^\/+/, '').split('/')[0];
+        var b64 = token.replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        var src = JSON.parse(atob(b64)).src;
+        var inner = typeof src === 'string' ? new URL(src) : null;
+        if (inner && inner.protocol === 'https:' && inner.hostname === 'pbs.twimg.com' && inner.pathname.indexOf('/profile_images/') === 0) {
+          url = inner.toString();
+        }
+      }
+    } catch (e) { /* 読めなければ元のまま */ }
+    if (url.indexOf('pbs.twimg.com/profile_images/') === -1) return url;
+    return url.replace(/_(normal|bigger|mini)(\.[A-Za-z0-9]+)(\?|$)/, '_400x400$2$3');
+  }
+
   return {
     KIMITO_LINK_ORIGIN: KIMITO_LINK_ORIGIN,
     normalizeXUsername: normalizeXUsername,
@@ -77,6 +103,7 @@
     DEMO_BADGE: DEMO_BADGE,
     DEMO_PEOPLE: DEMO_PEOPLE,
     isDemoUsername: isDemoUsername,
+    sharpAvatarUrl: sharpAvatarUrl,
     KIMITO_CREATE_PAGE_HREF: KIMITO_LINK_ORIGIN + '/dashboard/',
     KIMITO_CREATE_PAGE_LABEL: 'kimito.link でページを作る'
   };

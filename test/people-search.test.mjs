@@ -123,3 +123,10 @@ test('公開検索が通信失敗・上限のときは、完全一致の写し�
   const js = fs.readFileSync(new URL('../src/js/people-search.js', import.meta.url), 'utf8');
   assert.match(js, /var canExactFallback = res\.status === 'not_found' &&/);
 });
+
+test('さがす画面は kimito-person-core.js を person-link.js より先に読む（無いと person-link が止まり検索が動かない。2026-12-29）', () => {
+    const html = fs.readFileSync(new URL('../src/people/index.html', import.meta.url), 'utf8');
+    const core = html.indexOf('js/kimito-person-core.js');
+    const link = html.indexOf('js/person-link.js');
+    assert.ok(core !== -1 && link !== -1 && core < link);
+});

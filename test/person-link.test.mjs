@@ -74,3 +74,11 @@ test('リポ全体: 部品は今の版で、X のプロフィールの URL を�
     const r = personDisplayReport(fileURLToPath(new URL('..', import.meta.url)));
     assert.equal(r.status, 'ok', r.detail);
 });
+
+test('アイコンは大きい版（2026-12-29 iPhone「わたし」の丸がピンボケ: X の 48px を拡大していた）', () => {
+    const x = 'https://pbs.twimg.com/profile_images/123/abc_normal.jpg';
+    const clerk = 'https://img.clerk.com/' + Buffer.from(JSON.stringify({ type: 'proxy', src: x })).toString('base64url');
+    const card = personCard({ iconUrl: clerk, name: 'A', username: 'abc', followers: 1 });
+    assert.equal(card.iconUrl, 'https://pbs.twimg.com/profile_images/123/abc_400x400.jpg');
+    assert.equal(personCard({ iconUrl: 'https://example.com/a.png', name: 'A', username: 'abc' }).iconUrl, 'https://example.com/a.png');
+});
