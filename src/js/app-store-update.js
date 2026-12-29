@@ -102,7 +102,10 @@
       currentVersion: info.currentVersionName,
       // iOS は公開中の版名が分かる。Android（Play のアプリ内更新）は「新しい版あり」だけ分かる
       storeVersion: platform === 'ios' ? (info.availableVersionName || null) : null,
-      storeHasNewer: true,
+      // ★2026-12-29 neon レビュー: iOS で版名が空・読めないのに「新しい版あり」を信じると、版の比べ合いと
+      //   最低限の版の確かめを飛ばして案内（必須にも）が出る。「新しい版あり」だけで決めてよいのは
+      //   版名を返さない Android（Play のアプリ内更新）だけ。iOS は版名を比べて決める。
+      storeHasNewer: platform === 'android',
       minimumVersion: minimumOf(config, platform),
       dismissed: dismissed === key
     });
