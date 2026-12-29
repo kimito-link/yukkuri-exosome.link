@@ -67,6 +67,7 @@ test('マイページの自分の札は部品で組み、@ID・フォロワー�
     assert.ok(html.indexOf('js/kimito-passport.js') < html.indexOf('js/me.js'), 'フォロワー数を読む kimito-passport.js も me.js より先に読む');
     const auth = fs.readFileSync(new URL('../src/js/auth.js', import.meta.url), 'utf8');
     assert.match(auth, /xUsername: xUsernameOf\(u\)/);
+    assert.match(auth, /imageUrl: xImageUrlOf\(u\) \|\| u\.imageUrl/, 'アイコンは X 連携の方を先に（Clerk.user.imageUrl は 48px の写しで大きくできない。2026-12-29）');
     assert.match(auth, /readFollowers\(u\.publicMetadata\)/, 'フォロワー数は本家が残した数だけ読む');
 });
 
