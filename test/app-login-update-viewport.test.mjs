@@ -124,6 +124,11 @@ test('iOS WebView パッチはテンプレートにピンチ禁止と版の受�
     '\t\t\t\t504EC3081FED79650016851F /* AppDelegate.swift in Sources */,',
     '',
   ].join('\n'));
+  // Capacitor 8.5 以降のひな型そのまま（2026-12-29: これを直さず 0.2.2 で版が届かなかった）
+  writeFileSync(
+    join(app, 'App', 'SceneDelegate.swift'),
+    '        window?.rootViewController = CAPBridgeViewController()\n'
+  );
   const run = () => execFileSync('node', ['scripts/patch-ios-webview.mjs'], {
     cwd: ROOT,
     env: { ...process.env, YE_IOS_ROOT: app },
@@ -131,6 +136,9 @@ test('iOS WebView パッチはテンプレートにピンチ禁止と版の受�
   });
   run();
   run();
+  const scene = readFileSync(join(app, 'App', 'SceneDelegate.swift'), 'utf8');
+  assert.match(scene, /rootViewController = YeBridgeViewController\(\)/);
+  assert.doesNotMatch(scene, /CAPBridgeViewController\(\)/);
   const story = readFileSync(join(app, 'App', 'Base.lproj', 'Main.storyboard'), 'utf8');
   const swift = readFileSync(join(app, 'App', 'YeBridgeViewController.swift'), 'utf8');
   const pbx = readFileSync(join(app, 'App.xcodeproj', 'project.pbxproj'), 'utf8');

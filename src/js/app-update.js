@@ -18,8 +18,30 @@
     'use strict';
 
     var YE_WEB_BUILD = '20261025.1';
+    // ログイン用シート（SignInWithApple の webAuth）が入った最初の iOS の版
+    var IOS_SHEET_SINCE = '0.2.2';
     var SELF = (document.currentScript && document.currentScript.src) || '';
     var ROOT = SELF.replace(/js\/app-update\.js(\?.*)?$/, '');
+
+    /**
+     * iOS 0.2.2 は版を教えられない（2026-12-29 りんくの iPhone で 0.2.2 なのに「0.2.0 以前 → 0.2.2」と出た）。
+     * ★原因: Capacitor 8.5 のひな型では SceneDelegate が CAPBridgeViewController() を直接作るので、
+     *   Main.storyboard を差し替えた YeBridgeViewController（版を sessionStorage に入れる WKUserScript）が使われない。
+     *   次の版からは scripts/patch-ios-webview.mjs が SceneDelegate も直す。
+     * 出ている 0.2.2 のために、ログイン用シートの部品（SignInWithApple）が入っているかで見分ける。
+     * この部品は 0.2.2 で初めて入った（#128）ので、あれば 0.2.2 以上。0.2.0・0.2.1 には無い。
+     */
+    function guessIosShellVersion() {
+        try {
+            if (sessionStorage.getItem('ye_shell_ver')) return;
+            var c = window.Capacitor;
+            if (!c || typeof c.isNativePlatform !== 'function' || !c.isNativePlatform()) return;
+            if (typeof c.getPlatform !== 'function' || c.getPlatform() !== 'ios') return;
+            if (typeof c.isPluginAvailable !== 'function' || !c.isPluginAvailable('SignInWithApple')) return;
+            sessionStorage.setItem('ye_shell', 'ios');
+            sessionStorage.setItem('ye_shell_ver', IOS_SHEET_SINCE);
+        } catch (e) {}
+    }
 
     function captureShellHint() {
         var params;
@@ -38,6 +60,7 @@
                 else sessionStorage.removeItem('ye_play');
             } catch (e) {}
         }
+        guessIosShellVersion();
         if (!params.has('ye_shell') && !params.has('ye_shell_ver') && !params.has('ye_fresh') && !params.has('ye_play')) return;
         params.delete('ye_shell');
         params.delete('ye_shell_ver');

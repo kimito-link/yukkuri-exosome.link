@@ -11,6 +11,8 @@
  *   開いたあと、エクソソームへ戻る手段が無かったため。戻れるシェルだと分かるよう ye_shell_back=1 も入れる
  *   （common.js の yeInAppLinkHref が、これを見て kimito.link をアプリの中で開く）
  *
+ * - Capacitor 8.5 以降の SceneDelegate が作る画面も YeBridgeViewController にする（2026-12-29）
+ *
  * YE_IOS_ROOT を渡すと ios/App の代わりにそこを見る（テスト用）。
  * ディレクトリが無ければ何もしない（ローカルで ios を作っていないとき）。
  */
@@ -26,6 +28,7 @@ const root = process.env.YE_IOS_ROOT
 const storyboardPath = path.join(root, 'App', 'Base.lproj', 'Main.storyboard');
 const pbxPath = path.join(root, 'App.xcodeproj', 'project.pbxproj');
 const swiftPath = path.join(root, 'App', 'YeBridgeViewController.swift');
+const scenePath = path.join(root, 'App', 'SceneDelegate.swift');
 
 const SWIFT = `import UIKit
 import WebKit
@@ -105,6 +108,23 @@ if (story.includes(storyTo)) {
 }
 
 fs.writeFileSync(swiftPath, SWIFT);
+
+// ★2026-12-29 実損: Capacitor 8.5 以降のひな型は SceneDelegate が CAPBridgeViewController() を直接作り、
+// Main.storyboard の差し替えが効かない。0.2.2 では YeBridgeViewController が一度も使われず、
+// 版（ye_shell_ver）が届かずに最新版でも「0.2.0 以前 → 0.2.2」と更新案内が出た。ピンチ止め・横スワイプも効いていなかった。
+if (fs.existsSync(scenePath)) {
+  let scene = fs.readFileSync(scenePath, 'utf8');
+  const sceneFrom = 'rootViewController = CAPBridgeViewController()';
+  const sceneTo = 'rootViewController = YeBridgeViewController()';
+  if (scene.includes(sceneTo)) {
+    // already patched
+  } else if (scene.includes(sceneFrom)) {
+    fs.writeFileSync(scenePath, scene.replace(sceneFrom, sceneTo));
+  } else if (/rootViewController\s*=/.test(scene)) {
+    fail(`SceneDelegate.swift sets rootViewController to something this patch does not know (${scenePath})`);
+  }
+  // rootViewController を作らない SceneDelegate（storyboard 任せ）はそのままで Main.storyboard の差し替えが効く
+}
 
 let pbx = fs.readFileSync(pbxPath, 'utf8');
 if (!pbx.includes('YeBridgeViewController.swift')) {

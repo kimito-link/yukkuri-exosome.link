@@ -528,5 +528,13 @@ function showAppVersion() {
         } catch (e) { /* 分からないまま */ }
         if (!platform) platform = 'android';
     }
+    // iOS 0.2.2 は殻が版を教えられない（SceneDelegate が差し替えた画面を使わない、2026-12-29）。
+    // app-update.js と同じく、0.2.2 で入ったログイン用シートの部品があれば 0.2.2 とみなす。
+    if (platform === 'ios' && !version) {
+        try {
+            const c = window.Capacitor;
+            if (c && typeof c.isPluginAvailable === 'function' && c.isPluginAvailable('SignInWithApple')) version = '0.2.2';
+        } catch (e) { /* 分からないまま */ }
+    }
     el.textContent = appVersionLabel(platform, /^\d+(\.\d+)*$/.test(version) ? version : '');
 }
