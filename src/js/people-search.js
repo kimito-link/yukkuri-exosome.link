@@ -79,7 +79,9 @@
     function avatar(p, cls) {
         if (p.profileImage) {
             var img = el('img', cls);
-            img.src = p.profileImage;
+            // ★大きい版に（X の 48px のままだと 44px の丸でもぼやける。js/kimito-person-core.js）。
+            var core = typeof window !== 'undefined' ? window.KimitoPersonCore : null;
+            img.src = core && core.sharpAvatarUrl ? core.sharpAvatarUrl(p.profileImage) : p.profileImage;
             img.alt = '';
             img.width = 44;
             img.height = 44;

@@ -1,0 +1,22 @@
+{
+  "reviewedSha": "4e44660998a2697403d5ec91d9a186eac79369c1",
+  "base": "238704d9d3b7b9bcec4a8516c55d4a1625276211",
+  "at": "2026-12-29T00:55:00+00:00",
+  "fixedBy": "claude",
+  "what": "人の札とさがす画面のアイコンを大きい版にし、さがす画面で kimito-person-core.js を person-link.js より先に読むようにした",
+  "why": "わたしの丸がピンボケ・さがす画面で person-link が止まっていた",
+  "focus": "画像 URL の読み取りで例外を出さないか・読み込み順",
+  "files": [
+    "src/js/kimito-person-core.js",
+    "src/js/people-search.js",
+    "src/js/person-link.js",
+    "src/people/index.html",
+    "test/people-search.test.mjs",
+    "test/person-link.test.mjs"
+  ],
+  "reviewers": [
+    {"name": "neon", "status": "unavailable", "reason": "Antigravity の枠切れ (12/29 18:31 JST まで)"},
+    {"name": "codex", "status": "unavailable", "reason": "クレジット切れ"},
+    {"name": "grok", "status": "unavailable", "reason": "クラウドのセッションからは使えない（会社PCのみ）"}
+  ]
+}
