@@ -1,0 +1,31 @@
+{
+  "reviewedSha": "b0670bf34b8a22cf7bc641fef22d3e85a9c82129",
+  "base": "7091274cbddf720adb6248dee91e7a563afad8f4",
+  "at": "2026-12-29T01:36:23+00:00",
+  "fixedBy": "claude",
+  "what": "運営表記の崩れの修正と検出試験",
+  "why": "文中リンクに44pxの高さが付き行が空いた",
+  "focus": "セレクタの範囲と試験",
+  "files": [
+    "src/css/style.css",
+    "test/legal-footer-inline-link.test.mjs"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

@@ -1032,10 +1032,20 @@ img {
     min-width: var(--tap-min);
 }
 
-#kimito-legal-footer a {
+#kimito-legal-footer li a,
+#kimito-legal-footer .klf-more a {
     min-height: var(--tap-min);
     display: inline-flex;
     align-items: center;
+}
+
+/* 1行目の文の中のリンク（kimito-link.com）は文字の一部として流す。
+   ★2026-12-29 りんくの iPhone: 押しやすさの高さと余白が文の途中にも付き、
+   「は、 kimito-link.com （」と行が大きく空いて崩れていた */
+#kimito-legal-footer p:first-child a {
+    display: inline;
+    min-height: 0;
+    padding: 0 2px;
 }
 
 .site-footer__copyright {
