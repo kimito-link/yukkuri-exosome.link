@@ -64,6 +64,29 @@
     return null;
   }
 
+  /**
+   * 「いまの版 0.2.1 → 新しい版 0.2.2」（2026-12-29 りんく「バージョンとかだせないの？」）。
+   * 分からない側は出さない（Android の Play は新しい版の名前を教えない）。
+   */
+  function versionLine(prompt) {
+    var cur = prompt && prompt.currentVersion;
+    var next = prompt && prompt.storeVersion;
+    if (cur && next) return 'いまの版 ' + cur + ' → 新しい版 ' + next;
+    if (next) return '新しい版 ' + next;
+    if (cur) return 'いまの版 ' + cur;
+    return '';
+  }
+
+  function appendVersionLine(doc, parent, prompt) {
+    var text = versionLine(prompt);
+    if (!text) return;
+    var p = doc.createElement('p');
+    p.setAttribute('data-app-update-versions', '');
+    p.style.cssText = 'margin:4px 0 0;font-size:13px;opacity:.75;font-variant-numeric:tabular-nums;';
+    p.textContent = text;
+    parent.appendChild(p);
+  }
+
   function minimumOf(config, platform) {
     return (config && config.minimumVersion && config.minimumVersion[platform]) || null;
   }
@@ -88,7 +111,10 @@
       kind: kind,
       dismissKey: key,
       note: findNote(config, platform, info.availableVersionName, info.availableVersionCode),
-      legacy: false
+      legacy: false,
+      currentVersion: info.currentVersionName || null,
+      // Android（Play）は新しい版の名前を教えない
+      storeVersion: platform === 'ios' ? (info.availableVersionName || null) : null
     };
   }
 
@@ -112,7 +138,12 @@
       dismissed: dismissed === key
     });
     if (kind === 'none') return null;
-    return { kind: kind, dismissKey: key, note: findNote(config, platform, storeVersion, null), legacy: true };
+    return {
+      kind: kind, dismissKey: key, note: findNote(config, platform, storeVersion, null), legacy: true,
+      // 版を教えない古い殻は番号が分からないので「0.2.0 以前」と出す
+      currentVersion: currentVersion || (legacy ? legacy + ' 以前' : null),
+      storeVersion: storeVersion
+    };
   }
 
   function withTimeout(promise, ms) {
@@ -215,6 +246,7 @@
     title.style.cssText = 'margin:0;font-size:16px;font-weight:700;color:' + colors.accent + ';';
     title.textContent = required ? 'アプリの更新が必要です' : '新しい版のアプリがあります';
     card.appendChild(title);
+    appendVersionLine(doc, card, prompt);
     if (prompt.note) {
       var note = doc.createElement('p');
       note.style.cssText = 'margin:4px 0 0;font-size:14px;';
@@ -357,6 +389,7 @@
         title.style.cssText = 'margin:0;font-size:15px;font-weight:700;color:' + colors.accent + ';';
         title.textContent = (badge.appName || 'アプリ') + 'のバージョンアップしてください';
         panel.appendChild(title);
+        appendVersionLine(doc, panel, prompt);
         if (prompt.note) {
           var note = doc.createElement('p');
           note.style.cssText = 'margin:4px 0 0;font-size:14px;';
@@ -471,6 +504,7 @@
     compareVersions: compareVersions,
     decideFromStore: decideFromStore,
     decideWithoutPlugin: decideWithoutPlugin,
+    versionLine: versionLine,
     renderBadge: renderBadge,
     start: start
   };
