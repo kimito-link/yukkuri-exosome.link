@@ -453,6 +453,22 @@
         return null;
     }
 
+    /**
+     * X 連携のアイコン（Clerk の中継で元の X の URL を持つ）。無ければ null。
+     * ★Clerk.user.imageUrl は X の 48px を images.clerk.dev に写した物で、大きい版に戻せない
+     *   （2026-12-29 iPhone「わたし」の丸がピンボケ、本番の Clerk.user で確認）。X 連携の方は
+     *   pbs.twimg.com の _normal を指すので、kimito-person-core の sharpAvatarUrl で _400x400 にできる。
+     */
+    function xImageUrlOf(user) {
+        var accounts = (user && user.externalAccounts) || [];
+        for (var i = 0; i < accounts.length; i++) {
+            var a = accounts[i] || {};
+            var provider = String(a.provider || '');
+            if ((provider === 'x' || provider === 'twitter' || provider === 'oauth_x' || provider === 'oauth_twitter') && typeof a.imageUrl === 'string' && a.imageUrl) return a.imageUrl;
+        }
+        return null;
+    }
+
     function getUser() {
         // ★ローカルフラグ（isSignedIn）ではなく Clerk の実セッションで判定する。
         //   フラグはモーダルでログインしたタブにしか立たず、別タブ・別端末・ticket
@@ -472,7 +488,7 @@
             return {
                 name: u.fullName || u.username || u.firstName || 'あなた',
                 username: u.username || null,
-                imageUrl: u.imageUrl || u.profileImageUrl || null,
+                imageUrl: xImageUrlOf(u) || u.imageUrl || u.profileImageUrl || null,
                 xUsername: xUsernameOf(u),
                 followers: followers
             };

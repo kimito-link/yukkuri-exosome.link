@@ -1,0 +1,18 @@
+{
+  "reviewedSha": "8c35d6916f3840f5a02d0c280a70288db9d0337d",
+  "base": "6fd02b911aaeb5e462fffcd60e528bc770c90495",
+  "at": "2026-12-29T01:05:00+00:00",
+  "fixedBy": "claude",
+  "what": "getUser の imageUrl を X 連携のアイコンを先に使うようにした",
+  "why": "Clerk.user.imageUrl は 48px の写しで、#149 の後もピンボケだった",
+  "focus": "X 連携が無い人（Google・Apple）でも今までどおりアイコンが出るか",
+  "files": [
+    "src/js/auth.js",
+    "test/person-link.test.mjs"
+  ],
+  "reviewers": [
+    {"name": "neon", "status": "unavailable", "reason": "Antigravity の枠切れ (12/29 18:31 JST まで)"},
+    {"name": "codex", "status": "unavailable", "reason": "クレジット切れ"},
+    {"name": "grok", "status": "unavailable", "reason": "クラウドのセッションからは使えない（会社PCのみ）"}
+  ]
+}
