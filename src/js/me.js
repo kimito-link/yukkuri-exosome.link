@@ -226,12 +226,13 @@
 
             <div style="text-align:center; padding: 24px 0 8px; color: var(--color-text-muted); font-size: 0.75rem;">
                 exosome.kimito.link<br>
-                v0.1.0 — 2026年5月
+                <span id="me-app-version"></span>
             </div>
         </div>
     `;
 
     document.getElementById('me-screen').innerHTML = html;
+    showAppVersion();
     mountLegalFooter(1);
     if (window.KimitoSiblingApps) window.KimitoSiblingApps.render();
 
@@ -496,4 +497,36 @@ function drawMePerson(card, PL) {
         return;
     }
     box.replaceWith(el);
+}
+
+/**
+ * マイページのいちばん下に、いま使っている版を出す（2026-12-29 りんく「バージョンとかだせないの？」）。
+ * ★前は 5月の版番号を手で書いたままで、実際の版と合っていなかった。
+ * アプリの中は殻が教える版（iOS は WKUserScript、Android の TWA は起動 URL の ye_shell_ver → sessionStorage）。
+ * 版を教えない古い殻（iOS 0.2.0・Android 0.2.1 まで）は番号が分からないので「0.2.0 以前」のように出す。
+ */
+function appVersionLabel(platform, version) {
+    const os = platform === 'ios' ? 'iPhone' : platform === 'android' ? 'Android' : '';
+    if (!os) return 'Web 版';
+    if (version) return `アプリの版 ${version}（${os}）`;
+    return `アプリの版 ${platform === 'ios' ? '0.2.0' : '0.2.1'} 以前（${os}）`;
+}
+
+function showAppVersion() {
+    const el = document.getElementById('me-app-version');
+    if (!el) return;
+    let platform = '';
+    let version = '';
+    try {
+        platform = sessionStorage.getItem('ye_shell') || '';
+        version = sessionStorage.getItem('ye_shell_ver') || '';
+    } catch (e) { /* 分からなければ下で判断 */ }
+    if (!platform && typeof yeIsAppShell === 'function' && yeIsAppShell()) {
+        try {
+            const c = window.Capacitor;
+            if (c && c.getPlatform && c.getPlatform() === 'ios') platform = 'ios';
+        } catch (e) { /* 分からないまま */ }
+        if (!platform) platform = 'android';
+    }
+    el.textContent = appVersionLabel(platform, /^\d+(\.\d+)*$/.test(version) ? version : '');
 }

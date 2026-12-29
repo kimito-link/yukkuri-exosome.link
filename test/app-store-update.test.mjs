@@ -14,6 +14,7 @@ const withNote = { ...conf, releases: [{ version: '0.2.2', note: '記録の画�
 test('iOS: 殻が教えた版より App Store の公開版が新しければ一言つきで出す', () => {
   assert.deepEqual(U.decideWithoutPlugin('ios', '0.2.1', '0.2.2', withNote, null), {
     kind: 'optional', dismissKey: 'ios:0.2.2', note: '記録の画面が軽くなりました。', legacy: true,
+    currentVersion: '0.2.1', storeVersion: '0.2.2',
   });
 });
 
@@ -192,4 +193,18 @@ test('更新必須（minimumVersion）は今までどおり画面全体の案内
   assert.equal(prompt.kind, 'required');
   assert.equal(t.doc.getElementById('kimito-app-update-badge'), null);
   assert.match(t.doc.getElementById('kimito-app-update').text(), /アプリの更新が必要です/);
+});
+
+test('案内にいまの版と新しい版を出す（2026-12-29 りんく）。分からない側は出さない', () => {
+  assert.equal(U.versionLine({ currentVersion: '0.2.1', storeVersion: '0.2.2' }), 'いまの版 0.2.1 → 新しい版 0.2.2');
+  assert.equal(U.versionLine(U.decideWithoutPlugin('ios', null, '0.2.2', conf, null)), 'いまの版 0.2.0 以前 → 新しい版 0.2.2');
+  assert.equal(U.versionLine({ currentVersion: '0.2.1', storeVersion: null }), 'いまの版 0.2.1');
+  assert.equal(U.versionLine({}), '');
+});
+
+test('マイページの下に、いま使っている版を出す（手書きの「v0.1.0」は使わない）', () => {
+  const me = readFileSync(new URL('../src/js/me.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(me, /v0\.1\.0 — 2026年5月/);
+  assert.match(me, /id="me-app-version"/);
+  assert.match(me, /アプリの版 \$\{version\}/);
 });
