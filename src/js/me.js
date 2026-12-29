@@ -135,16 +135,17 @@
             <div class="me-list">
                 <div class="me-list__item" id="notif-toggle-row">
                     <div class="me-list__icon">🔔</div>
-                    <div class="me-list__label">毎日のリマインダー</div>
-                    <div class="toggle ${notifEnabled ? 'toggle--on' : ''}" id="notif-toggle">
+                    <div class="me-list__label">お知らせ</div>
+                    <div class="toggle ${notifEnabled ? 'toggle--on' : ''}" id="notif-toggle" role="switch" aria-checked="${notifEnabled ? 'true' : 'false'}" aria-label="お知らせ">
                         <div class="toggle__knob"></div>
                     </div>
                 </div>
                 <div class="me-list__item" id="notif-time-row" style="${notifEnabled ? '' : 'display:none;'}">
                     <div class="me-list__icon">⏰</div>
-                    <div class="me-list__label">通知時刻</div>
-                    <input type="time" id="notif-time-input" value="${notifTime}" style="border:none; background: transparent; font-family: inherit; font-size: 0.95rem; text-align: right;">
+                    <div class="me-list__label">お知らせの時刻</div>
+                    <input type="time" id="notif-time-input" value="${notifTime}" aria-label="お知らせの時刻" style="border:none; background: transparent; font-family: inherit; font-size: 0.95rem; text-align: right;">
                 </div>
+                <p id="notif-guide" hidden style="margin:0;padding:0 16px 16px;color:var(--color-text-muted);font-size:0.85rem;line-height:1.6;"></p>
             </div>
 
             <!-- 詳しく知る -->
@@ -290,32 +291,69 @@
         });
     }
 
-    // 通知トグル
+    // お知らせのスイッチ（決まり6）。今の許可を読み、まだならその場で確認、前に断られていたら確認を出さず手順を出す。
+    // 本体の設定を直接開く部品は入れない（ストアの審査が要るため）。
+    const noticeCoreUrl = (document.currentScript && document.currentScript.src)
+        ? document.currentScript.src.replace(/me\.js(\?.*)?$/, 'notice-core.mjs')
+        : '../js/notice-core.mjs';
+    const NOTICE_ALLOW_GUIDE = 'ブラウザのサイト設定で通知を「許可」にする。アプリでは本体の「設定」→ ゆっくりエクソソーム →「通知」';
+    let notifBusy = false;
     document.getElementById('notif-toggle').addEventListener('click', async () => {
+        if (notifBusy) return;
+        notifBusy = true;
         const current = YEStorage.get('notif_enabled', false);
-        if (!current) {
-            // ON にする → 権限要求
-            if ('Notification' in window) {
-                const result = await Notification.requestPermission();
-                if (result === 'granted') {
-                    YEStorage.set('notif_enabled', true);
-                    App.showToast('通知をオンにしました', '🔔');
-                    scheduleNotification();
-                } else {
-                    App.showToast('ブラウザで通知が拒否されています', '⚠️', 3000);
-                    return;
-                }
-            } else {
-                App.showToast('お使いの環境では通知非対応です', '⚠️', 3000);
+        const turnedOn = !current;
+        try {
+            if (turnedOn && !('Notification' in window)) {
+                YEStorage.set('notif_enabled', false);
+                App.showToast('お使いの環境ではお知らせ非対応です', '⚠️', 3000);
                 return;
             }
-        } else {
+            const { onNoticeSwitch } = await import(noticeCoreUrl);
+            const r = await onNoticeSwitch({
+                turnedOn,
+                platform: inAppShell ? 'native' : 'web',
+                openSettings: null,
+                check: async () => ({ status: Notification.permission }),
+                request: async () => ({ status: await Notification.requestPermission() }),
+            });
+            if (!r.value) {
+                YEStorage.set('notif_enabled', false);
+                clearScheduledNotification();
+                const toggle = document.getElementById('notif-toggle');
+                if (toggle) {
+                    toggle.classList.remove('toggle--on');
+                    toggle.setAttribute('aria-checked', 'false');
+                }
+                if (!turnedOn) {
+                    App.showToast('お知らせをオフにしました', '🔕');
+                    location.reload();
+                    return;
+                }
+                const guide = document.getElementById('notif-guide');
+                if (guide) {
+                    guide.textContent = NOTICE_ALLOW_GUIDE;
+                    guide.hidden = false;
+                }
+                return;
+            }
+            YEStorage.set('notif_enabled', true);
+            App.showToast('お知らせをオンにしました', '🔔');
+            scheduleNotification();
+            location.reload();
+        } catch (e) {
+            if (!turnedOn) {
+                YEStorage.set('notif_enabled', false);
+                clearScheduledNotification();
+                App.showToast('お知らせをオフにしました', '🔕');
+                location.reload();
+                return;
+            }
             YEStorage.set('notif_enabled', false);
-            App.showToast('通知をオフにしました', '🔕');
-            clearScheduledNotification();
+            App.showToast('お知らせの設定を開けませんでした。時間をおいて試してください', '⚠️', 3000);
+        } finally {
+            notifBusy = false;
         }
-        // 再描画
-        location.reload();
     });
 
     // 時刻変更
@@ -323,7 +361,7 @@
     if (timeInput) {
         timeInput.addEventListener('change', (e) => {
             YEStorage.set('notif_time', e.target.value);
-            App.showToast(`通知時刻を ${e.target.value} に変更`, '⏰');
+            App.showToast(`お知らせの時刻を ${e.target.value} に変更`, '⏰');
             scheduleNotification();
         });
     }
