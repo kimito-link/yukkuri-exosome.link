@@ -30,3 +30,24 @@ test('許可されたらスイッチはオン', async () => {
   assert.equal(asked, 1);
   assert.deepEqual(r, { value: true, action: 'request' });
 });
+
+test('アプリの面では本体の設定の手順（ブラウザの手順を出さない）', async () => {
+  const r = await onNoticeSwitch({
+    turnedOn: true,
+    platform: 'native',
+    openSettings: null,
+    check: async () => ({ status: 'denied' }),
+    request: async () => ({ status: 'granted' }),
+  });
+  assert.equal(r.value, false);
+  assert.match(r.guide, /本体の「設定」/);
+  assert.doesNotMatch(r.guide, /アドレス欄/);
+});
+
+test('マイページは notice-core の手順の一文を出し、押す前に読み始めておく', async () => {
+  const { readFileSync } = await import('node:fs');
+  const me = readFileSync(new URL('../src/js/me.js', import.meta.url), 'utf8');
+  assert.match(me, /showNoticeGuide\(r\.guide\)/);
+  assert.match(me, /const noticeCoreReady = import\(/);
+  assert.match(me, /r\.action === 'error'/);
+});
