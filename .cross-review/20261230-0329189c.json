@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "0329189cbf41e4d9e64d731c3cf5e05a99b4939a",
+  "base": "786541f6f136d90aec98e67a0b207e078b0aaa0d",
+  "at": "2026-12-30T12:29:55+00:00",
+  "fixedBy": "claude",
+  "what": "#155 の別AIレビュー指摘（neon 9・codex 4）への直し",
+  "why": "お知らせのスイッチがアプリでブラウザの手順を出す・ゲストの関所を誤って動かす等の指摘",
+  "focus": "アプリの画面に Web 版用の作りが残っていないか、ゲストの関所",
+  "files": [
+    "src/js/me.js",
+    "src/js/notice-core.mjs",
+    "test/notice-entry.test.mjs"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "クラウドのセッションで作業しており、このレビュアーの CLI が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "クラウドのセッションで作業しており、このレビュアーの CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "クラウドのセッションで作業しており、このレビュアーの CLI が無い"
+    }
+  ],
+  "note": "直す前のコードは neon・codex がレビュー済み（20261230-a0fc7a87.json、指摘ごとの handled を記入）。 notice-core.mjs はキットの写しで中身は変えていない。"
+}

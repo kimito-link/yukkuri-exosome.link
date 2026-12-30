@@ -1,0 +1,133 @@
+{
+  "reviewedSha": "a0fc7a877a6d2898b55857ed95159aae9cdcbdc7",
+  "base": "5f53b8d28eeb5860cc36fb8344acccdf9ffe6a36",
+  "at": "2026-12-29T22:08:19+00:00",
+  "fixedBy": "grok",
+  "what": "お知らせのスイッチ: 前に断られた人へ許可の手順を出す（#95 の Web 側・job-runner 向け）",
+  "why": "Issue kimito-link/yukkuri-exosome.link#153 の自動実装（job-runner）",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    "src/js/me.js",
+    "src/js/notice-core.mjs",
+    "test/notice-entry.test.mjs"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "model": "gemini-4-neon-high",
+      "seconds": 318,
+      "log": "20261230-070259-review-neon.log",
+      "fenced": false,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/js/me.js",
+          "line": 299,
+          "reason": "`onNoticeSwitch` に `platform: inAppShell ? 'native' : 'web'`（315行）を渡して `src/js/notice-core.mjs:81-85` で Web / アプリ別の案内文 `r.guide` を生成しているにもかかわらず、335行で `r.guide` を使わず固定文字列 `NOTICE_ALLOW_GUIDE`（`ブラウザのサイト設定で通知を「許可」にする。アプリでは…`）を表示しているため、アプリ画面（`inAppShell`）に Web ブラウザ向けの文言がそのまま残り、`platform` 判定も機能していない。",
+          "handled": "直した: notice-core の r.guide を出す（アプリは本体の設定、Web は鍵のマーク）。固定文 NOTICE_ALLOW_GUIDE は消した"
+        },
+        {
+          "severity": "高",
+          "file": "src/js/me.js",
+          "line": 307,
+          "reason": "アプリ画面（`inAppShell === true`）でもブラウザ専用の `window.Notification`（307・317・318行）および `new Notification(...)`（405行）に依存しており、iOS の Capacitor `WKWebView`（通知プラグイン未導入）では `'Notification' in window` が偽となって常に「お知らせ非対応」で止まり `onNoticeSwitch` に到達せず、Android TWA（Chrome）でもオン後に 405行の `new Notification(...)` が `ServiceWorkerRegistration.showNotification` 必須制約により動作しない。",
+          "handled": "見送り: アプリ内で Notification が無く「非対応」になるのは main と同じ（前からの動き）。本体の通知にはネイティブの部品が要り、ストアの審査を通す次の版の仕事。Android TWA の new Notification も scheduleNotification は今回変えていない"
+        },
+        {
+          "severity": "高",
+          "file": "src/js/me.js",
+          "line": 340,
+          "reason": "`YEStorage.set('notif_enabled', ...)`（340行、およびオフ時の 321・346行）は `src/js/common.js:126,296` のゲスト関所の対象であり、3日間の無料期間が終了したゲスト（または `await import()` / `await Notification.requestPermission()` の間に `navigator.userActivation.isActive` が失効した未開始ゲスト）では `false` を返して `YEAuth.openSignIn()` を開くが、戻り値を確認せず直後の 343行（オフ時は 329・349行）で `location.reload()` を呼ぶためログイン画面が即座に破棄され、オン／オフの変更も反映されずオフに戻せない状態に陥る。",
+          "handled": "直した: setNotifEnabled が YEStorage.set の戻り値を見て、関所で止まったら描き直さない"
+        },
+        {
+          "severity": "高",
+          "file": "src/js/me.js",
+          "line": 308,
+          "reason": "非対応時（308行）・拒否時（321行）・例外時（352行）にも `YEStorage.set('notif_enabled', false)` を新たに呼ぶようになったが、`notif_enabled` は `src/js/common.js:126` の `YE_GUEST_ALLOWED_KEYS` に無いため、通知を有効にできなかっただけ（もともと `false`）でも無料期間終了後のゲストでは `yePendingWrites.hold`・`yeTrialEndedNotice`・`YEAuth.openSignIn()` が誤発火し、初回ゲストでは記録していないのに3日間の無料期間（`ye_guest_trial_start`）が開始されてしまう。",
+          "handled": "直した: 値が変わらないときは書かない（もとから false のときに関所・3日間の開始を動かさない）"
+        },
+        {
+          "severity": "中",
+          "file": "src/js/me.js",
+          "line": 312,
+          "reason": "クリックハンドラ内で `Notification.requestPermission()`（318行）の前に `await import(noticeCoreUrl)`（`vercel.json` / `_headers` で `/js/*` は `max-age=0`）を実行しているため、初回タップ時のネットワーク取得を挟むことで Safari / iOS PWA のユーザージェスチャ（User Activation）が途切れ、権限ダイアログが出ない・拒否扱いになる恐れがある。",
+          "handled": "直した: notice-core.mjs は画面を描いたときに読み始め（noticeCoreReady）、押した後は読み込み済みの約束を待つだけにした"
+        },
+        {
+          "severity": "中",
+          "file": "src/js/me.js",
+          "line": 320,
+          "reason": "`src/js/notice-core.mjs:110-112` は `check` / `request` 内の例外を外に投げず `{ value: false, action: 'error', guide }` として返す設計だが、320行は `if (!r.value)` のみで分岐し `r.action === 'error'` を確認していないため、例外発生時に 353行のエラー通知ではなく誤って許可手順（`NOTICE_ALLOW_GUIDE`）を表示してしまう。",
+          "handled": "直した: r.action === \"error\" ならエラーのトーストを出し、手順は出さない"
+        },
+        {
+          "severity": "低",
+          "file": "src/js/me.js",
+          "line": 139,
+          "reason": "`role=\"switch\"` と `aria-checked` を付与した `#notif-toggle` が `<div class=\"toggle\">` のままで `tabindex=\"0\"` および Space / Enter のキーボード操作に対応しておらず、`src/me/index.html:160-163` の `.toggle` も `48px × 28px` のままのため `_docs/DESIGN-SYSTEM.md` のタップ最小 44px・`src/js/notice-core.mjs:12` の `MIN_TAP_SIZE = 48` を満たしていない。",
+          "handled": "直した: tabindex=0 と Enter・Space で動くようにした。スイッチの大きさ（48×28）は他のスイッチと同じ見た目の部品なので今回は変えない"
+        },
+        {
+          "severity": "低",
+          "file": "src/js/me.js",
+          "line": 146,
+          "reason": "`.me-list` の末尾に `<p id=\"notif-guide\" hidden ...>` を追加したことで `src/me/index.html:142` の `.me-list__item:last-child { border-bottom: none; }` が直前の行に効かなくなり下線が常時残るうえ、表示時も `padding:0 16px 16px` でテキストが直上の下線に接する。また動的表示に `role=\"status\"` や `aria-live=\"polite\"` が無く支援技術に通知されない。",
+          "handled": "直した: 手順の一文を .me-list の外に出し、role=status と aria-live=polite を付けた"
+        },
+        {
+          "severity": "低",
+          "file": "test/notice-entry.test.mjs",
+          "line": 6,
+          "reason": "`src/js/notice-core.mjs` の `onNoticeSwitch` を `platform: 'web'` で単体検証しているだけで `src/js/me.js` との結線や `platform: 'native'` を検証しておらず、テストが `r.guide` の文言を検証している一方で `src/js/me.js:335` が `r.guide` を捨てて固定文を表示している不整合を検出できていない。",
+          "handled": "直した: アプリ面の手順のテストと、me.js が r.guide を使い先に読み始めていることのテストを足した"
+        }
+      ]
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-luna",
+      "seconds": 128,
+      "log": "20261230-070259-review-codex.log",
+      "fenced": false,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/js/me.js",
+          "line": 307,
+          "reason": "アプリ内でも `Notification` API と `Notification.requestPermission()` しか使わず、OS権限APIや設定画面を渡していないため、ネイティブアプリの許可・再許可フローが成立しない。",
+          "handled": "見送り: neon 2件目と同じ（本体の通知はネイティブの部品が要り、次の版の仕事）"
+        },
+        {
+          "severity": "高",
+          "file": "src/js/me.js",
+          "line": 312,
+          "reason": "クリック処理中に `await import(...)` を挟んだ後で `Notification.requestPermission()` を呼ぶため、ブラウザのユーザー操作権限が失われ、許可ダイアログが出ず失敗する可能性がある。",
+          "handled": "直した: neon 5件目と同じ（先に読み始める）"
+        },
+        {
+          "severity": "中",
+          "file": "src/js/me.js",
+          "line": 333,
+          "reason": "`onNoticeSwitch()` が返す `r.guide` を使わず、常にブラウザ向けの `NOTICE_ALLOW_GUIDE` を表示するため、アプリ画面でもブラウザ設定の案内が残る。",
+          "handled": "直した: neon 1件目と同じ（r.guide を出す）"
+        },
+        {
+          "severity": "低",
+          "file": "src/js/me.js",
+          "line": 139,
+          "reason": "`role=\"switch\"` を付けた要素が `tabindex` やキーボード操作処理を持たないため、キーボード・支援技術利用者はスイッチを操作できない。",
+          "handled": "直した: neon 7件目と同じ（tabindex とキー操作）"
+        }
+      ]
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "直した AI (grok) と同じ系統なので頼まない"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

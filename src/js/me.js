@@ -135,17 +135,18 @@
             <div class="me-list">
                 <div class="me-list__item" id="notif-toggle-row">
                     <div class="me-list__icon">🔔</div>
-                    <div class="me-list__label">毎日のリマインダー</div>
-                    <div class="toggle ${notifEnabled ? 'toggle--on' : ''}" id="notif-toggle">
+                    <div class="me-list__label">お知らせ</div>
+                    <div class="toggle ${notifEnabled ? 'toggle--on' : ''}" id="notif-toggle" role="switch" tabindex="0" aria-checked="${notifEnabled ? 'true' : 'false'}" aria-label="お知らせ">
                         <div class="toggle__knob"></div>
                     </div>
                 </div>
                 <div class="me-list__item" id="notif-time-row" style="${notifEnabled ? '' : 'display:none;'}">
                     <div class="me-list__icon">⏰</div>
-                    <div class="me-list__label">通知時刻</div>
-                    <input type="time" id="notif-time-input" value="${notifTime}" style="border:none; background: transparent; font-family: inherit; font-size: 0.95rem; text-align: right;">
+                    <div class="me-list__label">お知らせの時刻</div>
+                    <input type="time" id="notif-time-input" value="${notifTime}" aria-label="お知らせの時刻" style="border:none; background: transparent; font-family: inherit; font-size: 0.95rem; text-align: right;">
                 </div>
             </div>
+            <p id="notif-guide" role="status" aria-live="polite" hidden style="margin:-8px 4px 16px;color:var(--color-text-muted);font-size:0.85rem;line-height:1.6;"></p>
 
             <!-- 詳しく知る -->
             <h2 class="app-section-title">
@@ -290,32 +291,88 @@
         });
     }
 
-    // 通知トグル
-    document.getElementById('notif-toggle').addEventListener('click', async () => {
-        const current = YEStorage.get('notif_enabled', false);
-        if (!current) {
-            // ON にする → 権限要求
-            if ('Notification' in window) {
-                const result = await Notification.requestPermission();
-                if (result === 'granted') {
-                    YEStorage.set('notif_enabled', true);
-                    App.showToast('通知をオンにしました', '🔔');
-                    scheduleNotification();
-                } else {
-                    App.showToast('ブラウザで通知が拒否されています', '⚠️', 3000);
-                    return;
-                }
-            } else {
-                App.showToast('お使いの環境では通知非対応です', '⚠️', 3000);
+    // お知らせのスイッチ（決まり6）。今の許可を読み、まだならその場で確認、前に断られていたら確認を出さず手順を出す。
+    // 本体の設定を直接開く部品は入れない（ストアの審査が要るため）。手順の一文は notice-core.mjs の settingsGuide（Web とアプリで違う）。
+    // ★notice-core.mjs は画面を描いたときに読み始める。押してから読むと、その待ちで「押した」扱いが切れて
+    //   Safari などが許可の確認を出さないことがある（別AIレビュー neon・codex 12-29）。
+    const noticeCoreUrl = (document.currentScript && document.currentScript.src)
+        ? document.currentScript.src.replace(/me\.js(\?.*)?$/, 'notice-core.mjs')
+        : '../js/notice-core.mjs';
+    const noticeCoreReady = import(noticeCoreUrl).catch(() => null);
+    // ★値が変わらないときは書かない。ゲストの関所（common.js YEStorage.set）は書くたびに3日間を始めたり
+    //   ログインを開いたりするため、オンにできなかっただけ（もとから false）で関所を動かさない。
+    function setNotifEnabled(v) {
+        if (YEStorage.get('notif_enabled', false) === v) return true;
+        return YEStorage.set('notif_enabled', v) !== false;
+    }
+    function showNoticeGuide(text) {
+        const guide = document.getElementById('notif-guide');
+        if (!guide) return;
+        guide.textContent = text || '';
+        guide.hidden = !text;
+    }
+    function setToggleOff() {
+        const toggle = document.getElementById('notif-toggle');
+        if (toggle) {
+            toggle.classList.remove('toggle--on');
+            toggle.setAttribute('aria-checked', 'false');
+        }
+    }
+    let notifBusy = false;
+    async function onNotifToggle() {
+        if (notifBusy) return;
+        notifBusy = true;
+        const turnedOn = !YEStorage.get('notif_enabled', false);
+        try {
+            if (!turnedOn) {
+                if (!setNotifEnabled(false)) return;
+                clearScheduledNotification();
+                App.showToast('お知らせをオフにしました', '🔕');
+                location.reload();
                 return;
             }
-        } else {
-            YEStorage.set('notif_enabled', false);
-            App.showToast('通知をオフにしました', '🔕');
-            clearScheduledNotification();
+            if (!('Notification' in window)) {
+                App.showToast('お使いの環境ではお知らせ非対応です', '⚠️', 3000);
+                return;
+            }
+            const core = await noticeCoreReady;
+            if (!core) {
+                App.showToast('お知らせの設定を開けませんでした。時間をおいて試してください', '⚠️', 3000);
+                return;
+            }
+            const r = await core.onNoticeSwitch({
+                turnedOn: true,
+                platform: inAppShell ? 'native' : 'web',
+                openSettings: null,
+                check: async () => ({ status: Notification.permission }),
+                request: async () => ({ status: await Notification.requestPermission() }),
+            });
+            if (r.action === 'error') {
+                setToggleOff();
+                App.showToast('お知らせの設定を開けませんでした。時間をおいて試してください', '⚠️', 3000);
+                return;
+            }
+            if (!r.value) {
+                setToggleOff();
+                showNoticeGuide(r.guide);
+                return;
+            }
+            if (!setNotifEnabled(true)) return; // ゲストの3日間が終わっていればログインが開く。描き直さない
+            showNoticeGuide('');
+            App.showToast('お知らせをオンにしました', '🔔');
+            scheduleNotification();
+            location.reload();
+        } finally {
+            notifBusy = false;
         }
-        // 再描画
-        location.reload();
+    }
+    const notifToggle = document.getElementById('notif-toggle');
+    notifToggle.addEventListener('click', onNotifToggle);
+    notifToggle.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onNotifToggle();
+        }
     });
 
     // 時刻変更
@@ -323,7 +380,7 @@
     if (timeInput) {
         timeInput.addEventListener('change', (e) => {
             YEStorage.set('notif_time', e.target.value);
-            App.showToast(`通知時刻を ${e.target.value} に変更`, '⏰');
+            App.showToast(`お知らせの時刻を ${e.target.value} に変更`, '⏰');
             scheduleNotification();
         });
     }
