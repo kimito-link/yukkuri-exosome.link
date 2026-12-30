@@ -208,3 +208,15 @@ test('マイページの下に、いま使っている版を出す（手書き�
   assert.match(me, /id="me-app-version"/);
   assert.match(me, /アプリの版 \$\{version\}/);
 });
+
+// ★2026-12-29 neon レビュー（本家 kimito.link #747）: iOS で版名が空・読めないのに「新しい版あり」だけで
+//   案内（必須にも）が出ていた。iOS は版名を比べて決め、読めなければ出さない。Android は「新しい版あり」で決める。
+test('iOS: ストアの版名が空・読めないときは、必須の設定があっても出さない。Android は版名なしでも出す', () => {
+  const required = { minimumVersion: { ios: '0.2.2', android: null } };
+  const info = (name) => ({ updateAvailability: 2, currentVersionName: '0.2.1', availableVersionName: name });
+  assert.equal(U.decideFromStore('ios', info(''), required, null), null);
+  assert.equal(U.decideFromStore('ios', info('0.2.2 (12)'), required, null), null);
+  assert.equal(U.decideFromStore('ios', info('0.2.2'), required, null).kind, 'required');
+  const android = U.decideFromStore('android', { updateAvailability: 2, currentVersionName: '0.2.1', availableVersionCode: '30' }, conf, null);
+  assert.equal(android.kind, 'optional');
+});

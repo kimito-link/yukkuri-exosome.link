@@ -47,6 +47,8 @@
     p = p || {};
     var current = isKimitoVersion(p.currentVersion) ? p.currentVersion.trim() : null;
     if (!current) return 'none';
+    // ストアの版が渡されたのに形が読めないときは出さない（決まり4。storeHasNewer は版名を渡さないときだけ使う。2026-12-29 neon 指摘）
+    if (p.storeVersion != null && !isKimitoVersion(p.storeVersion)) return 'none';
     var store = isKimitoVersion(p.storeVersion) ? p.storeVersion.trim() : null;
     var newer = store ? compareKimitoVersions(store, current) > 0 : p.storeHasNewer === true;
     if (!newer) return 'none';
