@@ -1,0 +1,62 @@
+{
+  "reviewedSha": "be2783666e2d5effc9559bf9f74b3789029808b4",
+  "base": "786541f6f136d90aec98e67a0b207e078b0aaa0d",
+  "at": "2026-12-30T12:34:25+00:00",
+  "fixedBy": "claude",
+  "what": "AASA を JSON で配る・各ページの head に apple-itunes-app の app-argument・al:*・og:url",
+  "why": "共有 URL からアプリの同じ画面を開く準備（Issue #118）。アプリ側は次の iOS 版",
+  "focus": "アプリの画面に Web 版用の作りが残っていないか、.well-known の配信",
+  "files": [
+    "_headers",
+    "src/.well-known/apple-app-site-association",
+    "src/about/index.html",
+    "src/advice/index.html",
+    "src/articles/index.html",
+    "src/basics/vs-stem-cell/index.html",
+    "src/basics/vs-supernatant/index.html",
+    "src/basics/what-is-exosome/index.html",
+    "src/beauty-sim/index.html",
+    "src/boost/index.html",
+    "src/characters/index.html",
+    "src/check/index.html",
+    "src/cinema/index.html",
+    "src/clock/index.html",
+    "src/garden/index.html",
+    "src/glossary/index.html",
+    "src/guide/index.html",
+    "src/line/index.html",
+    "src/lp/index.html",
+    "src/me/index.html",
+    "src/people/index.html",
+    "src/price/index.html",
+    "src/privacy/index.html",
+    "src/quiz/index.html",
+    "src/selfcare/index.html",
+    "src/shelf/index.html",
+    "src/start/index.html",
+    "src/terms/index.html",
+    "src/treatment/choose/index.html",
+    "src/treatment/types/index.html",
+    "src/turnover/index.html",
+    "test/app-link.test.mjs",
+    "vercel.json"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "クラウドのセッションで作業しており、このレビュアーの CLI が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "クラウドのセッションで作業しており、このレビュアーの CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "クラウドのセッションで作業しており、このレビュアーの CLI が無い"
+    }
+  ],
+  "note": "別AIレビューはクラウドでは回せないため unavailable で記録。"
+}

@@ -9,6 +9,9 @@
   Cache-Control: public, max-age=0, s-maxage=60, must-revalidate
 /*.html
   Cache-Control: public, max-age=0, must-revalidate
+/.well-known/apple-app-site-association
+  Content-Type: application/json
+  Cache-Control: public, max-age=300, must-revalidate
 /.well-known/assetlinks.json
   Content-Type: application/json
   Cache-Control: public, max-age=300, must-revalidate
