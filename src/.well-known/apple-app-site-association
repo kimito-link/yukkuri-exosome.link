@@ -1,0 +1,17 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["8922HQ842P.com.kimito.link.yukkuriexosome"],
+        "components": [
+          { "/": "/.well-known/*", "exclude": true },
+          { "/": "/js/*", "exclude": true },
+          { "/": "/css/*", "exclude": true },
+          { "/": "/images/*", "exclude": true },
+          { "/": "/icons/*", "exclude": true },
+          { "/": "/*" }
+        ]
+      }
+    ]
+  }
+}
