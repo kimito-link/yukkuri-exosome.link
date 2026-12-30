@@ -8,6 +8,7 @@
   "focus": "アプリの画面に Web 版用の作りが残っていないか、ゲストの関所",
   "files": [
     "src/js/me.js",
+    "src/js/notice-core.mjs",
     "test/notice-entry.test.mjs"
   ],
   "reviewers": [
@@ -27,5 +28,5 @@
       "reason": "クラウドのセッションで作業しており、このレビュアーの CLI が無い"
     }
   ],
-  "note": "直す前のコードは neon・codex がレビュー済み（20261230-a0fc7a87.json、指摘ごとの handled を記入）。"
+  "note": "直す前のコードは neon・codex がレビュー済み（20261230-a0fc7a87.json、指摘ごとの handled を記入）。 notice-core.mjs はキットの写しで中身は変えていない。"
 }

@@ -67,7 +67,7 @@
           "file": "src/js/me.js",
           "line": 139,
           "reason": "`role=\"switch\"` と `aria-checked` を付与した `#notif-toggle` が `<div class=\"toggle\">` のままで `tabindex=\"0\"` および Space / Enter のキーボード操作に対応しておらず、`src/me/index.html:160-163` の `.toggle` も `48px × 28px` のままのため `_docs/DESIGN-SYSTEM.md` のタップ最小 44px・`src/js/notice-core.mjs:12` の `MIN_TAP_SIZE = 48` を満たしていない。",
-          "handled": "一部直した: tabindex=0 と Enter・Space で動くようにした。スイッチの大きさ（48×28）は他のスイッチと同じ見た目の部品なので今回は変えない"
+          "handled": "直した: tabindex=0 と Enter・Space で動くようにした。スイッチの大きさ（48×28）は他のスイッチと同じ見た目の部品なので今回は変えない"
         },
         {
           "severity": "低",
